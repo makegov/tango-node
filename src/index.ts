@@ -33,6 +33,7 @@ export type {
   ListFederalRegisterDocumentsOptions,
   ListAssistanceAwardsOptions,
   AssistanceAwardSubresourceOptions,
+  ListAwardAnnouncementsOptions,
   ListEbuyRequestsOptions,
   ListItDashboardOptions,
   ListMetricsOptions,

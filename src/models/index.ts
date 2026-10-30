@@ -12,6 +12,7 @@ export type {
   AssistanceRecipientAddress,
   AssistanceTransaction,
 } from "./AssistanceAward.js";
+export type { AwardAnnouncement, AwardAnnouncementAwardee } from "./AwardAnnouncement.js";
 export type { BudgetAccount, BudgetSourceAnomaly, BudgetSourceAnomalyRow, BudgetSourceAnomalySource } from "./BudgetAccount.js";
 export type {
   Contract,

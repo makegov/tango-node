@@ -74,6 +74,7 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   "assistance/loans": "listAssistanceLoans",
   "assistance/direct_payments": "listAssistanceDirectPayments",
   "assistance/other": "listAssistanceOther",
+  "news/award_announcements": "listAwardAnnouncements",
   "ebuy/requests": "listEbuyRequests",
   psc: "listPsc",
   mas_sins: "listMasSins",
@@ -110,7 +111,6 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   entities_products: null,
   entities_subgrants: null,
   idvs_products: null,
-  "news/award_announcements": null,
   "pricing/products": null,
   pricing_lcats: null,
   reports: null,
@@ -156,6 +156,8 @@ const SHAPE_CONFIG_ENTRIES: ShapeEntry[] = [
   { shapeName: "SBIR_TOPICS_MINIMAL", modelName: "SbirTopic" },
   { shapeName: "SBIR_SOLICITATIONS_MINIMAL", modelName: "SbirSolicitation" },
   { shapeName: "ASSISTANCE_AWARDS_MINIMAL", modelName: "AssistanceAward" },
+  { shapeName: "AWARD_ANNOUNCEMENTS_MINIMAL", modelName: "AwardAnnouncement" },
+  { shapeName: "AWARD_ANNOUNCEMENTS_COMPREHENSIVE", modelName: "AwardAnnouncement" },
 ];
 
 // ---------------------------------------------------------------------------
