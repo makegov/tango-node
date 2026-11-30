@@ -8,6 +8,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`EbuyOpportunityRecord` and `isEbuyOpportunity(row)`** for `listOpportunities()` rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`). The record types the fixed keys the API sends for every eBuy row (`domain`, `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at` and `closes_at`), each nullable except `domain`; `posted_at` and `closes_at` stay ISO strings as on `EbuyRequestRecord`, and a key the API adds later stays on the row. It is a `type` alias, so it stays assignable to `Record<string, unknown>`, and `listOpportunities()`'s declared return type is unchanged; the guard narrows a row to it.
+- **`PaginatedResponse.upstreamWarnings`** lists the parts of a combined listing the API couldn't include in the page, such as `ebuy: unavailable` or `ebuy: user token required`, read from the response's top-level `upstream_warnings`. It is `null` when the page has none, and a non-empty list means a short page is not evidence that the missing source has no matches.
+
+### Fixed
+
+- **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK still parsed every row against it, so an eBuy row came back with little more than `title`, and a combined listing's SAM row lost `domain`, `notice_id` and every other field outside the shape. Those rows now come back as the API sent them (eBuy rows as `EbuyOpportunityRecord`), in the API's order, and `iterateOpportunities()` inherits the fix. A row with no `domain` key is shaped exactly as before.
+
 ## [1.5.0] - 2026-10-29
 
 ### Added

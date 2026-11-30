@@ -202,6 +202,7 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 - `listForecasts(options)` / `listOpportunities(options)` / `listNotices(options)` / `listGrants(options)`
 - `getForecast(id, options)` / `getOpportunity(opportunityId, options)` / `getNotice(noticeId, options)` / `getGrant(grantId, options)`
 - `searchOpportunityAttachments(options)`
+- `isEbuyOpportunity(row)` — narrows a `listOpportunities()` row from the eBuy listing to `EbuyOpportunityRecord`; the API doesn't apply `shape` to eBuy or combined-listing rows, so they come back as it sent them
 
 **GSA eLibrary / GSA eBuy / Protests / Contract Appeals / Federal Register / IT Dashboard / LCATs**
 
@@ -277,12 +278,14 @@ interface PaginatedResponse<T> {
   agencyWarnings: string[];
   unresolvedAgencyTokens: Record<string, string[]>;
   resolvedAgencies: Record<string, Array<Record<string, unknown>>>;
+  upstreamWarnings: string[] | null;
   cursor: string | null;
   results: T[];
 }
 ```
 
 `meta` surfaces response-level metadata from the API, and the three `agency*` fields are parsed views of its agency-filter diagnostics — see [API Reference § Pagination](docs/API_REFERENCE.md#pagination) for how to use them to catch silently-narrowed agency filters.
+`upstreamWarnings` lists the parts of a combined listing the API couldn't include in the page, such as `ebuy: unavailable`, and is `null` when there are none.
 `cursor` is extracted from `next` on keyset-paginated endpoints so you can pass it straight back as the next request's `cursor` option.
 
 ## Error Handling

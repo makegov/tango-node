@@ -96,6 +96,11 @@ function parseResolvedAgencies(meta: AnyRecord | null): Record<string, Array<Rec
   return matched;
 }
 
+function parseUpstreamWarnings(raw: AnyRecord | null): string[] | null {
+  const warnings = raw?.upstream_warnings;
+  return Array.isArray(warnings) && warnings.length ? warnings.map(String) : null;
+}
+
 function buildPaginatedResponse<T = AnyRecord>(raw: AnyRecord): PaginatedResponse<T> {
   const results = Array.isArray(raw?.results) ? (raw.results as T[]) : [];
   const rawCount = raw?.count;
@@ -124,6 +129,7 @@ function buildPaginatedResponse<T = AnyRecord>(raw: AnyRecord): PaginatedRespons
     agencyWarnings: parseAgencyWarnings(meta),
     unresolvedAgencyTokens: parseUnresolvedAgencyTokens(meta),
     resolvedAgencies: parseResolvedAgencies(meta),
+    upstreamWarnings: parseUpstreamWarnings(raw),
     cursor,
     results,
   };
@@ -1521,6 +1527,14 @@ export class TangoClient {
   // Opportunities
   // ---------------------------------------------------------------------------
 
+  /**
+   * List contract opportunities (`/api/opportunities/`), shaped by `shape`.
+   *
+   * Rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`) come back as `EbuyOpportunityRecord`, the fixed form the API always sends them in; `isEbuyOpportunity()` narrows a row to it.
+   * When the combined listing returns SAM rows, the API does not apply `shape` to them, so they come back as the plain object the API sent, `domain: "sam"` included.
+   * Every other row is shaped exactly as before.
+   * `upstreamWarnings` on the page lists the parts of a combined listing the API could not include, such as `ebuy: unavailable`.
+   */
   async listOpportunities(options: ListOpportunitiesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, ...filters } = options;
 
@@ -1542,7 +1556,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/opportunities/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Opportunity", shapeSpec, rawResults, flat);
+    const results = this.materializeOpportunityRows(shapeSpec, rawResults, flat);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
@@ -3269,5 +3283,20 @@ export class TangoClient {
     const prepared = flat ? unflattenResponse(rawItem, joiner) : rawItem;
     if (!shapeSpec) return prepared;
     return this.modelFactory.createOne(baseModel, shapeSpec, prepared);
+  }
+
+  // The API shapes only rows without a `domain` key; a row carrying one arrives in a fixed form that parsing against the shape would strip down to the few fields the two happen to share.
+  private materializeOpportunityRows(shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean): AnyRecord[] {
+    const hasDomain = (row: unknown): boolean => isRecord(row) && "domain" in row;
+    if (!rawItems.some(hasDomain)) return this.materializeList("Opportunity", shapeSpec, rawItems, flat);
+
+    const shaped = this.materializeList(
+      "Opportunity",
+      shapeSpec,
+      rawItems.filter((row) => !hasDomain(row)),
+      flat,
+    );
+    let next = 0;
+    return rawItems.map((row) => (hasDomain(row) ? row : shaped[next++]));
   }
 }
