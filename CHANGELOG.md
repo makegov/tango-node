@@ -8,6 +8,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`domain` option on `listOpportunities()`.** Picks which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept. Unset by default, so existing calls send the same request.
+
+### Changed
+
+- The vendored API contract now tracks Tango API 5.20.0. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines.
+
 ## [1.5.0] - 2026-10-29
 
 ### Added

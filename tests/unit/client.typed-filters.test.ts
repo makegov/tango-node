@@ -118,3 +118,19 @@ describe("typed filters added in Tango API 5.10.0 and 5.11.0", () => {
     expect(params.has("recipient_uei")).toBe(false);
   });
 });
+
+describe("typed filters the Tango API 5.20.0 contract lists", () => {
+  it("listOpportunities sends domain", async () => {
+    const { client, urls } = makeClient();
+    await client.listOpportunities({ domain: "sam" });
+    const { path, params } = sent(urls);
+    expect(path).toBe("/api/opportunities/");
+    expect(params.get("domain")).toBe("sam");
+  });
+
+  it("listOpportunities omits an unset domain", async () => {
+    const { client, urls } = makeClient();
+    await client.listOpportunities();
+    expect(sent(urls).params.has("domain")).toBe(false);
+  });
+});
