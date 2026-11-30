@@ -100,14 +100,21 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   idvs_lcats: "listIdvLcats",
   otidvs_awards: "listOtidvAwards",
   vehicles_orders: "listVehicleOrders",
-  // Genuinely absent from the SDK: content endpoints with no shaping and no list method — permanently baselined.
-  events: null,
-  news: null,
   // Not yet ported: financial-assistance awards, baselined in contracts/conformance_baseline.json.
   "assistance/direct_payments": null,
   "assistance/grants": null,
   "assistance/loans": null,
   "assistance/other": null,
+  // Listed by the contract at API 5.20.0, not yet ported; baselined in contracts/conformance_baseline.json.
+  "assistance/subgrants": null,
+  assistance_direct_payments_subgrants: null,
+  entities_products: null,
+  entities_subgrants: null,
+  idvs_products: null,
+  "news/award_announcements": null,
+  "pricing/products": null,
+  pricing_lcats: null,
+  reports: null,
 };
 
 // ---------------------------------------------------------------------------

@@ -278,6 +278,8 @@ Search SAM.gov opportunities with shaping.
 `awarded` (boolean) filters by whether the opportunity has an award, either posted on it or linked to it from a separate award notice, and `awardee_uei` filters by the awardee's UEI (case-insensitive; OR several with `|`).
 Both search every opportunity rather than only active ones, and both require Tango API 5.5.0.
 
+`domain` picks which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept.
+
 **Attachment counts.** `meta(attachments_count,files_count,links_count)` counts an opportunity's attachments.
 An attachment's `type` is `file` (a document; only a file has extracted text) or `link` (a URL the notice lists).
 `files_count` and `links_count` count each, and `attachments_count` still counts every attachment, links included.

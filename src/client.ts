@@ -369,6 +369,8 @@ export interface ListOpportunitiesOptions extends ListOptionsBase {
   awarded?: boolean;
   /** The awardee's UEI (case-insensitive). Multi-value OR via `|`. Searches every opportunity rather than only active ones. Requires Tango API 5.5.0. */
   awardee_uei?: string;
+  /** Which listing to search; the API defaults to `"sam"` and returns 400 for a value it doesn't accept. */
+  domain?: string;
   ordering?: string;
   place_of_performance?: string;
   psc?: string;
