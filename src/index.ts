@@ -45,6 +45,7 @@ export type {
 export * from "./config.js";
 export * from "./errors.js";
 export * from "./types.js";
+export { isEbuyOpportunity } from "./utils/guards.js";
 export * from "./models/index.js";
 export {
   generateSignature,

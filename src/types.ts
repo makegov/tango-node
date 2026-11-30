@@ -80,6 +80,12 @@ export interface PaginatedResponse<T> {
    */
   resolvedAgencies?: Record<string, Array<Record<string, unknown>>>;
   /**
+   * The parts of a combined listing the API could not include in this page, such as `"ebuy: unavailable"`, read from the response's top-level `upstream_warnings`; `null` when the page has none.
+   * A non-empty list means `results` is missing that source's rows, so a short page is not evidence that it has none.
+   * Optional so pre-existing code constructing a `PaginatedResponse` still compiles; responses built by the client always populate it.
+   */
+  upstreamWarnings?: string[] | null;
+  /**
    * Cursor for keyset-paginated endpoints, extracted from `next`. Pass it back
    * via the next request's `cursor` option. `null` when the endpoint is
    * page-based or the cursor isn't present in `next`.
@@ -320,6 +326,37 @@ export interface EbuyRequestRecord {
   attachments?: EbuyAttachmentRecord[];
   [key: string]: unknown;
 }
+
+/**
+ * A row of `client.listOpportunities()` from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`), recognized by `domain: "ebuy"`. Narrow a row to it with `isEbuyOpportunity()`.
+ *
+ * The API ignores `shape` for these rows and always sends this fixed set of keys; every one except `domain` can be `null`.
+ * Datetimes stay the ISO strings the API sent, as on `EbuyRequestRecord`.
+ * A key the API adds later stays on the object under its own name.
+ * A `type` alias rather than an interface, so a row stays assignable to `Record<string, unknown>`.
+ */
+export type EbuyOpportunityRecord = {
+  domain: "ebuy";
+  /** eBuy request id, e.g. `RFQ1835158`. */
+  request_id?: string | null;
+  /** `RFQ`, `RFP` or `RFI`. */
+  request_type?: string | null;
+  title?: string | null;
+  description?: string | null;
+  set_aside_type?: string | null;
+  contract_type?: string | null;
+  award_method?: string | null;
+  /** The buyer's own solicitation number. */
+  reference_number?: string | null;
+  buyer_name?: string | null;
+  buyer_department?: string | null;
+  buyer_agency?: string | null;
+  /** ISO datetime. */
+  posted_at?: string | null;
+  /** ISO datetime. */
+  closes_at?: string | null;
+  [key: string]: unknown;
+};
 
 /** Response of `client.getEbuyAccess()`: whether the caller can read eBuy requests, and through which of their own contracts. */
 export interface EbuyAccess {
