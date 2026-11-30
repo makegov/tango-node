@@ -269,7 +269,7 @@ export interface EbuyAttachmentRecord {
 export interface EbuyRequestRecord {
   /** eBuy request id, e.g. `RFQ1835158`. */
   rfq_id?: string;
-  /** `RFQ`, `RFP` or `RFI`. */
+  /** `RFQ`, `RFP`, or `RFI`. */
   request_type?: string | null;
   title?: string | null;
   schedule?: string | null;
@@ -339,7 +339,7 @@ export type EbuyOpportunityRecord = {
   domain: "ebuy";
   /** eBuy request id, e.g. `RFQ1835158`. */
   request_id?: string | null;
-  /** `RFQ`, `RFP` or `RFI`. */
+  /** `RFQ`, `RFP`, or `RFI`. */
   request_type?: string | null;
   title?: string | null;
   description?: string | null;

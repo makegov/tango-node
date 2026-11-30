@@ -297,7 +297,7 @@ const page = await client.listOpportunities({
 It works on notices too, and like every attachment field it must be named, e.g. `shape: "opportunity_id,attachments(name,extracted_text,extraction_status)"`.
 
 **eBuy and combined rows.** Rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`) come back as `EbuyOpportunityRecord`.
-The API ignores `shape` for them and always sends the same keys: `domain` (always `"ebuy"`), `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at` and `closes_at`.
+The API ignores `shape` for them and always sends the same keys: `domain` (always `"ebuy"`), `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at`.
 Every one except `domain` can be `null`, `posted_at` and `closes_at` stay ISO 8601 strings as on `EbuyRequestRecord`, and a key the API adds later stays on the row under its own name.
 When the combined listing returns SAM rows, the API doesn't apply `shape` to them either, so they come back as the plain object the API sent, with `domain: "sam"` and fields outside the shape, such as `notice_id`, intact.
 A row with no `domain` key is shaped exactly as before.
