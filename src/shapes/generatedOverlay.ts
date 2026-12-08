@@ -110,12 +110,6 @@ export const GENERATED_NESTED: Record<string, FieldSchemaMap> = {
     type: f("type", "str"),
     url: f("url", "str"),
   },
-  Awardees: {
-    location: f("location", "str"),
-    name: f("name", "str"),
-    small_business: f("small_business", "str"),
-    uei: f("uei", "str"),
-  },
   AwardingOffice: {
     agency_code: f("agency_code", "str"),
     agency_name: f("agency_name", "str"),
