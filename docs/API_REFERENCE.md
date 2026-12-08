@@ -303,6 +303,7 @@ When the combined listing returns SAM rows, the API doesn't apply `shape` to the
 A row with no `domain` key is shaped exactly as before.
 The declared row type stays `Record<string, unknown>`; `isEbuyOpportunity(row)` narrows a row to `EbuyOpportunityRecord`.
 `upstreamWarnings` on the page lists the parts of a combined listing the API couldn't include in it (see [Pagination](#pagination)).
+`domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
 
 ```ts
 import { isEbuyOpportunity } from "@makegov/tango-node";

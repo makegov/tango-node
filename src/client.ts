@@ -1533,6 +1533,7 @@ export class TangoClient {
    * List contract opportunities (`/api/opportunities/`), shaped by `shape`.
    *
    * Rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`) come back as `EbuyOpportunityRecord`, the fixed form the API always sends them in; `isEbuyOpportunity()` narrows a row to it.
+   * `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
    * When the combined listing returns SAM rows, the API does not apply `shape` to them, so they come back as the plain object the API sent, `domain: "sam"` included.
    * Every other row is shaped exactly as before.
    * `upstreamWarnings` on the page lists the parts of a combined listing the API could not include, such as `ebuy: unavailable`.
