@@ -104,6 +104,8 @@ import { TangoClient, ShapeConfig } from "@makegov/tango-node";
 | `ShapeConfig.FEDERAL_REGISTER_MINIMAL`              | `listFederalRegisterDocuments()` |
 | `ShapeConfig.FEDERAL_REGISTER_COMPREHENSIVE`        | `getFederalRegisterDocument()` |
 | `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`             | `listAssistanceGrants()` / `getAssistanceGrant()` and the loans, direct-payments and other-assistance equivalents |
+| `ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL`           | `listAwardAnnouncements()`  |
+| `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`     | `getAwardAnnouncement()`    |
 
 These are plain strings — you can use them directly or as a starting point:
 

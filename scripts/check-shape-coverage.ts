@@ -72,6 +72,7 @@ export const RESOURCE_TO_MODEL: Record<string, string> = {
   "assistance/loans": "AssistanceAward",
   "assistance/direct_payments": "AssistanceAward",
   "assistance/other": "AssistanceAward",
+  "news/award_announcements": "AwardAnnouncement",
   "ebuy/requests": "EbuyRequest",
   offices: "Office",
   assistance_listings: "AssistanceListing",
@@ -87,8 +88,6 @@ export const RESOURCE_TO_MODEL: Record<string, string> = {
   "sbir/solicitations": "SbirSolicitation",
   "sled/opportunities": "SledOpportunity",
   "sled/forecasts": "SledForecast",
-  events: "Event",
-  news: "News",
 };
 
 // ---------------------------------------------------------------------------
