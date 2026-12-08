@@ -20,7 +20,6 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The vendored API contract now tracks Tango API 5.20.0. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines.
-- The vendored API contract (`contracts/filter_shape_contract.json`) moves from Tango API 5.11.0 to 5.12.1. The four assistance resources are the only difference.
 
 ### Fixed
 
