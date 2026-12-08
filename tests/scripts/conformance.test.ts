@@ -140,7 +140,7 @@ describe("check-filter-shape-conformance script", () => {
     const result = runConformance({ manifestPath: VENDORED_CONTRACT, baselinePath: null });
 
     expect(result.errors.length).toBeGreaterThan(0);
-    expect(result.errors.some((e) => e.startsWith("assistance/grants:"))).toBe(true);
+    expect(result.errors.some((e) => e.startsWith("assistance/subgrants:"))).toBe(true);
     expect(result.errors.some((e) => e.startsWith("reports:"))).toBe(true);
   });
 });

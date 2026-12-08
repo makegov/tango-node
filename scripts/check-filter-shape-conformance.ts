@@ -104,11 +104,6 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   idvs_lcats: "listIdvLcats",
   otidvs_awards: "listOtidvAwards",
   vehicles_orders: "listVehicleOrders",
-  // Not yet ported: financial-assistance awards, baselined in contracts/conformance_baseline.json.
-  "assistance/direct_payments": null,
-  "assistance/grants": null,
-  "assistance/loans": null,
-  "assistance/other": null,
   // Listed by the contract at API 5.20.0, not yet ported; baselined in contracts/conformance_baseline.json.
   "assistance/subgrants": null,
   assistance_direct_payments_subgrants: null,
