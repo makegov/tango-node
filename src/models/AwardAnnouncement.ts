@@ -60,7 +60,7 @@ export interface AwardAnnouncement {
   corrections?: Array<Record<string, unknown>> | null;
   /** DoD later withdrew the announcement. A list hides it unless `include_withdrawn` is `true`; retrieving it by `uuid` always works. */
   is_withdrawn?: boolean | null;
-  /** The awardees. Not in the list default; expand with `awardees(*)`. */
+  /** The awardees. Both default shapes include `awardees(*)`. */
   awardees?: AwardAnnouncementAwardee[] | null;
   /** The awarding organization. Not in the list default; expand with `organization(*)`. */
   organization?: OrganizationOfficePayload | null;

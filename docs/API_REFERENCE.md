@@ -829,7 +829,7 @@ const announcement = await client.getAwardAnnouncement("00000000-0000-0000-0000-
 Defaults to `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`, and a withdrawn announcement stays retrievable here.
 
 - `text` is in the detail default but not the list default, because a paragraph can pass 16,000 characters. Name it in `shape` to get it on a list.
-- `awardees(...)` and `organization(...)` are the two expands, and only the detail default includes them.
+- `awardees(...)` and `organization(...)` are the two expands. Both defaults include `awardees(*)`, and only the detail default includes `organization(*)`.
 - `published_date` and `award_date` are parsed to `Date`, and `amount` and `obligated_at_award` are normalized to strings. The `AwardAnnouncement` interface in `@makegov/tango-node/models` lists every field.
 
 Alerts: create one with `createWebhookAlert({ query_type: "award_announcement", ... })`, which delivers `alerts.award_announcement.match`.
