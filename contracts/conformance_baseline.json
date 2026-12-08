@@ -2,10 +2,6 @@
   "_comment": "Accepted SDK coverage gaps vs the API contract. Gaps listed here downgrade from error to warning in scripts/check-filter-shape-conformance.ts. Each entry is tracked backlog: remove it in the same PR that closes the gap in the SDK. `missing_filters` maps a resource to filter params the mapped method does not expose; `unimplemented_resources` lists contract resources with no SDK method at all. The assistance/* resources (financial-assistance awards) and the other resources the API 5.20.0 contract added are not yet ported.",
   "missing_filters": {},
   "unimplemented_resources": [
-    "assistance/direct_payments",
-    "assistance/grants",
-    "assistance/loans",
-    "assistance/other",
     "assistance/subgrants",
     "assistance_direct_payments_subgrants",
     "entities_products",

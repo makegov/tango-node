@@ -70,6 +70,10 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   protests: "listProtests",
   contract_appeals: "listContractAppeals",
   federal_register: "listFederalRegisterDocuments",
+  "assistance/grants": "listAssistanceGrants",
+  "assistance/loans": "listAssistanceLoans",
+  "assistance/direct_payments": "listAssistanceDirectPayments",
+  "assistance/other": "listAssistanceOther",
   "ebuy/requests": "listEbuyRequests",
   psc: "listPsc",
   mas_sins: "listMasSins",
@@ -100,11 +104,6 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   idvs_lcats: "listIdvLcats",
   otidvs_awards: "listOtidvAwards",
   vehicles_orders: "listVehicleOrders",
-  // Not yet ported: financial-assistance awards, baselined in contracts/conformance_baseline.json.
-  "assistance/direct_payments": null,
-  "assistance/grants": null,
-  "assistance/loans": null,
-  "assistance/other": null,
   // Listed by the contract at API 5.20.0, not yet ported; baselined in contracts/conformance_baseline.json.
   "assistance/subgrants": null,
   assistance_direct_payments_subgrants: null,
@@ -156,6 +155,7 @@ const SHAPE_CONFIG_ENTRIES: ShapeEntry[] = [
   { shapeName: "EXCLUSIONS_MINIMAL", modelName: "Exclusion" },
   { shapeName: "SBIR_TOPICS_MINIMAL", modelName: "SbirTopic" },
   { shapeName: "SBIR_SOLICITATIONS_MINIMAL", modelName: "SbirSolicitation" },
+  { shapeName: "ASSISTANCE_AWARDS_MINIMAL", modelName: "AssistanceAward" },
 ];
 
 // ---------------------------------------------------------------------------
