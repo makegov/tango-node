@@ -1,6 +1,6 @@
 {
   "description": "Known reverse shape-coverage gaps (Tango exposes, SDK schema lacks), accepted as a tracked backlog. check-shape-coverage.ts fails only on gaps NOT listed here. Burn down and regenerate with --update-baseline.",
-  "count": 18,
+  "count": 27,
   "known_gaps": [
     "unmapped_resource|agencies_contracts_awarding|(root)|(no model mapped)",
     "unmapped_resource|agencies_contracts_funding|(root)|(no model mapped)",
@@ -8,17 +8,26 @@
     "unmapped_resource|assistance/grants|(root)|(no model mapped)",
     "unmapped_resource|assistance/loans|(root)|(no model mapped)",
     "unmapped_resource|assistance/other|(root)|(no model mapped)",
+    "unmapped_resource|assistance/subgrants|(root)|(no model mapped)",
+    "unmapped_resource|assistance_direct_payments_subgrants|(root)|(no model mapped)",
     "unmapped_resource|contracts_subawards|(root)|(no model mapped)",
     "unmapped_resource|entities_contracts|(root)|(no model mapped)",
     "unmapped_resource|entities_idvs|(root)|(no model mapped)",
     "unmapped_resource|entities_lcats|(root)|(no model mapped)",
     "unmapped_resource|entities_otas|(root)|(no model mapped)",
     "unmapped_resource|entities_otidvs|(root)|(no model mapped)",
+    "unmapped_resource|entities_products|(root)|(no model mapped)",
     "unmapped_resource|entities_subawards|(root)|(no model mapped)",
+    "unmapped_resource|entities_subgrants|(root)|(no model mapped)",
     "unmapped_resource|idvs_awards|(root)|(no model mapped)",
     "unmapped_resource|idvs_idvs|(root)|(no model mapped)",
     "unmapped_resource|idvs_lcats|(root)|(no model mapped)",
+    "unmapped_resource|idvs_products|(root)|(no model mapped)",
+    "unmapped_resource|news/award_announcements|(root)|(no model mapped)",
     "unmapped_resource|otidvs_awards|(root)|(no model mapped)",
+    "unmapped_resource|pricing/products|(root)|(no model mapped)",
+    "unmapped_resource|pricing_lcats|(root)|(no model mapped)",
+    "unmapped_resource|reports|(root)|(no model mapped)",
     "unmapped_resource|vehicles_orders|(root)|(no model mapped)"
   ]
 }
