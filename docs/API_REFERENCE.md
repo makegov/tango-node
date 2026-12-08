@@ -296,6 +296,26 @@ const page = await client.listOpportunities({
 **Extraction status.** `attachments(extraction_status)` reports where text extraction stands for each attachment: `pending`, `extracting`, `completed`, `failed` or `unsupported`, so you can tell why `extracted_text` is missing (Tango API 5.11.0).
 It works on notices too, and like every attachment field it must be named, e.g. `shape: "opportunity_id,attachments(name,extracted_text,extraction_status)"`.
 
+**eBuy and combined rows.** Rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`) come back as `EbuyOpportunityRecord`.
+The API ignores `shape` for them and always sends the same keys: `domain` (always `"ebuy"`), `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at`.
+Every one except `domain` can be `null`, `posted_at` and `closes_at` stay ISO 8601 strings as on `EbuyRequestRecord`, and a key the API adds later stays on the row under its own name.
+When the combined listing returns SAM rows, the API doesn't apply `shape` to them either, so they come back as the plain object the API sent, with `domain: "sam"` and fields outside the shape, such as `notice_id`, intact.
+A row with no `domain` key is shaped exactly as before.
+The declared row type stays `Record<string, unknown>`; `isEbuyOpportunity(row)` narrows a row to `EbuyOpportunityRecord`.
+`upstreamWarnings` on the page lists the parts of a combined listing the API couldn't include in it (see [Pagination](#pagination)).
+`domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
+
+```ts
+import { isEbuyOpportunity } from "@makegov/tango-node";
+
+const page = await client.listOpportunities({ domain: "sam,ebuy" });
+for (const row of page.results) {
+  if (isEbuyOpportunity(row)) console.log(row.request_id, row.closes_at);
+  else console.log(row.domain, row.title);
+}
+if (page.upstreamWarnings) console.warn(page.upstreamWarnings);
+```
+
 ---
 
 ## Notices
@@ -1338,6 +1358,7 @@ interface PaginatedResponse<T> {
   agencyWarnings: string[];
   unresolvedAgencyTokens: Record<string, string[]>;
   resolvedAgencies: Record<string, Array<Record<string, unknown>>>;
+  upstreamWarnings: string[] | null;
   cursor: string | null;
   results: T[];
 }
@@ -1348,6 +1369,9 @@ You can follow `next` / `previous` manually, pass `cursor` back on keyset-pagina
 `countType` says whether `count` is `"exact"` or `"approximate"`, read from the API's `X-Results-CountType` header on every list method; it is `null` when the API does not send it.
 Past 1,000 matches the contract, IDV, opportunity and notice lists may return a query-planner estimate as `count`, which can be well off; this is how to tell the two apart.
 It is taken from each response itself, so concurrent calls on one client cannot see each other's value the way `client.lastResponseHeaders` can.
+
+`upstreamWarnings` lists the parts of a combined listing the API couldn't include in this page, such as `ebuy: unavailable` or `ebuy: user token required`, read from the response's top-level `upstream_warnings`; it is `null` when the page has none.
+A non-empty list means `results` is missing that source's rows, so a short page is not evidence that it has none.
 
 ### Response `meta` and agency-filter diagnostics
 
