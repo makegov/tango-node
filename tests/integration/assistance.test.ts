@@ -51,7 +51,7 @@ describeIntegration("assistance awards (recorded)", () => {
     expect(transactions.count).toBe(award.transactions_count);
     expectFields(transactions.results[0] as unknown as Record<string, unknown>, ["key", "transaction_date", "action_type", "obligated"]);
 
-    const listings = await client.listAssistanceDirectPaymentListings(key, { limit: 25 });
+    const listings = await client.listAssistanceDirectPaymentListings(key);
     expect(listings.count).toBe(award.listings_count);
     expect(listings.results[0].is_primary).toBe(true);
   });

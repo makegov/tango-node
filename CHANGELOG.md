@@ -102,6 +102,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Internal / Infra
 
+- **Nine integration cassettes are re-recorded against prod with the requests the SDK sends now.** The organizations, budget, protests, subawards, and assistance direct-payment tests no longer pin `shape: ""` or a limit to match the old recordings.
 - **`npm run observe-shape-types` derives `contracts/observed_shape_types.json` from recorded prod responses**, dropping the earlier probe's `int` and `Decimal` readings, which counted digit strings as numbers, and the typed-model test now checks every sampled scalar's type (see `docs/DEVELOPERS.md`).
 - **The overlay generator types object-valued fields**: a `{code, description}` pair parses with `CodeDescription`, and any other object stays a freeform dict.
 - **`npm run check-or-filters` checks every typed filter against `contracts/or_filters.json`**, the pinned record of which params tango reads as a `|` list, a comma list, or repeated keys. CI fails when an option's type or wire encoding disagrees with it (see `docs/DEVELOPERS.md`).
