@@ -4552,16 +4552,16 @@ export const EXCLUSION_SCHEMA: FieldSchemaMap = {
   },
   more_locations: {
     name: "more_locations",
-    type: "list",
+    type: "dict",
     isOptional: true,
-    isList: true,
+    isList: false,
     nestedModel: null,
   },
   references: {
     name: "references",
-    type: "list",
+    type: "dict",
     isOptional: true,
-    isList: true,
+    isList: false,
     nestedModel: null,
   },
   vessel_call_sign: {

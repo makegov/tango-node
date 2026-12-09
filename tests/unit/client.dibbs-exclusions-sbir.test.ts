@@ -338,4 +338,19 @@ describe("TangoClient — DIBBS/exclusions/SBIR list responses", () => {
     expect(res.results[0].exclusion_key).toBe("K1");
     expect(res.results[0].is_currently_excluded).toBe(true);
   });
+
+  it("listExclusions keeps more_locations and references as the objects the API sends", async () => {
+    const moreLocations = { exclusionName: "ACME WEST", city: "Reno", stateOrProvinceCode: "NV" };
+    const references = { exclusionName: "ACME HOLDINGS", type: "Affiliate" };
+    const { client } = makeClient({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ exclusion_key: "K1", more_locations: moreLocations, references }],
+    });
+
+    const res = await client.listExclusions({ shape: "exclusion_key,more_locations,references" });
+    expect(res.results[0].more_locations).toEqual(moreLocations);
+    expect(res.results[0].references).toEqual(references);
+  });
 });

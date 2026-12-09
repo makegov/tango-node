@@ -30,13 +30,13 @@ export interface Exclusion {
   is_fascsa_order?: boolean | null;
   last_name?: string | null;
   middle_name?: string | null;
-  more_locations?: unknown[] | null;
+  more_locations?: Record<string, unknown> | null;
   npi?: string | null;
   organization?: OrganizationOfficePayload | null;
   organization_id?: string | null;
   prefix?: string | null;
   primary_address?: Record<string, unknown> | null;
-  references?: unknown[] | null;
+  references?: Record<string, unknown> | null;
   secondary_address?: Record<string, unknown> | null;
   suffix?: string | null;
   termination_date?: string | null;
