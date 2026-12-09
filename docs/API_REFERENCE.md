@@ -1592,14 +1592,20 @@ All thrown by async methods:
 - `TypeGenerationError`
 - `ModelInstantiationError`
 
-Every `TangoAPIError`, whatever its status, carries `detail` (the body's `detail` string), `code` (the API's error code as a string, e.g. `unknown_query_param`), and `issues` (one `TangoErrorIssue` per rejected parameter, body field, or shape path; empty when the body has none), next to `statusCode` and the raw `responseData`.
+Every `TangoAPIError`, whatever its status, carries `detail`, `code`, and `issues`, next to `statusCode` and the raw `responseData`:
+
+- `detail` is the API's explanation: the body's `detail`, or its `error` when it has no `detail`. Today's API sends `error` on a 400, a tier gate's 403, and a 404, and `detail` on a 429.
+- `code` is the API's error code. Today only a tier gate's 403 sends one (`tier_required`); otherwise it is `null`.
+- `issues` lists one `TangoErrorIssue` per rejected input. Today only a shape error sends them, as `{ path, reason }`; otherwise it is empty.
+
+Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) once [makegov/tango#4385](https://github.com/makegov/tango/pull/4385) ships, so check `issues.length` before reading an entry.
 `TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the full wait the API asked for, never capped). Only a `GET` is retried, and a `429` asking for more than 10 seconds is raised at once rather than slept on; see `docs/CLIENT.md`.
 
 ### Structured validation details on `TangoValidationError`
 
 When the API rejects a request with a structured 400 payload (shape errors especially), `TangoValidationError` exposes it without any hand-parsing of `responseData`:
 
-- `err.issues` — the API's issue entries, e.g. `[{ path: "tradeoff_process", reason: "unknown_field" }]`; an empty array when the response carried no structured issues.
+- `err.issues` — the API's issue entries, e.g. `[{ path: "tradeoff_process", reason: "unknown_field" }]`; an empty array when the response carried none.
 - `err.availableFields` — the endpoint's valid field set when the API includes one, else `null`.
 
 ```ts

@@ -84,21 +84,12 @@ function sleep(ms: number): Promise<void> {
 /** Where a list response body carries its `X-Results-CountType` header value. */
 export const COUNT_TYPE_KEY: unique symbol = Symbol("tango.countType");
 
-/**
- * The server's own explanation from an error body, e.g. why a 403 refused the request.
- *
- * The API sends either `{"detail": "..."}` or a structured body such as a tier gate's `{"error": "...", "code": "tier_required", ...}`, sometimes nested under `detail`.
- */
+/** The server's own explanation from an error body: its `detail` string, else its `error` string, as on a tier gate's 403. */
 function errorReason(data: unknown): string | null {
   if (!isRecord(data)) return null;
-  for (const body of [data, data.detail]) {
-    if (typeof body === "string" && body) return body;
-    if (isRecord(body)) {
-      for (const key of ["error", "message", "detail"]) {
-        const value = body[key];
-        if (typeof value === "string" && value) return value;
-      }
-    }
+  for (const key of ["detail", "error"]) {
+    const value = data[key];
+    if (typeof value === "string" && value) return value;
   }
   return null;
 }

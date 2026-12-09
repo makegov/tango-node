@@ -118,9 +118,11 @@ Every `TangoAPIError` carries:
 - `message: string` — human-readable; for 400s, the SDK extracts the first `detail` / `message` / `error` / field-error from the response body when present.
 - `statusCode?: number` — HTTP status (or `408` for client-side timeouts).
 - `responseData?: unknown` — parsed JSON body of the error response (when the server returned JSON).
-- `detail: string | null` — the body's `detail`, the API's explanation naming the offending parameter or field.
-- `code: string | null` — the API's machine-readable error code, such as `unknown_query_param` or `tier_required`. Always a string, even when the API sends an integer.
-- `issues: TangoErrorIssue[]` — one entry per rejected parameter, body field, or shape path (`path`, `location`, `reason`, `expected`, `received`, `suggestion`); an empty array when the response carried none.
+- `detail: string | null` — the API's explanation: the body's `detail`, or its `error` when it has no `detail`. Today's API sends `error` on a 400, a tier gate's 403, and a 404, and `detail` on a 429.
+- `code: string | null` — the API's machine-readable error code. Today only a tier gate's 403 sends one (`tier_required`).
+- `issues: TangoErrorIssue[]` — one entry per rejected input; an empty array when the response carried none. Today only a shape error sends them, as `{ path, reason }`.
+
+Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) once [makegov/tango#4385](https://github.com/makegov/tango/pull/4385) ships, so check `issues.length` before reading an entry.
 
 `TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the body's `wait_in_seconds`, else `Retry-After`, never capped; `null` when the API sent neither).
 

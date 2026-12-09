@@ -78,28 +78,31 @@ describe("TangoValidationError structured shape errors", () => {
 });
 
 describe("TangoAPIError detail, code, and issues", () => {
-  it("reads all three from any status's body", () => {
-    const issues = [{ path: "awarding_agnecy", location: "query", reason: "unknown_query_param", suggestion: "awarding_agency" }];
-    const err = new TangoAPIError("forbidden", 403, { detail: "Unknown query parameter.", code: "unknown_query_param", issues });
+  const unknownParam = { error: "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?" };
+  const shapeError = {
+    error: "Invalid shape",
+    issues: [{ path: "recipient.foo", reason: "unknown_field" }],
+    available_fields: { fields: ["key", "piid"], expands: { recipient: ["uei", "display_name"] } },
+  };
+  const tierRequired = {
+    error: "The 'psc' filter requires a Small plan or higher.",
+    code: "tier_required",
+    required_tier: "Small",
+    current_tier: "Free",
+    filter: "psc",
+    upgrade_url: "https://docs.makegov.com/getting-started/pricing/",
+  };
+  const rateLimited = { detail: "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.", wait_in_seconds: 61080 };
+  const notFound = { error: "No result found matching your query for contract." };
 
-    expect(err.detail).toBe("Unknown query parameter.");
-    expect(err.code).toBe("unknown_query_param");
-    expect(err.issues).toEqual(issues);
-  });
-
-  it("returns an integer code as a string", () => {
-    const err = new TangoAPIError("bad", 400, { error: "FieldError", message: "bad field", code: 400 });
-
-    expect(err.code).toBe("400");
-  });
-
-  it("reads a code nested under a structured detail", () => {
-    const err = new TangoAPIError("forbidden", 403, {
-      detail: { error: "The 'psc' filter requires a Small plan or higher.", code: "tier_required" },
-    });
-
-    expect(err.code).toBe("tier_required");
-    expect(err.detail).toBeNull();
+  it.each([
+    ["an unknown-param 400", new TangoValidationError("bad", 400, unknownParam), [unknownParam.error, null, []]],
+    ["a shape-error 400", new TangoValidationError("bad", 400, shapeError), ["Invalid shape", null, shapeError.issues]],
+    ["a tier_required 403", new TangoAPIError("forbidden", 403, tierRequired), [tierRequired.error, "tier_required", []]],
+    ["a 429", new TangoRateLimitError("slow", 429, rateLimited), [rateLimited.detail, null, []]],
+    ["a 404", new TangoNotFoundError("missing", 404, notFound), [notFound.error, null, []]],
+  ])("reads %s as prod sends it", (_name, err, expected) => {
+    expect([err.detail, err.code, err.issues]).toEqual(expected);
   });
 
   it("is empty when the body carries none of them", () => {

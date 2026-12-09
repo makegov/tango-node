@@ -432,7 +432,7 @@ describe("HttpClient — retry policy", () => {
 describe("HttpClient — structured 400 payloads", () => {
   it("a shape-error 400 surfaces issues and availableFields on the thrown error", async () => {
     const body = {
-      detail: "Invalid shape",
+      error: "Invalid shape",
       issues: [{ path: "tradeoff_process", reason: "unknown_field" }],
       available_fields: { fields: ["key", "piid"] },
     };
@@ -451,6 +451,8 @@ describe("HttpClient — structured 400 payloads", () => {
     const err = await client.get("/api/contracts/").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(TangoValidationError);
     const validation = err as TangoValidationError;
+    expect(validation.message).toBe("Invalid request parameters: Invalid shape");
+    expect(validation.detail).toBe("Invalid shape");
     expect(validation.issues).toEqual([{ path: "tradeoff_process", reason: "unknown_field" }]);
     expect(validation.availableFields).toEqual({ fields: ["key", "piid"] });
   });
@@ -483,17 +485,23 @@ describe("HttpClient — error reason on statuses without a dedicated error", ()
     expect(err.responseData).toEqual(body);
   });
 
-  it.each([
-    { error: "The 'psc' filter requires a Small plan or higher.", code: "tier_required" },
-    { detail: { error: "The 'psc' filter requires a Small plan or higher.", code: "tier_required" } },
-  ])("reads a tier gate's reason flat or nested under detail (%j)", async (body) => {
+  it("reads a tier gate's reason and code", async () => {
+    const body = {
+      error: "The 'psc' filter requires a Small plan or higher.",
+      code: "tier_required",
+      required_tier: "Small",
+      current_tier: "Free",
+      filter: "psc",
+      upgrade_url: "https://docs.makegov.com/getting-started/pricing/",
+    };
     const err = await rejectionFor(403, JSON.stringify(body));
 
     expect(err.message).toBe("API request failed with status 403: The 'psc' filter requires a Small plan or higher.");
+    expect([err.detail, err.code]).toEqual([body.error, "tier_required"]);
   });
 
   it("keeps the bare message for a JSON body with no reason", async () => {
-    const body = { code: "forbidden" };
+    const body = {};
     const err = await rejectionFor(403, JSON.stringify(body));
 
     expect(err.message).toBe("API request failed with status 403");

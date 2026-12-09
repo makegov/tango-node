@@ -1,12 +1,12 @@
 import { isRecord } from "./utils/guards.js";
 
-/** One rejected parameter, body field, or shape path from an API error response. */
+/** One rejected shape path, parameter, or body field from an API error response. A shape error's issues carry `path` and `reason`; the other keys are read when the API sends them. */
 export interface TangoErrorIssue {
-  /** The offending parameter, field, or shape path, e.g. `awarding_agnecy` or `recipient(foo)`. */
+  /** The offending shape path, parameter, or field, e.g. `recipient.foo` or `$` for the whole shape. */
   path?: string;
   /** Where the offending input was: `query`, `shape`, or `body`. */
   location?: string;
-  /** Machine-readable reason, e.g. `unknown_query_param`, `unknown_field`, or `invalid_value`. */
+  /** Machine-readable reason, e.g. `unknown_field` or `shape_not_supported`. */
   reason?: string;
   expected?: unknown;
   received?: unknown;
@@ -30,33 +30,22 @@ export class TangoAPIError extends Error {
     }
   }
 
-  /** The API's human-readable explanation from the body's `detail`, naming the offending parameter or field; `null` when the body has no string `detail`. */
+  /** The API's explanation of the error: the body's `detail` string, else its `error` string, which is where most error bodies carry it; `null` when the body has neither. */
   get detail(): string | null {
     const data = this.responseData;
     if (!isRecord(data)) return null;
-    return typeof data.detail === "string" ? data.detail : null;
+    if (typeof data.detail === "string") return data.detail;
+    return typeof data.error === "string" ? data.error : null;
   }
 
-  /**
-   * The API's machine-readable error code, e.g. `unknown_query_param`, `invalid_value`, or `tier_required`, read from the body's `code` (or a `code` nested under `detail`).
-   * Always a string: some error bodies carry the HTTP status as an integer `code`, which this returns as e.g. `"400"`. `null` when the body has none.
-   */
+  /** The API's machine-readable error code from the body's `code`, such as `tier_required` on a tier gate's 403; `null` when the body has none. */
   get code(): string | null {
     const data = this.responseData;
     if (!isRecord(data)) return null;
-    for (const body of [data, data.detail]) {
-      if (!isRecord(body)) continue;
-      const value = body.code;
-      if (typeof value === "string" && value) return value;
-      if (typeof value === "number" && Number.isFinite(value)) return String(value);
-    }
-    return null;
+    return typeof data.code === "string" && data.code ? data.code : null;
   }
 
-  /**
-   * Structured issues from the API response, one per rejected parameter, body field, or shape path, e.g. `{"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"}`.
-   * Empty array when the response carried no structured issues.
-   */
+  /** Structured issues from the API response, one per rejected shape path, parameter, or body field, such as `{"path": "recipient.foo", "reason": "unknown_field"}` on a shape error; an empty array when the body carries none. */
   get issues(): TangoErrorIssue[] {
     const data = this.responseData;
     if (!isRecord(data)) return [];
