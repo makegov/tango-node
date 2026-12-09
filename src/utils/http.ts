@@ -179,14 +179,7 @@ export class HttpClient {
   rateLimitInfo: RateLimitInfo | null = null;
 
   constructor(options: HttpClientOptions = {}) {
-    const {
-      baseUrl = DEFAULT_BASE_URL,
-      apiKey = null,
-      timeoutMs = 30000,
-      fetchImpl,
-      retries = 3,
-      retryBackoffMs = 250,
-    } = options;
+    const { baseUrl = DEFAULT_BASE_URL, apiKey = null, timeoutMs = 30000, fetchImpl, retries = 3, retryBackoffMs = 250 } = options;
 
     let trimmedBaseUrl = baseUrl;
     while (trimmedBaseUrl.endsWith("/")) trimmedBaseUrl = trimmedBaseUrl.slice(0, -1);
@@ -331,7 +324,13 @@ export class HttpClient {
     }
 
     if (res.status === 429) {
-      const e = new TangoRateLimitError("Rate limit exceeded", res.status, data, rateLimitInfo.limitType, retryAfterMs === null ? null : retryAfterMs / 1000);
+      const e = new TangoRateLimitError(
+        "Rate limit exceeded",
+        res.status,
+        data,
+        rateLimitInfo.limitType,
+        retryAfterMs === null ? null : retryAfterMs / 1000,
+      );
       rateLimitInfo.limitType = e.limitType;
       const waitSeconds = e.waitInSeconds;
       const waitMs = waitSeconds === null ? null : waitSeconds * 1000;

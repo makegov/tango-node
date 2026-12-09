@@ -63,6 +63,18 @@ import type {
 
 type AnyRecord = Record<string, unknown>;
 
+/** How a list route pages, which schema its rows parse with (`null` returns them as the API sent them), and what it sends by default. */
+interface ListRoute {
+  paging: "page" | "cursor";
+  /** `false` for a route that reads no `shape`, `flat`, `flat_lists`, or `joiner`; the default is `true`. */
+  shaped?: boolean;
+  model?: string | null;
+  defaultShape?: string | null;
+  defaultLimit?: number;
+  /** Materializes the rows itself, for a route whose rows don't all take one model. */
+  rows?: (shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean, joiner: string) => AnyRecord[];
+}
+
 /**
  * Normalize a webhook-endpoint create/update input into the wire body.
  *
@@ -212,6 +224,13 @@ function buildContractFilterParams(filterObj: AnyRecord): AnyRecord {
   }
 
   return apiParams;
+}
+
+/** A contract list's options with the `filters` bag merged in and the SDK-friendly aliases mapped to the API's names. */
+function contractListOptions(options: ListContractsOptions): AnyRecord {
+  const { page: _page, cursor, limit, shape, flat, flatLists, joiner, filters = {}, ...rest } = options;
+  void _page;
+  return { cursor, limit, shape, flat, flatLists, joiner, ...buildContractFilterParams({ ...(filters ?? {}), ...rest }) };
 }
 
 export interface ListOptionsBase {
@@ -916,93 +935,60 @@ export interface ListSledForecastsOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
+const ITERABLE_LIST_METHODS = [
+  "listContracts",
+  "listEntities",
+  "listOpportunities",
+  "listNotices",
+  "listGrants",
+  "listForecasts",
+  "listIdvs",
+  "listVehicles",
+  "listDibbsRfqs",
+  "listDibbsRfps",
+  "listDibbsAwards",
+  "listExclusions",
+  "listSbirTopics",
+  "listSbirSolicitations",
+  "listSledOpportunities",
+  "listSledForecasts",
+  "listAssistanceGrants",
+  "listAssistanceLoans",
+  "listAssistanceDirectPayments",
+  "listAssistanceOther",
+  "listAgencies",
+  "listAssistanceListings",
+  "listBudgetAccounts",
+  "listBusinessTypes",
+  "listContractAppeals",
+  "listDepartments",
+  "listEbuyRequests",
+  "listFederalRegisterDocuments",
+  "listGsaElibraryContracts",
+  "listIdvChildIdvs",
+  "listItDashboard",
+  "listMasSins",
+  "listNaics",
+  "listAwardAnnouncements",
+  "listOffices",
+  "listOrganizations",
+  "listOtas",
+  "listOtidvs",
+  "listProtests",
+  "listPsc",
+  "listSubawards",
+  "listWebhookAlerts",
+  "listWebhookEndpoints",
+  "listSubgrants",
+] as const;
+
 /**
  * List methods `iterate()` drives with an options object alone, e.g. `iterate("listContracts", { awarding_agency: "9700" })`.
  * Each returns a page whose `next` URL carries either `?page=` or `?cursor=`.
  */
-export type IterableListMethod =
-  | "listContracts"
-  | "listEntities"
-  | "listOpportunities"
-  | "listNotices"
-  | "listGrants"
-  | "listForecasts"
-  | "listIdvs"
-  | "listVehicles"
-  | "listDibbsRfqs"
-  | "listDibbsRfps"
-  | "listDibbsAwards"
-  | "listExclusions"
-  | "listSbirTopics"
-  | "listSbirSolicitations"
-  | "listSledOpportunities"
-  | "listSledForecasts"
-  | "listAssistanceGrants"
-  | "listAssistanceLoans"
-  | "listAssistanceDirectPayments"
-  | "listAssistanceOther"
-  | "listAgencies"
-  | "listAssistanceListings"
-  | "listBudgetAccounts"
-  | "listBusinessTypes"
-  | "listContractAppeals"
-  | "listDepartments"
-  | "listEbuyRequests"
-  | "listFederalRegisterDocuments"
-  | "listGsaElibraryContracts"
-  | "listIdvChildIdvs"
-  | "listItDashboard"
-  | "listMasSins"
-  | "listNaics"
-  | "listAwardAnnouncements"
-  | "listOffices"
-  | "listOrganizations"
-  | "listOtas"
-  | "listOtidvs"
-  | "listProtests"
-  | "listPsc"
-  | "listSubawards"
-  | "listWebhookAlerts"
-  | "listWebhookEndpoints"
-  | "listSubgrants";
+export type IterableListMethod = (typeof ITERABLE_LIST_METHODS)[number];
 
-/** List methods `iterate()` drives with the parent id first, e.g. `iterate("listEntityContracts", uei, { limit: 50 })`. */
-export type IterableSubresourceMethod =
-  | "listAgencyAwardingContracts"
-  | "listAgencyFundingContracts"
-  | "listAssistanceGrantListings"
-  | "listAssistanceGrantTransactions"
-  | "listAssistanceLoanListings"
-  | "listAssistanceLoanTransactions"
-  | "listAssistanceDirectPaymentListings"
-  | "listAssistanceDirectPaymentTransactions"
-  | "listAssistanceOtherListings"
-  | "listAssistanceOtherTransactions"
-  | "getBudgetAccountQuarters"
-  | "getBudgetAccountRecipients"
-  | "getContractSubawards"
-  | "getContractTransactions"
-  | "getEntityBudgetFlows"
-  | "listEntityContracts"
-  | "listEntityIdvs"
-  | "listEntityOtas"
-  | "listEntityOtidvs"
-  | "listEntitySubawards"
-  | "listEntityLcats"
-  | "listIdvAwards"
-  | "listIdvLcats"
-  | "listIdvTransactions"
-  | "listOtidvAwards"
-  | "listSledOpportunityRevisions"
-  | "listVehicleAwardees"
-  | "listVehicleOrders"
-  | "listAssistanceGrantSubgrants"
-  | "listAssistanceLoanSubgrants"
-  | "listAssistanceDirectPaymentSubgrants"
-  | "listAssistanceOtherSubgrants"
-  | "listEntitySubgrants";
-
-const ITERABLE_SUBRESOURCE_METHODS: ReadonlySet<string> = new Set<IterableSubresourceMethod>([
+const ITERABLE_SUBRESOURCE_METHODS = [
   "listAgencyAwardingContracts",
   "listAgencyFundingContracts",
   "listAssistanceGrantListings",
@@ -1036,7 +1022,13 @@ const ITERABLE_SUBRESOURCE_METHODS: ReadonlySet<string> = new Set<IterableSubres
   "listAssistanceDirectPaymentSubgrants",
   "listAssistanceOtherSubgrants",
   "listEntitySubgrants",
-]);
+] as const;
+
+/** List methods `iterate()` drives with the parent id first, e.g. `iterate("listEntityContracts", uei, { limit: 50 })`. */
+export type IterableSubresourceMethod = (typeof ITERABLE_SUBRESOURCE_METHODS)[number];
+
+const SUBRESOURCE_METHODS: ReadonlySet<string> = new Set(ITERABLE_SUBRESOURCE_METHODS);
+const ITERABLE_METHODS: ReadonlySet<string> = new Set([...ITERABLE_LIST_METHODS, ...ITERABLE_SUBRESOURCE_METHODS]);
 
 // ---------------------------------------------------------------------------
 // Read-method option interfaces (lookups + awards completeness + other)
@@ -1659,7 +1651,7 @@ export class TangoClient {
   async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<Agency>> {
     const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
     void [_shape, _flat, _flatLists, _joiner];
-    return this._genericPaginatedList("/api/agencies/", rest);
+    return this._list("/api/agencies/", rest, { paging: "page" });
   }
 
   async getAgency(code: string, options: ShapeOptions = {}): Promise<Agency> {
@@ -1667,7 +1659,7 @@ export class TangoClient {
       throw new TangoValidationError("Agency code is required");
     }
 
-    const data = await this._rawGet(`/api/agencies/${encodeURIComponent(code)}/`, options);
+    const data = await this._get(`/api/agencies/${encodeURIComponent(code)}/`, options);
 
     if (!data) {
       throw new TangoNotFoundError(`Agency '${code}' not found`, 404, data);
@@ -1678,7 +1670,7 @@ export class TangoClient {
   }
 
   async listBusinessTypes(options: ListOptionsBase = {}): Promise<PaginatedResponse<BusinessType>> {
-    return this._genericPaginatedList("/api/business_types/", options as AnyRecord);
+    return this._list("/api/business_types/", options, { paging: "page" });
   }
 
   // ---------------------------------------------------------------------------
@@ -1686,62 +1678,32 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listContracts(options: ListContractsOptions = {}): Promise<PaginatedResponse<Contract>> {
-    // `page` is destructured out and intentionally discarded: /api/contracts/ is
-    // cursor-only (KeysetPagination) and does not honor page-based pagination.
-    const { page: _page, cursor, limit = 25, shape, flat = false, flatLists = false, joiner = ".", filters = {}, ...restFilters } = options;
-    void _page;
-
-    const params: AnyRecord = {
-      limit,
-    };
-    // /api/contracts/ is cursor-only (KeysetPagination). Send the cursor when
-    // provided; otherwise send neither page nor cursor — the API returns the
-    // first page by default. (Previously sent page=1, which the endpoint ignores.)
-    if (cursor) {
-      params.cursor = cursor;
-    }
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.CONTRACTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const mergedFilters: AnyRecord = { ...(filters ?? {}), ...restFilters };
-    const apiFilterParams = buildContractFilterParams(mergedFilters);
-    Object.assign(params, apiFilterParams);
-
-    const data = await this.http.get<AnyRecord>("/api/contracts/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Contract", shapeSpec, rawResults, flat, joiner);
-
-    const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
-
-    return paginated;
+    return this._list("/api/contracts/", contractListOptions(options), {
+      paging: "cursor",
+      model: "Contract",
+      defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+    });
   }
 
   /** Get a single contract by its key (`/api/contracts/{key}/`). */
-  async getContract(key: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Contract> {
+  async getContract(key: string, options: ShapeOptions = {}): Promise<Contract> {
     if (!key) throw new TangoValidationError("Contract key is required");
-
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.CONTRACTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/contracts/${encodeURIComponent(key)}/`, params);
-    return this.materializeOne("Contract", shapeSpec, data, flat, joiner);
+    return this._get(`/api/contracts/${encodeURIComponent(key)}/`, options, { model: "Contract", defaultShape: ShapeConfig.CONTRACTS_MINIMAL });
   }
 
   /** List subawards under a contract (`/api/contracts/{key}/subawards/`). */
   async getContractSubawards(key: string, options: ListSubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
     if (!key) throw new TangoValidationError("Contract key is required");
-    return this._genericPaginatedList(`/api/contracts/${encodeURIComponent(key)}/subawards/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
+    return this._list(`/api/contracts/${encodeURIComponent(key)}/subawards/`, options, {
+      paging: "page",
+      defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
+    });
   }
 
   /** List transactions under a contract (`/api/contracts/{key}/transactions/`). The route is unshaped and reads only `page` and `limit`; the API rejects a `shape` here. */
   async getContractTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!key) throw new TangoValidationError("Contract key is required");
-    return this._transactionList(`/api/contracts/${encodeURIComponent(key)}/transactions/`, options, 100);
+    return this._list(`/api/contracts/${encodeURIComponent(key)}/transactions/`, options, { paging: "page", shaped: false, defaultLimit: 100 });
   }
 
   // ---------------------------------------------------------------------------
@@ -1749,37 +1711,14 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listEntities(options: ListEntitiesOptions = {}): Promise<PaginatedResponse<Entity>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search, ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.ENTITIES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    if (search) {
-      params.search = search;
-    }
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/entities/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Entity", shapeSpec, rawResults, flat, joiner);
-
-    const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
-
-    return paginated;
+    return this._list("/api/entities/", options, { paging: "page", model: "Entity", defaultShape: ShapeConfig.ENTITIES_MINIMAL });
   }
 
-  async getEntity(key: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Entity> {
+  async getEntity(key: string, options: ShapeOptions = {}): Promise<Entity> {
     if (!key) {
       throw new TangoValidationError("Entity key (UEI or CAGE) is required");
     }
-    return this._shapedGet(`/api/entities/${encodeURIComponent(key)}/`, "Entity", ShapeConfig.ENTITIES_COMPREHENSIVE, options);
+    return this._get(`/api/entities/${encodeURIComponent(key)}/`, options, { model: "Entity", defaultShape: ShapeConfig.ENTITIES_COMPREHENSIVE });
   }
 
   // ---------------------------------------------------------------------------
@@ -1787,40 +1726,13 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listForecasts(options: ListForecastsOptions = {}): Promise<PaginatedResponse<Forecast>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.FORECASTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/forecasts/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Forecast", shapeSpec, rawResults, flat, joiner);
-
-    const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
-
-    return paginated;
+    return this._list("/api/forecasts/", options, { paging: "page", model: "Forecast", defaultShape: ShapeConfig.FORECASTS_MINIMAL });
   }
 
   /** Get a single forecast by id (`/api/forecasts/{id}/`). */
-  async getForecast(id: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Forecast> {
+  async getForecast(id: string, options: ShapeOptions = {}): Promise<Forecast> {
     if (!id) throw new TangoValidationError("Forecast id is required");
-
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.FORECASTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/forecasts/${encodeURIComponent(id)}/`, params);
-    return this.materializeOne("Forecast", shapeSpec, data, flat, joiner);
+    return this._get(`/api/forecasts/${encodeURIComponent(id)}/`, options, { model: "Forecast", defaultShape: ShapeConfig.FORECASTS_MINIMAL });
   }
 
   // ---------------------------------------------------------------------------
@@ -1837,43 +1749,20 @@ export class TangoClient {
    * `upstreamWarnings` on the page lists the parts of a combined listing the API could not include, such as `ebuy: unavailable`.
    */
   async listOpportunities(options: ListOpportunitiesOptions = {}): Promise<PaginatedResponse<Opportunity | EbuyOpportunityRecord>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.OPPORTUNITIES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/opportunities/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeOpportunityRows(shapeSpec, rawResults, flat, joiner);
-
-    const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
-
-    return paginated;
+    return this._list("/api/opportunities/", options, {
+      paging: "page",
+      defaultShape: ShapeConfig.OPPORTUNITIES_MINIMAL,
+      rows: (shapeSpec, rawItems, flat, joiner) => this.materializeOpportunityRows(shapeSpec, rawItems, flat, joiner),
+    });
   }
 
   /** Get a single opportunity by id (`/api/opportunities/{opportunity_id}/`). */
-  async getOpportunity(
-    opportunityId: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Opportunity> {
+  async getOpportunity(opportunityId: string, options: ShapeOptions = {}): Promise<Opportunity> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
-
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.OPPORTUNITIES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/opportunities/${encodeURIComponent(opportunityId)}/`, params);
-    return this.materializeOne("Opportunity", shapeSpec, data, flat, joiner);
+    return this._get(`/api/opportunities/${encodeURIComponent(opportunityId)}/`, options, {
+      model: "Opportunity",
+      defaultShape: ShapeConfig.OPPORTUNITIES_MINIMAL,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -1881,40 +1770,13 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listNotices(options: ListNoticesOptions = {}): Promise<PaginatedResponse<Notice>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.NOTICES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/notices/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Notice", shapeSpec, rawResults, flat, joiner);
-
-    const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
-
-    return paginated;
+    return this._list("/api/notices/", options, { paging: "page", model: "Notice", defaultShape: ShapeConfig.NOTICES_MINIMAL });
   }
 
   /** Get a single notice by id (`/api/notices/{notice_id}/`). */
-  async getNotice(noticeId: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Notice> {
+  async getNotice(noticeId: string, options: ShapeOptions = {}): Promise<Notice> {
     if (!noticeId) throw new TangoValidationError("notice_id is required");
-
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.NOTICES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/notices/${encodeURIComponent(noticeId)}/`, params);
-    return this.materializeOne("Notice", shapeSpec, data, flat, joiner);
+    return this._get(`/api/notices/${encodeURIComponent(noticeId)}/`, options, { model: "Notice", defaultShape: ShapeConfig.NOTICES_MINIMAL });
   }
 
   // ---------------------------------------------------------------------------
@@ -1922,45 +1784,16 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listGrants(options: ListGrantsOptions = {}): Promise<PaginatedResponse<Grant>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", grantId, ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.GRANTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
+    const { grantId, ...rest } = options;
     // SDK-friendly camelCase alias maps to the snake_case API param.
-    if (grantId !== undefined && filters.grant_id === undefined) {
-      filters.grant_id = grantId;
-    }
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/grants/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Grant", shapeSpec, rawResults, flat, joiner);
-
-    const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
-
-    return paginated;
+    if (grantId !== undefined && rest.grant_id === undefined) rest.grant_id = grantId;
+    return this._list("/api/grants/", rest, { paging: "page", model: "Grant", defaultShape: ShapeConfig.GRANTS_MINIMAL });
   }
 
   /** Get a single grant by its grant id (`/api/grants/{grant_id}/`). */
-  async getGrant(grantId: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Grant> {
+  async getGrant(grantId: string, options: ShapeOptions = {}): Promise<Grant> {
     if (!grantId) throw new TangoValidationError("grant_id is required");
-
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.GRANTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/grants/${encodeURIComponent(grantId)}/`, params);
-    return this.materializeOne("Grant", shapeSpec, data, flat, joiner);
+    return this._get(`/api/grants/${encodeURIComponent(grantId)}/`, options, { model: "Grant", defaultShape: ShapeConfig.GRANTS_MINIMAL });
   }
 
   // ---------------------------------------------------------------------------
@@ -1968,54 +1801,15 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listVehicles(options: ListVehiclesOptions = {}): Promise<PaginatedResponse<Vehicle>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search, ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    if (search) {
-      params.search = search;
-    }
-
-    // Vehicles list currently supports `search` + pagination + shaping. We allow extra keys for forward compatibility.
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/vehicles/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Vehicle", shapeSpec, rawResults, flat, joiner);
-
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+    return this._list("/api/vehicles/", options, { paging: "page", model: "Vehicle", defaultShape: ShapeConfig.VEHICLES_MINIMAL });
   }
 
-  async getVehicle(
-    uuid: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string; search?: string } = {},
-  ): Promise<Vehicle> {
+  async getVehicle(uuid: string, options: ShapeOptions & { search?: string } = {}): Promise<Vehicle> {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
-
-    const { shape, flat = false, flatLists = false, joiner = ".", search } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLES_COMPREHENSIVE);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
     // On vehicle detail, `search` filters expanded awardees when shaping includes `awardees(...)`.
-    if (search) {
-      params.search = search;
-    }
-
-    const data = await this.http.get<AnyRecord>(`/api/vehicles/${encodeURIComponent(uuid)}/`, params);
-
-    const result = this.materializeOne("Vehicle", shapeSpec, data, flat, joiner);
-    return result;
+    return this._get(`/api/vehicles/${encodeURIComponent(uuid)}/`, options, { model: "Vehicle", defaultShape: ShapeConfig.VEHICLES_COMPREHENSIVE });
   }
 
   async listVehicleAwardees(
@@ -2034,24 +1828,11 @@ export class TangoClient {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
-
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-    if (search) params.search = search;
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLE_AWARDEES_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/vehicles/${encodeURIComponent(uuid)}/awardees/`, params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("IDV", shapeSpec, rawResults, flat, joiner);
-
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+    return this._list(`/api/vehicles/${encodeURIComponent(uuid)}/awardees/`, options, {
+      paging: "page",
+      model: "IDV",
+      defaultShape: ShapeConfig.VEHICLE_AWARDEES_MINIMAL,
+    });
   }
 
   /**
@@ -2075,25 +1856,11 @@ export class TangoClient {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
-
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ordering } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLE_ORDERS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    if (ordering) params.ordering = ordering;
-
-    const data = await this.http.get<AnyRecord>(`/api/vehicles/${encodeURIComponent(uuid)}/orders/`, params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Contract", shapeSpec, rawResults, flat, joiner);
-
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+    return this._list(`/api/vehicles/${encodeURIComponent(uuid)}/orders/`, options, {
+      paging: "page",
+      model: "Contract",
+      defaultShape: ShapeConfig.VEHICLE_ORDERS_MINIMAL,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -2101,69 +1868,25 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listIdvs(options: ListIdvsOptions = {}): Promise<PaginatedResponse<IDV>> {
-    const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
-
-    const params: AnyRecord = {
-      limit,
-    };
-    if (cursor) params.cursor = cursor;
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.IDVS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>("/api/idvs/", params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("IDV", shapeSpec, rawResults, flat, joiner);
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+    return this._list("/api/idvs/", options, { paging: "cursor", model: "IDV", defaultShape: ShapeConfig.IDVS_MINIMAL });
   }
 
-  async getIdv(key: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<IDV> {
+  async getIdv(key: string, options: ShapeOptions = {}): Promise<IDV> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.IDVS_COMPREHENSIVE);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(`/api/idvs/${encodeURIComponent(key)}/`, params);
-
-    const result = this.materializeOne("IDV", shapeSpec, data, flat, joiner);
-    return result;
+    return this._get(`/api/idvs/${encodeURIComponent(key)}/`, options, { model: "IDV", defaultShape: ShapeConfig.IDVS_COMPREHENSIVE });
   }
 
-  async listIdvAwards(
-    key: string,
-    options: ListContractsOptions & { cursor?: string | null; joiner?: string } = {},
-  ): Promise<PaginatedResponse<Contract>> {
+  async listIdvAwards(key: string, options: ListContractsOptions = {}): Promise<PaginatedResponse<Contract>> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-
-    const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", filters = {}, ...restFilters } = options;
-
-    const params: AnyRecord = {
-      limit,
-    };
-    if (cursor) params.cursor = cursor;
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.CONTRACTS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const mergedFilters: AnyRecord = { ...(filters ?? {}), ...restFilters };
-    const apiFilterParams = buildContractFilterParams(mergedFilters);
-    Object.assign(params, apiFilterParams);
-
-    const data = await this.http.get<AnyRecord>(`/api/idvs/${encodeURIComponent(key)}/awards/`, params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("Contract", shapeSpec, rawResults, flat, joiner);
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/awards/`, contractListOptions(options), {
+      paging: "cursor",
+      model: "Contract",
+      defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+    });
   }
 
   async listIdvChildIdvs(options: { key: string } & ListIdvsOptions): Promise<PaginatedResponse<IDV>> {
@@ -2171,24 +1894,7 @@ export class TangoClient {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-
-    const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", ...filters } = rest;
-
-    const params: AnyRecord = {
-      limit,
-    };
-    if (cursor) params.cursor = cursor;
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.IDVS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>(`/api/idvs/${encodeURIComponent(key)}/idvs/`, params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList("IDV", shapeSpec, rawResults, flat, joiner);
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/idvs/`, rest, { paging: "cursor", model: "IDV", defaultShape: ShapeConfig.IDVS_MINIMAL });
   }
 
   /** List an IDV's transactions (`/api/idvs/{key}/transactions/`), page-numbered like every other transactions route. */
@@ -2202,13 +1908,8 @@ export class TangoClient {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-    return this._transactionList(`/api/idvs/${encodeURIComponent(key)}/transactions/`, options, 100);
-  }
-
-  private async _transactionList(path: string, options: TransactionListOptions, defaultLimit: number): Promise<PaginatedResponse<AnyRecord>> {
-    const { page = 1, limit = defaultLimit } = options ?? {};
-    const data = await this.http.get<AnyRecord>(path, { page, limit });
-    return buildPaginatedResponse<AnyRecord>(data);
+    const { page, limit } = options;
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/transactions/`, { page, limit }, { paging: "page", shaped: false, defaultLimit: 100 });
   }
 
   // ---------------------------------------------------------------------------
@@ -2379,10 +2080,10 @@ export class TangoClient {
   async *iterate<T = AnyRecord>(method: IterableListMethod | IterableSubresourceMethod, ...args: unknown[]): AsyncIterableIterator<T> {
     type PageFn = (...fnArgs: unknown[]) => Promise<{ results?: unknown; next?: unknown }>;
     const fn = (this as unknown as Record<string, unknown>)[method] as PageFn | undefined;
-    if (typeof fn !== "function") {
+    if (!ITERABLE_METHODS.has(method) || typeof fn !== "function") {
       throw new TangoValidationError(`Unknown list method for iterate(): ${method}`);
     }
-    const takesParent = ITERABLE_SUBRESOURCE_METHODS.has(method);
+    const takesParent = SUBRESOURCE_METHODS.has(method);
     const parentId = takesParent ? args[0] : undefined;
     const options = ((takesParent ? args[1] : args[0]) ?? {}) as AnyRecord;
     yield* this._paginate<T>((pageOptions) => (takesParent ? fn.call(this, parentId, pageOptions) : fn.call(this, pageOptions)), options);
@@ -2815,38 +2516,45 @@ export class TangoClient {
   // Lookups
   // ---------------------------------------------------------------------------
 
-  /** Raw list for a page-numbered route: sends `page`, `limit`, the shaping params, and the remaining filters. */
-  private async _genericPaginatedList(
-    path: string,
-    options: AnyRecord = {},
-    defaultShape: string | null = null,
-  ): Promise<PaginatedResponse<AnyRecord>> {
-    const { page = 1, limit = 25, shape, flat, flatLists, joiner, ...rest } = options;
-    const params: AnyRecord = { page, limit };
-    this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
-    for (const [k, v] of Object.entries(rest)) {
+  /**
+   * Shared list flow: paging, the default limit, the shaping params, the remaining options as filters, and row materialization.
+   * A page-numbered route sends `page` (default 1) and passes `cursor` through as a filter; a keyset route sends `cursor` and never `page`.
+   */
+  private async _list<T = AnyRecord>(path: string, options: object, route: ListRoute): Promise<PaginatedResponse<T>> {
+    const { page, cursor, limit = route.defaultLimit ?? 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options as AnyRecord;
+    const params: AnyRecord = route.paging === "page" ? { page: page ?? 1, limit } : { limit };
+    if (route.paging === "cursor" && cursor) params.cursor = cursor;
+    if (route.paging === "page" && cursor !== undefined) filters.cursor = cursor;
+
+    const shaped = route.shaped ?? true;
+    const shapeToUse = shaped ? this.applyShapeParams(params, { shape, flat, flatLists, joiner }, route.defaultShape ?? null) : null;
+    const shapeSpec = this.parseShape(shapeToUse, Boolean(flat), Boolean(flatLists));
+
+    for (const [k, v] of Object.entries(filters)) {
       if (v !== undefined && v !== null) params[k] = v;
     }
+
     const data = await this.http.get<AnyRecord>(path, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
+    const results = route.rows
+      ? route.rows(shapeSpec, rawResults, Boolean(flat), String(joiner))
+      : route.model
+        ? this.materializeList(route.model, shapeSpec, rawResults, Boolean(flat), String(joiner))
+        : rawResults;
+    return buildPaginatedResponse<T>({ ...data, results });
   }
 
-  /** Raw list for a keyset route: sends `cursor` and `limit`, never `page`, plus the shaping params and the remaining filters. */
-  private async _cursorPaginatedList(
-    path: string,
-    options: AnyRecord = {},
-    defaultShape: string | null = null,
-  ): Promise<PaginatedResponse<AnyRecord>> {
-    const { page: _page, cursor, limit = 25, shape, flat, flatLists, joiner, ...rest } = options;
-    void _page;
-    const params: AnyRecord = { limit };
-    if (cursor) params.cursor = cursor;
-    this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
+  /** Shared detail flow: the shaping params, any other option as a query param, and materialization through `model` when the route names one. */
+  private async _get<T = AnyRecord>(path: string, options: object, route: { model?: string; defaultShape?: string | null } = {}): Promise<T> {
+    const { shape, flat = false, flatLists = false, joiner = ".", ...rest } = options as AnyRecord;
+    const params: AnyRecord = {};
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, route.defaultShape ?? null);
     for (const [k, v] of Object.entries(rest)) {
       if (v !== undefined && v !== null) params[k] = v;
     }
     const data = await this.http.get<AnyRecord>(path, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    if (!route.model) return data as T;
+    return this.materializeOne(route.model, this.parseShape(shapeToUse, Boolean(flat), Boolean(flatLists)), data, Boolean(flat), String(joiner)) as T;
   }
 
   /** Sets a request's shaping params and returns the shape sent; `flat` (with `joiner`) and `flat_lists` go even when no shape does. */
@@ -2862,110 +2570,57 @@ export class TangoClient {
     return shapeToUse;
   }
 
-  /** Raw detail GET: sends only the shaping params `applyShapeParams` picks and returns the body as the API sent it. */
-  private async _rawGet(path: string, options: ShapeOptions = {}, defaultShape: string | null = null): Promise<AnyRecord> {
-    const params: AnyRecord = {};
-    this.applyShapeParams(params, options as AnyRecord, defaultShape);
-    return await this.http.get<AnyRecord>(path, params);
-  }
-
-  /**
-   * Shared page-based list flow for shape-materialized resources: default shape, `flat`/`flatLists`/`joiner` threading (joiner is sent only with `flat` and always drives unflattening), passthrough filters, and model materialization.
-   */
-  private async _shapedPaginatedList(
-    path: string,
-    baseModel: string,
-    defaultShape: string | null,
-    options: ListOptionsBase & { joiner?: string; [key: string]: unknown } = {},
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
-
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    Object.assign(params, filters);
-
-    const data = await this.http.get<AnyRecord>(path, params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-
-    const results = this.materializeList(baseModel, shapeSpec, rawResults, flat, joiner);
-
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
-  }
-
-  /** Shared detail-GET flow for shape-materialized resources — the single-object counterpart of `_shapedPaginatedList`. */
-  private async _shapedGet(
-    path: string,
-    baseModel: string,
-    defaultShape: string | null,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
-    const { shape, flat = false, flatLists = false, joiner = "." } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    const data = await this.http.get<AnyRecord>(path, params);
-    return this.materializeOne(baseModel, shapeSpec, data, flat, joiner);
-  }
-
   /** List NAICS codes. */
   async listNaics(options: ListNaicsOptions = {}): Promise<PaginatedResponse<Naics>> {
-    return this._genericPaginatedList("/api/naics/", options);
+    return this._list("/api/naics/", options, { paging: "page" });
   }
 
   /** Get a single NAICS code by its 6-digit code. */
   async getNaics(code: string, options: ShapeOptions = {}): Promise<Naics> {
     if (!code) throw new TangoValidationError("NAICS code is required");
-    return this._rawGet(`/api/naics/${encodeURIComponent(code)}/`, options);
+    return this._get(`/api/naics/${encodeURIComponent(code)}/`, options);
   }
 
   /** List PSC (Product/Service) codes. */
   async listPsc(options: ListPscOptions = {}): Promise<PaginatedResponse<Psc>> {
-    return this._genericPaginatedList("/api/psc/", options);
+    return this._list("/api/psc/", options, { paging: "page" });
   }
 
   /** Get a single PSC code. */
   async getPsc(code: string, options: ShapeOptions = {}): Promise<Psc> {
     if (!code) throw new TangoValidationError("PSC code is required");
-    return this._rawGet(`/api/psc/${encodeURIComponent(code)}/`, options);
+    return this._get(`/api/psc/${encodeURIComponent(code)}/`, options);
   }
 
   /** List GSA MAS SINs. */
   async listMasSins(options: ListMasSinsOptions = {}): Promise<PaginatedResponse<MasSin>> {
-    return this._genericPaginatedList("/api/mas_sins/", options);
+    return this._list("/api/mas_sins/", options, { paging: "page" });
   }
 
   /** Get a single MAS SIN by its identifier. */
   async getMasSin(sin: string, options: ShapeOptions = {}): Promise<MasSin> {
     if (!sin) throw new TangoValidationError("MAS SIN is required");
-    return this._rawGet(`/api/mas_sins/${encodeURIComponent(sin)}/`, options);
+    return this._get(`/api/mas_sins/${encodeURIComponent(sin)}/`, options);
   }
 
   /** List CFDA / Assistance Listings. */
   async listAssistanceListings(options: ListAssistanceListingsOptions = {}): Promise<PaginatedResponse<AssistanceListing>> {
-    return this._genericPaginatedList("/api/assistance_listings/", options);
+    return this._list("/api/assistance_listings/", options, { paging: "page" });
   }
 
   /** Get a single Assistance Listing by CFDA number. */
   async getAssistanceListing(number: string, options: ShapeOptions = {}): Promise<AssistanceListing> {
     if (!number) throw new TangoValidationError("Assistance listing number is required");
-    return this._rawGet(`/api/assistance_listings/${encodeURIComponent(number)}/`, options);
+    return this._get(`/api/assistance_listings/${encodeURIComponent(number)}/`, options);
   }
 
   /** List organizations (the canonical agency/dept/office hierarchy). */
   async listOrganizations(options: ListOrganizationsOptions = {}): Promise<PaginatedResponse<Organization>> {
     const { type, ...rest } = options;
-    return this._genericPaginatedList(
+    return this._list(
       "/api/organizations/",
       { ...rest, type: Array.isArray(type) ? new RepeatedParam(type) : type },
-      ShapeConfig.ORGANIZATIONS_MINIMAL,
+      { paging: "page", defaultShape: ShapeConfig.ORGANIZATIONS_MINIMAL },
     );
   }
 
@@ -2975,12 +2630,12 @@ export class TangoClient {
    */
   async getOrganization(identifier: string, options: ShapeOptions = {}): Promise<Organization> {
     if (!identifier) throw new TangoValidationError("Organization identifier is required");
-    return this._rawGet(`/api/organizations/${encodeURIComponent(identifier)}/`, options, ShapeConfig.ORGANIZATIONS_MINIMAL);
+    return this._get(`/api/organizations/${encodeURIComponent(identifier)}/`, options, { defaultShape: ShapeConfig.ORGANIZATIONS_MINIMAL });
   }
 
   /** List offices. */
   async listOffices(options: ListOfficesOptions = {}): Promise<PaginatedResponse<Office>> {
-    return this._genericPaginatedList("/api/offices/", options);
+    return this._list("/api/offices/", options, { paging: "page" });
   }
 
   /** Get a single office by code. */
@@ -2997,7 +2652,7 @@ export class TangoClient {
    * removed in a future API version. See #1461 (legacy agency tables retirement).
    */
   async listDepartments(options: ListDepartmentsOptions = {}): Promise<PaginatedResponse<Department>> {
-    return this._genericPaginatedList("/api/departments/", options);
+    return this._list("/api/departments/", options, { paging: "page" });
   }
 
   // ---------------------------------------------------------------------------
@@ -3006,41 +2661,41 @@ export class TangoClient {
 
   /** List OTA (Other Transaction Authority) award actions. */
   async listOtas(options: ListOtasOptions = {}): Promise<PaginatedResponse<OTA>> {
-    return this._cursorPaginatedList("/api/otas/", options, ShapeConfig.OTAS_MINIMAL);
+    return this._list("/api/otas/", options, { paging: "cursor", defaultShape: ShapeConfig.OTAS_MINIMAL });
   }
 
   /** Get a single OTA by its key. */
   async getOta(key: string, options: ShapeOptions = {}): Promise<OTA> {
     if (!key) throw new TangoValidationError("OTA key is required");
-    return this._rawGet(`/api/otas/${encodeURIComponent(key)}/`, options, ShapeConfig.OTAS_MINIMAL);
+    return this._get(`/api/otas/${encodeURIComponent(key)}/`, options, { defaultShape: ShapeConfig.OTAS_MINIMAL });
   }
 
   /** List OTIDV (Other Transaction IDV) parents. */
   async listOtidvs(options: ListOtidvsOptions = {}): Promise<PaginatedResponse<OTIDV>> {
-    return this._cursorPaginatedList("/api/otidvs/", options, ShapeConfig.OTIDVS_MINIMAL);
+    return this._list("/api/otidvs/", options, { paging: "cursor", defaultShape: ShapeConfig.OTIDVS_MINIMAL });
   }
 
   /** Get a single OTIDV by its key. */
   async getOtidv(key: string, options: ShapeOptions = {}): Promise<OTIDV> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
-    return this._rawGet(`/api/otidvs/${encodeURIComponent(key)}/`, options, ShapeConfig.OTIDVS_MINIMAL);
+    return this._get(`/api/otidvs/${encodeURIComponent(key)}/`, options, { defaultShape: ShapeConfig.OTIDVS_MINIMAL });
   }
 
   /** List child awards under an OTIDV. */
   async listOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): Promise<PaginatedResponse<OTA>> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
-    return this._cursorPaginatedList(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options, ShapeConfig.CONTRACTS_MINIMAL);
+    return this._list(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options, { paging: "cursor", defaultShape: ShapeConfig.CONTRACTS_MINIMAL });
   }
 
   /** List subawards (FSRS / USAspending-derived). */
   async listSubawards(options: ListSubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
-    return this._genericPaginatedList("/api/subawards/", options, ShapeConfig.SUBAWARDS_MINIMAL);
+    return this._list("/api/subawards/", options, { paging: "page", defaultShape: ShapeConfig.SUBAWARDS_MINIMAL });
   }
 
   /** Get a single subaward by its key (`/api/subawards/{key}/`). */
   async getSubaward(key: string, options: ShapeOptions = {}): Promise<Subaward> {
     if (!key) throw new TangoValidationError("Subaward key is required");
-    return this._rawGet(`/api/subawards/${encodeURIComponent(key)}/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
+    return this._get(`/api/subawards/${encodeURIComponent(key)}/`, options, { defaultShape: ShapeConfig.SUBAWARDS_MINIMAL });
   }
 
   // ---------------------------------------------------------------------------
@@ -3049,13 +2704,13 @@ export class TangoClient {
 
   /** List subgrants (`/api/assistance/subgrants/`). Defaults to `ShapeConfig.SUBGRANTS_MINIMAL`; retired reports are hidden unless `include_retired` is `true`. */
   async listSubgrants(options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<Subgrant>> {
-    return this._genericPaginatedList("/api/assistance/subgrants/", options as AnyRecord, ShapeConfig.SUBGRANTS_MINIMAL);
+    return this._list("/api/assistance/subgrants/", options, { paging: "page", defaultShape: ShapeConfig.SUBGRANTS_MINIMAL });
   }
 
   /** Get a single subgrant by its report UUID (`/api/assistance/subgrants/{key}/`). Answers retired reports too. */
   async getSubgrant(key: string, options: ShapeOptions = {}): Promise<Subgrant> {
     if (!key) throw new TangoValidationError("Subgrant key is required");
-    return this._rawGet(`/api/assistance/subgrants/${encodeURIComponent(key)}/`, options, ShapeConfig.SUBGRANTS_MINIMAL);
+    return this._get(`/api/assistance/subgrants/${encodeURIComponent(key)}/`, options, { defaultShape: ShapeConfig.SUBGRANTS_MINIMAL });
   }
 
   /** List the subgrants reported under a grant award (`/api/assistance/grants/{key}/subgrants/`). A retired award key still resolves. */
@@ -3081,7 +2736,10 @@ export class TangoClient {
   /** List the subgrants an entity received, by the subgrantee's UEI (`/api/entities/{uei}/subgrants/`). */
   async listEntitySubgrants(uei: string, options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<Subgrant>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/subgrants/`, options as AnyRecord, ShapeConfig.SUBGRANTS_MINIMAL);
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/subgrants/`, options, {
+      paging: "page",
+      defaultShape: ShapeConfig.SUBGRANTS_MINIMAL,
+    });
   }
 
   private async _assistanceAwardSubgrants(
@@ -3090,16 +2748,15 @@ export class TangoClient {
     options: ListSubgrantsOptions,
   ): Promise<PaginatedResponse<Subgrant>> {
     if (!key) throw new TangoValidationError("Assistance award key is required");
-    return this._genericPaginatedList(
-      `/api/assistance/${group}/${encodeURIComponent(key)}/subgrants/`,
-      options as AnyRecord,
-      ShapeConfig.SUBGRANTS_MINIMAL,
-    );
+    return this._list(`/api/assistance/${group}/${encodeURIComponent(key)}/subgrants/`, options, {
+      paging: "page",
+      defaultShape: ShapeConfig.SUBGRANTS_MINIMAL,
+    });
   }
 
   /** List GSA eLibrary contracts. */
   async listGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): Promise<PaginatedResponse<GsaElibraryContract<WireValues>>> {
-    return this._genericPaginatedList("/api/gsa_elibrary_contracts/", options, ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL);
+    return this._list("/api/gsa_elibrary_contracts/", options, { paging: "page", defaultShape: ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL });
   }
 
   /** Get a single GSA eLibrary contract by uuid (`/api/gsa_elibrary_contracts/{uuid}/`). */
@@ -3108,12 +2765,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<GsaElibraryContract> {
     if (!uuid) throw new TangoValidationError("GSA eLibrary contract uuid is required");
-    return this._shapedGet(
-      `/api/gsa_elibrary_contracts/${encodeURIComponent(uuid)}/`,
-      "GsaElibraryContract",
-      ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL,
-      options,
-    );
+    return this._get(`/api/gsa_elibrary_contracts/${encodeURIComponent(uuid)}/`, options, {
+      model: "GsaElibraryContract",
+      defaultShape: ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL,
+    });
   }
 
   /**
@@ -3133,7 +2788,7 @@ export class TangoClient {
       throw new TangoValidationError("listLcats requires either { uei } or { idvKey }");
     }
     const path = uei ? `/api/entities/${encodeURIComponent(uei)}/lcats/` : `/api/idvs/${encodeURIComponent(idvKey as string)}/lcats/`;
-    return this._genericPaginatedList(path, rest);
+    return this._list(path, rest, { paging: "page" });
   }
 
   // ---------------------------------------------------------------------------
@@ -3148,7 +2803,7 @@ export class TangoClient {
     if (fiscal_year_gte !== undefined && params.fiscal_year__gte === undefined) params.fiscal_year__gte = fiscal_year_gte;
     if (fiscal_year_lte !== undefined && params.fiscal_year__lte === undefined) params.fiscal_year__lte = fiscal_year_lte;
     if (account_title !== undefined && params.account_title__icontains === undefined) params.account_title__icontains = account_title;
-    return this._genericPaginatedList("/api/budget/accounts/", params, ShapeConfig.BUDGET_ACCOUNTS_MINIMAL);
+    return this._list("/api/budget/accounts/", params, { paging: "page", defaultShape: ShapeConfig.BUDGET_ACCOUNTS_MINIMAL });
   }
 
   /** Get a single budget account by id (`/api/budget/accounts/{id}/`). */
@@ -3156,7 +2811,7 @@ export class TangoClient {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    return this._rawGet(`/api/budget/accounts/${encodeURIComponent(String(id))}/`, options, ShapeConfig.BUDGET_ACCOUNTS_MINIMAL);
+    return this._get(`/api/budget/accounts/${encodeURIComponent(String(id))}/`, options, { defaultShape: ShapeConfig.BUDGET_ACCOUNTS_MINIMAL });
   }
 
   /**
@@ -3172,11 +2827,7 @@ export class TangoClient {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    const { tas, page = 1, limit = 25 } = options;
-    const params: AnyRecord = { page, limit };
-    if (tas) params.tas = tas;
-    const data = await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/quarters/`, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    return this._list(`/api/budget/accounts/${encodeURIComponent(String(id))}/quarters/`, options, { paging: "page", shaped: false });
   }
 
   /**
@@ -3192,11 +2843,7 @@ export class TangoClient {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    const { funding_organization_id, page = 1, limit = 25 } = options;
-    const params: AnyRecord = { page, limit };
-    if (funding_organization_id) params.funding_organization_id = funding_organization_id;
-    const data = await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/recipients/`, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    return this._list(`/api/budget/accounts/${encodeURIComponent(String(id))}/recipients/`, options, { paging: "page", shaped: false });
   }
 
   // ---------------------------------------------------------------------------
@@ -3209,13 +2856,13 @@ export class TangoClient {
    * `is_open` is derived at query time from `return_by_date`, so filter with the `open` option rather than shaping on `is_open`.
    */
   async listDibbsRfqs(options: ListDibbsRfqsOptions = {}): Promise<PaginatedResponse<DibbsRfq>> {
-    return this._shapedPaginatedList("/api/dibbs/rfqs/", "DibbsRfq", ShapeConfig.DIBBS_RFQS_MINIMAL, options);
+    return this._list("/api/dibbs/rfqs/", options, { paging: "page", model: "DibbsRfq", defaultShape: ShapeConfig.DIBBS_RFQS_MINIMAL });
   }
 
   /** Get a single DIBBS RFQ by uuid (`/api/dibbs/rfqs/{uuid}/`). */
   async getDibbsRfq(uuid: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<DibbsRfq> {
     if (!uuid) throw new TangoValidationError("DIBBS RFQ uuid is required");
-    return this._shapedGet(`/api/dibbs/rfqs/${encodeURIComponent(uuid)}/`, "DibbsRfq", ShapeConfig.DIBBS_RFQS_MINIMAL, options);
+    return this._get(`/api/dibbs/rfqs/${encodeURIComponent(uuid)}/`, options, { model: "DibbsRfq", defaultShape: ShapeConfig.DIBBS_RFQS_MINIMAL });
   }
 
   /**
@@ -3224,13 +2871,13 @@ export class TangoClient {
    * `is_open` is derived at query time from `closes_date`, so filter with the `open` option rather than shaping on `is_open`.
    */
   async listDibbsRfps(options: ListDibbsRfpsOptions = {}): Promise<PaginatedResponse<DibbsRfp>> {
-    return this._shapedPaginatedList("/api/dibbs/rfps/", "DibbsRfp", ShapeConfig.DIBBS_RFPS_MINIMAL, options);
+    return this._list("/api/dibbs/rfps/", options, { paging: "page", model: "DibbsRfp", defaultShape: ShapeConfig.DIBBS_RFPS_MINIMAL });
   }
 
   /** Get a single DIBBS RFP by uuid (`/api/dibbs/rfps/{uuid}/`). */
   async getDibbsRfp(uuid: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<DibbsRfp> {
     if (!uuid) throw new TangoValidationError("DIBBS RFP uuid is required");
-    return this._shapedGet(`/api/dibbs/rfps/${encodeURIComponent(uuid)}/`, "DibbsRfp", ShapeConfig.DIBBS_RFPS_MINIMAL, options);
+    return this._get(`/api/dibbs/rfps/${encodeURIComponent(uuid)}/`, options, { model: "DibbsRfp", defaultShape: ShapeConfig.DIBBS_RFPS_MINIMAL });
   }
 
   /**
@@ -3241,7 +2888,7 @@ export class TangoClient {
    * Deduplicate on `award_number` + `delivery_order_number` first.
    */
   async listDibbsAwards(options: ListDibbsAwardsOptions = {}): Promise<PaginatedResponse<DibbsAward>> {
-    return this._shapedPaginatedList("/api/dibbs/awards/", "DibbsAward", ShapeConfig.DIBBS_AWARDS_MINIMAL, options);
+    return this._list("/api/dibbs/awards/", options, { paging: "page", model: "DibbsAward", defaultShape: ShapeConfig.DIBBS_AWARDS_MINIMAL });
   }
 
   /** Get a single DIBBS award by uuid (`/api/dibbs/awards/{uuid}/`). */
@@ -3250,7 +2897,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<DibbsAward> {
     if (!uuid) throw new TangoValidationError("DIBBS award uuid is required");
-    return this._shapedGet(`/api/dibbs/awards/${encodeURIComponent(uuid)}/`, "DibbsAward", ShapeConfig.DIBBS_AWARDS_MINIMAL, options);
+    return this._get(`/api/dibbs/awards/${encodeURIComponent(uuid)}/`, options, {
+      model: "DibbsAward",
+      defaultShape: ShapeConfig.DIBBS_AWARDS_MINIMAL,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -3263,7 +2913,7 @@ export class TangoClient {
    * `is_currently_excluded` is derived at query time from the activate/termination dates, so filter with the `active` option rather than shaping on `is_currently_excluded`.
    */
   async listExclusions(options: ListExclusionsOptions = {}): Promise<PaginatedResponse<Exclusion>> {
-    return this._shapedPaginatedList("/api/exclusions/", "Exclusion", ShapeConfig.EXCLUSIONS_MINIMAL, options);
+    return this._list("/api/exclusions/", options, { paging: "page", model: "Exclusion", defaultShape: ShapeConfig.EXCLUSIONS_MINIMAL });
   }
 
   /** Get a single exclusion by its deterministic exclusion_key (`/api/exclusions/{exclusion_key}/`). */
@@ -3272,7 +2922,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<Exclusion> {
     if (!exclusionKey) throw new TangoValidationError("exclusion_key is required");
-    return this._shapedGet(`/api/exclusions/${encodeURIComponent(exclusionKey)}/`, "Exclusion", ShapeConfig.EXCLUSIONS_MINIMAL, options);
+    return this._get(`/api/exclusions/${encodeURIComponent(exclusionKey)}/`, options, {
+      model: "Exclusion",
+      defaultShape: ShapeConfig.EXCLUSIONS_MINIMAL,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -3281,7 +2934,7 @@ export class TangoClient {
 
   /** List SBIR/STTR topics (`/api/sbir/topics/`). */
   async listSbirTopics(options: ListSbirTopicsOptions = {}): Promise<PaginatedResponse<SbirTopic>> {
-    return this._shapedPaginatedList("/api/sbir/topics/", "SbirTopic", ShapeConfig.SBIR_TOPICS_MINIMAL, options);
+    return this._list("/api/sbir/topics/", options, { paging: "page", model: "SbirTopic", defaultShape: ShapeConfig.SBIR_TOPICS_MINIMAL });
   }
 
   /** Get a single SBIR/STTR topic by topic_id (`/api/sbir/topics/{topic_id}/`). */
@@ -3290,12 +2943,19 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<SbirTopic> {
     if (!topicId) throw new TangoValidationError("topic_id is required");
-    return this._shapedGet(`/api/sbir/topics/${encodeURIComponent(topicId)}/`, "SbirTopic", ShapeConfig.SBIR_TOPICS_MINIMAL, options);
+    return this._get(`/api/sbir/topics/${encodeURIComponent(topicId)}/`, options, {
+      model: "SbirTopic",
+      defaultShape: ShapeConfig.SBIR_TOPICS_MINIMAL,
+    });
   }
 
   /** List DoD DSIP SBIR/STTR solicitations (`/api/sbir/solicitations/`). */
   async listSbirSolicitations(options: ListSbirSolicitationsOptions = {}): Promise<PaginatedResponse<SbirSolicitation>> {
-    return this._shapedPaginatedList("/api/sbir/solicitations/", "SbirSolicitation", ShapeConfig.SBIR_SOLICITATIONS_MINIMAL, options);
+    return this._list("/api/sbir/solicitations/", options, {
+      paging: "page",
+      model: "SbirSolicitation",
+      defaultShape: ShapeConfig.SBIR_SOLICITATIONS_MINIMAL,
+    });
   }
 
   /** Get a single DoD DSIP SBIR/STTR solicitation by solicitation_id (`/api/sbir/solicitations/{solicitation_id}/`). */
@@ -3304,12 +2964,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<SbirSolicitation> {
     if (!solicitationId) throw new TangoValidationError("solicitation_id is required");
-    return this._shapedGet(
-      `/api/sbir/solicitations/${encodeURIComponent(solicitationId)}/`,
-      "SbirSolicitation",
-      ShapeConfig.SBIR_SOLICITATIONS_MINIMAL,
-      options,
-    );
+    return this._get(`/api/sbir/solicitations/${encodeURIComponent(solicitationId)}/`, options, {
+      model: "SbirSolicitation",
+      defaultShape: ShapeConfig.SBIR_SOLICITATIONS_MINIMAL,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -3324,7 +2982,11 @@ export class TangoClient {
    * Passing neither `status` nor `active` returns open solicitations only; that default is the API's, and this method deliberately does not synthesize one, since doing so would make `active: false` unreachable.
    */
   async listSledOpportunities(options: ListSledOpportunitiesOptions = {}): Promise<PaginatedResponse<SledOpportunity>> {
-    return this._shapedPaginatedList("/api/sled/opportunities/", "SledOpportunity", ShapeConfig.SLED_OPPORTUNITIES_MINIMAL, options);
+    return this._list("/api/sled/opportunities/", options, {
+      paging: "page",
+      model: "SledOpportunity",
+      defaultShape: ShapeConfig.SLED_OPPORTUNITIES_MINIMAL,
+    });
   }
 
   /**
@@ -3337,12 +2999,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<SledOpportunity> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
-    return this._shapedGet(
-      `/api/sled/opportunities/${encodeURIComponent(opportunityId)}/`,
-      "SledOpportunity",
-      ShapeConfig.SLED_OPPORTUNITIES_COMPREHENSIVE,
-      options,
-    );
+    return this._get(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/`, options, {
+      model: "SledOpportunity",
+      defaultShape: ShapeConfig.SLED_OPPORTUNITIES_COMPREHENSIVE,
+    });
   }
 
   /**
@@ -3361,7 +3021,7 @@ export class TangoClient {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
     const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
     void [_shape, _flat, _flatLists, _joiner];
-    return this._genericPaginatedList(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, rest);
+    return this._list(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, rest, { paging: "page" });
   }
 
   /**
@@ -3381,7 +3041,7 @@ export class TangoClient {
    * Forecasts carry no liveness at all — there is no deadline to have passed, so there is no `status` option and no open-only default. Currency is the caller's call from `estimated_advertisement_date`, which is the START of the published quarter rather than a posting date.
    */
   async listSledForecasts(options: ListSledForecastsOptions = {}): Promise<PaginatedResponse<SledForecast>> {
-    return this._shapedPaginatedList("/api/sled/forecasts/", "SledForecast", ShapeConfig.SLED_FORECASTS_MINIMAL, options);
+    return this._list("/api/sled/forecasts/", options, { paging: "page", model: "SledForecast", defaultShape: ShapeConfig.SLED_FORECASTS_MINIMAL });
   }
 
   /** Get a single SLED forecast by `forecast_id` (`/api/sled/forecasts/{forecast_id}/`). */
@@ -3390,12 +3050,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<SledForecast> {
     if (!forecastId) throw new TangoValidationError("forecast_id is required");
-    return this._shapedGet(
-      `/api/sled/forecasts/${encodeURIComponent(forecastId)}/`,
-      "SledForecast",
-      ShapeConfig.SLED_FORECASTS_COMPREHENSIVE,
-      options,
-    );
+    return this._get(`/api/sled/forecasts/${encodeURIComponent(forecastId)}/`, options, {
+      model: "SledForecast",
+      defaultShape: ShapeConfig.SLED_FORECASTS_COMPREHENSIVE,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -3404,7 +3062,7 @@ export class TangoClient {
 
   /** List bid protests from GAO, the Court of Federal Claims (COFC) and SBA OHA. */
   async listProtests(options: ListProtestsOptions = {}): Promise<PaginatedResponse<ProtestRecord>> {
-    return this._genericPaginatedList("/api/protests/", options, ShapeConfig.PROTESTS_MINIMAL);
+    return this._list("/api/protests/", options, { paging: "page", defaultShape: ShapeConfig.PROTESTS_MINIMAL });
   }
 
   /**
@@ -3414,7 +3072,7 @@ export class TangoClient {
    */
   async getProtest(caseId: string, options: ShapeOptions = {}): Promise<ProtestRecord> {
     if (!caseId) throw new TangoValidationError("Protest case_id is required");
-    return this._rawGet(`/api/protests/${encodeURIComponent(caseId)}/`, options, ShapeConfig.PROTESTS_MINIMAL);
+    return this._get(`/api/protests/${encodeURIComponent(caseId)}/`, options, { defaultShape: ShapeConfig.PROTESTS_MINIMAL });
   }
 
   /**
@@ -3425,7 +3083,7 @@ export class TangoClient {
    * Without a `shape` the API returns a core subset of the decision, so shape explicitly for the rest. `decision_text` is Enterprise-only and its key is absent, not null, below that tier.
    */
   async listContractAppeals(options: ListContractAppealsOptions = {}): Promise<PaginatedResponse<ContractAppealRecord>> {
-    return this._genericPaginatedList("/api/contract_appeals/", options, ShapeConfig.CONTRACT_APPEALS_MINIMAL);
+    return this._list("/api/contract_appeals/", options, { paging: "page", defaultShape: ShapeConfig.CONTRACT_APPEALS_MINIMAL });
   }
 
   /** Get a single contract-appeal decision by uuid (`/api/contract_appeals/{uuid}/`). */
@@ -3434,7 +3092,7 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<ContractAppealRecord> {
     if (!uuid) throw new TangoValidationError("Contract appeal uuid is required");
-    return this._rawGet(`/api/contract_appeals/${encodeURIComponent(uuid)}/`, options, ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE);
+    return this._get(`/api/contract_appeals/${encodeURIComponent(uuid)}/`, options, { defaultShape: ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE });
   }
 
   /**
@@ -3445,7 +3103,11 @@ export class TangoClient {
    * `document_number` is not unique on its own: the Federal Register reused some numbers before 2016, so `document_number` can match more than one document.
    */
   async listFederalRegisterDocuments(options: ListFederalRegisterDocumentsOptions = {}): Promise<PaginatedResponse<FederalRegisterDocument>> {
-    return this._shapedPaginatedList("/api/federal_register/", "FederalRegisterDocument", ShapeConfig.FEDERAL_REGISTER_MINIMAL, options);
+    return this._list("/api/federal_register/", options, {
+      paging: "page",
+      model: "FederalRegisterDocument",
+      defaultShape: ShapeConfig.FEDERAL_REGISTER_MINIMAL,
+    });
   }
 
   /**
@@ -3460,12 +3122,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<FederalRegisterDocument> {
     if (!uuid) throw new TangoValidationError("Federal Register document uuid is required");
-    return this._shapedGet(
-      `/api/federal_register/${encodeURIComponent(uuid)}/`,
-      "FederalRegisterDocument",
-      ShapeConfig.FEDERAL_REGISTER_COMPREHENSIVE,
-      options,
-    );
+    return this._get(`/api/federal_register/${encodeURIComponent(uuid)}/`, options, {
+      model: "FederalRegisterDocument",
+      defaultShape: ShapeConfig.FEDERAL_REGISTER_COMPREHENSIVE,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -3498,7 +3158,7 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceTransaction>> {
-    return this._assistanceAwardTransactions("grants", key, options);
+    return this._assistanceAwardSubresource("grants", key, "transactions", options);
   }
 
   /** List a grant award's money by assistance listing, primary listing first (`/api/assistance/grants/{key}/listings/`). */
@@ -3506,7 +3166,7 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceAwardListing>> {
-    return this._assistanceAwardListings("grants", key, options);
+    return this._assistanceAwardSubresource("grants", key, "listings", options);
   }
 
   /**
@@ -3531,12 +3191,12 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceTransaction>> {
-    return this._assistanceAwardTransactions("loans", key, options);
+    return this._assistanceAwardSubresource("loans", key, "transactions", options);
   }
 
   /** List a loan award's money by assistance listing, primary listing first (`/api/assistance/loans/{key}/listings/`). */
   async listAssistanceLoanListings(key: string, options: AssistanceAwardSubresourceOptions = {}): Promise<PaginatedResponse<AssistanceAwardListing>> {
-    return this._assistanceAwardListings("loans", key, options);
+    return this._assistanceAwardSubresource("loans", key, "listings", options);
   }
 
   /** List direct-payment awards (`/api/assistance/direct_payments/`; direct payments for specified or unrestricted use, `F006`, `F007`). Requires Tango API 5.12.0. */
@@ -3557,7 +3217,7 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceTransaction>> {
-    return this._assistanceAwardTransactions("direct_payments", key, options);
+    return this._assistanceAwardSubresource("direct_payments", key, "transactions", options);
   }
 
   /** List a direct-payment award's money by assistance listing, primary listing first (`/api/assistance/direct_payments/{key}/listings/`). */
@@ -3565,7 +3225,7 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceAwardListing>> {
-    return this._assistanceAwardListings("direct_payments", key, options);
+    return this._assistanceAwardSubresource("direct_payments", key, "listings", options);
   }
 
   /** List other assistance awards (`/api/assistance/other/`; insurance, asset forfeiture, property sales and other financial assistance, `F005`, `F008`-`F010`). Requires Tango API 5.12.0. */
@@ -3586,7 +3246,7 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceTransaction>> {
-    return this._assistanceAwardTransactions("other", key, options);
+    return this._assistanceAwardSubresource("other", key, "transactions", options);
   }
 
   /** List an other-assistance award's money by assistance listing, primary listing first (`/api/assistance/other/{key}/listings/`). */
@@ -3594,64 +3254,38 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): Promise<PaginatedResponse<AssistanceAwardListing>> {
-    return this._assistanceAwardListings("other", key, options);
+    return this._assistanceAwardSubresource("other", key, "listings", options);
   }
 
   /** Cursor-paginated shaped list shared by the four groups. `page` is dropped: the lists are keyset-only. */
-  private async _assistanceAwardList(
-    group: AssistanceAwardGroup,
-    options: ListAssistanceAwardsOptions,
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page: _page, cursor, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
-    void _page;
-
-    const params: AnyRecord = { limit };
-    if (cursor) params.cursor = cursor;
-
-    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.ASSISTANCE_AWARDS_MINIMAL);
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-
-    for (const [k, v] of Object.entries(filters)) {
-      if (v !== undefined && v !== null) params[k] = v;
-    }
-
-    const data = await this.http.get<AnyRecord>(`/api/assistance/${group}/`, params);
-    const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
-    const results = this.materializeList("AssistanceAward", shapeSpec, rawResults, flat, joiner);
-    return buildPaginatedResponse<AnyRecord>({ ...data, results });
+  private async _assistanceAwardList(group: AssistanceAwardGroup, options: ListAssistanceAwardsOptions): Promise<PaginatedResponse<AssistanceAward>> {
+    return this._list(`/api/assistance/${group}/`, options, {
+      paging: "cursor",
+      model: "AssistanceAward",
+      defaultShape: ShapeConfig.ASSISTANCE_AWARDS_MINIMAL,
+    });
   }
 
-  private async _assistanceAwardGet(
-    group: AssistanceAwardGroup,
-    key: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string },
-  ): Promise<Record<string, unknown>> {
+  private async _assistanceAwardGet(group: AssistanceAwardGroup, key: string, options: ShapeOptions): Promise<AssistanceAward> {
     if (!key) throw new TangoValidationError("Assistance award key is required");
-    return this._shapedGet(`/api/assistance/${group}/${encodeURIComponent(key)}/`, "AssistanceAward", ShapeConfig.ASSISTANCE_AWARDS_MINIMAL, options);
+    return this._get(`/api/assistance/${group}/${encodeURIComponent(key)}/`, options, {
+      model: "AssistanceAward",
+      defaultShape: ShapeConfig.ASSISTANCE_AWARDS_MINIMAL,
+    });
   }
 
-  private async _assistanceAwardTransactions(
+  private async _assistanceAwardSubresource<T>(
     group: AssistanceAwardGroup,
     key: string,
+    segment: "transactions" | "listings",
     options: AssistanceAwardSubresourceOptions,
-  ): Promise<PaginatedResponse<AssistanceTransaction>> {
+  ): Promise<PaginatedResponse<T>> {
     if (!key) throw new TangoValidationError("Assistance award key is required");
-    const { page = 1, limit = 100 } = options;
-    const params: AnyRecord = { page, limit };
-    const data = await this.http.get<AnyRecord>(`/api/assistance/${group}/${encodeURIComponent(key)}/transactions/`, params);
-    return buildPaginatedResponse<AssistanceTransaction>(data);
-  }
-
-  private async _assistanceAwardListings(
-    group: AssistanceAwardGroup,
-    key: string,
-    options: AssistanceAwardSubresourceOptions,
-  ): Promise<PaginatedResponse<AssistanceAwardListing>> {
-    if (!key) throw new TangoValidationError("Assistance award key is required");
-    const { page = 1, limit = 10 } = options;
-    const params: AnyRecord = { page, limit };
-    const data = await this.http.get<AnyRecord>(`/api/assistance/${group}/${encodeURIComponent(key)}/listings/`, params);
-    return buildPaginatedResponse<AssistanceAwardListing>(data);
+    return this._list(`/api/assistance/${group}/${encodeURIComponent(key)}/${segment}/`, options, {
+      paging: "page",
+      shaped: false,
+      defaultLimit: segment === "transactions" ? 100 : 10,
+    });
   }
 
   /**
@@ -3663,7 +3297,11 @@ export class TangoClient {
    * A generated announcement is dropped when an official release covers the same award. Announcements DoD later withdrew are hidden unless `include_withdrawn` is `true`.
    */
   async listAwardAnnouncements(options: ListAwardAnnouncementsOptions = {}): Promise<PaginatedResponse<AwardAnnouncement>> {
-    return this._shapedPaginatedList("/api/news/award_announcements/", "AwardAnnouncement", ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL, options);
+    return this._list("/api/news/award_announcements/", options, {
+      paging: "page",
+      model: "AwardAnnouncement",
+      defaultShape: ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL,
+    });
   }
 
   /**
@@ -3676,12 +3314,10 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<AwardAnnouncement> {
     if (!uuid) throw new TangoValidationError("Award announcement uuid is required");
-    return this._shapedGet(
-      `/api/news/award_announcements/${encodeURIComponent(uuid)}/`,
-      "AwardAnnouncement",
-      ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE,
-      options,
-    );
+    return this._get(`/api/news/award_announcements/${encodeURIComponent(uuid)}/`, options, {
+      model: "AwardAnnouncement",
+      defaultShape: ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE,
+    });
   }
 
   /**
@@ -3692,7 +3328,7 @@ export class TangoClient {
    * `status` is frozen at the last-seen state — a request that closes stops appearing rather than getting a final row, so `Open` means "open the last time it was seen". Use `last_seen` for staleness.
    */
   async listEbuyRequests(options: ListEbuyRequestsOptions = {}): Promise<PaginatedResponse<EbuyRequestRecord>> {
-    return this._genericPaginatedList("/api/ebuy/requests/", options, ShapeConfig.EBUY_REQUESTS_MINIMAL);
+    return this._list("/api/ebuy/requests/", options, { paging: "page", defaultShape: ShapeConfig.EBUY_REQUESTS_MINIMAL });
   }
 
   /**
@@ -3705,7 +3341,7 @@ export class TangoClient {
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
   ): Promise<EbuyRequestRecord> {
     if (!rfqId) throw new TangoValidationError("eBuy rfq_id is required");
-    return this._rawGet(`/api/ebuy/requests/${encodeURIComponent(rfqId)}/`, options, ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE);
+    return this._get(`/api/ebuy/requests/${encodeURIComponent(rfqId)}/`, options, { defaultShape: ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE });
   }
 
   /**
@@ -3743,13 +3379,13 @@ export class TangoClient {
 
   /** List IT Dashboard investments. */
   async listItDashboard(options: ListItDashboardOptions = {}): Promise<PaginatedResponse<ITDashboardInvestment>> {
-    return this._genericPaginatedList("/api/itdashboard/", options, ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL);
+    return this._list("/api/itdashboard/", options, { paging: "page", defaultShape: ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL });
   }
 
   /** Get a single IT Dashboard investment by UII. */
   async getItDashboard(uii: string, options: ShapeOptions = {}): Promise<ITDashboardInvestment> {
     if (!uii) throw new TangoValidationError("IT Dashboard UII is required");
-    return this._rawGet(`/api/itdashboard/${encodeURIComponent(uii)}/`, options, ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE);
+    return this._get(`/api/itdashboard/${encodeURIComponent(uii)}/`, options, { defaultShape: ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE });
   }
 
   /**
@@ -3839,7 +3475,7 @@ export class TangoClient {
   /** Get a single business type by code. */
   async getBusinessType(code: string, options: ShapeOptions = {}): Promise<BusinessType> {
     if (!code) throw new TangoValidationError("Business type code is required");
-    return this._rawGet(`/api/business_types/${encodeURIComponent(code)}/`, options);
+    return this._get(`/api/business_types/${encodeURIComponent(code)}/`, options);
   }
 
   // ---------------------------------------------------------------------------
@@ -3853,7 +3489,7 @@ export class TangoClient {
     defaultShape: string,
   ): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return this._cursorPaginatedList(`/api/entities/${encodeURIComponent(uei)}/${segment}/`, options, defaultShape);
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/${segment}/`, options, { paging: "cursor", defaultShape: defaultShape });
   }
 
   /** List contracts awarded to an entity (`/api/entities/{uei}/contracts/`). */
@@ -3879,13 +3515,16 @@ export class TangoClient {
   /** List subawards for an entity (`/api/entities/{uei}/subawards/`). */
   async listEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/subawards/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/subawards/`, options, {
+      paging: "page",
+      defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
+    });
   }
 
   /** List Labor Categories (LCATs) for an entity (`/api/entities/{uei}/lcats/`). */
   async listEntityLcats(uei: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<Lcat>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/lcats/`, options);
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/lcats/`, options, { paging: "page" });
   }
 
   /**
@@ -3914,7 +3553,7 @@ export class TangoClient {
   /** List Labor Categories under an IDV (`/api/idvs/{key}/lcats/`). */
   async listIdvLcats(key: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<Lcat>> {
     if (!key) throw new TangoValidationError("IDV key is required");
-    return this._genericPaginatedList(`/api/idvs/${encodeURIComponent(key)}/lcats/`, options);
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/lcats/`, options, { paging: "page" });
   }
 
   // ---------------------------------------------------------------------------
@@ -3927,7 +3566,10 @@ export class TangoClient {
     options: AgencyContractsOptions = {},
   ): Promise<PaginatedResponse<AnyRecord>> {
     if (!code) throw new TangoValidationError("Agency code is required");
-    return this._cursorPaginatedList(`/api/agencies/${encodeURIComponent(code)}/contracts/${which}/`, options, ShapeConfig.CONTRACTS_MINIMAL);
+    return this._list(`/api/agencies/${encodeURIComponent(code)}/contracts/${which}/`, options, {
+      paging: "cursor",
+      defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+    });
   }
 
   /** List contracts where this agency is the awarding agency. */

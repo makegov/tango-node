@@ -77,6 +77,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`listAgencies()` sends `search`.** The option was typed but dropped, along with every option except `page` and `limit`.
 - **`business_types(...)` expands on entities.** The shape schema took an entity's `business_types` for a single object, but the API sends a list of `{code, description}`, so `listEntities()` and `getEntity()` threw `ModelInstantiationError` on any `business_types(...)` expand.
 
+### Internal / Infra
+
+- **Every list and get method runs through one list helper and one detail helper**, which own paging, the default limit, the shaping params, and row parsing; `iterate()` derives its method names from one list and rejects a name outside it.
+
 ## [1.5.0] - 2026-10-29
 
 ### Added
