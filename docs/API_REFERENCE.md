@@ -1115,7 +1115,7 @@ const revisions = await client.listSledOpportunityRevisions(id, { kind: "deadlin
 
 Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`, plus `page` and `limit`.
 
-The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, and passing one throws `TangoValidationError`. Each row carries `observed_at` (parsed to a `Date`), `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
+The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, and passing one throws `TangoValidationError`. Returns `PaginatedResponse<SledOpportunityRevision>`; each row carries `observed_at` (parsed to a `Date`), `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
 
 `observed_at` is the scrape that saw the change, not the date the agency made it. No state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions, resolution is that state's crawl cadence, and history starts when Tango began reading the jurisdiction rather than when the solicitation was posted.
 

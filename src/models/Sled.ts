@@ -193,5 +193,5 @@ export interface SledEstimatedValuePayload {
   [key: string]: unknown;
 }
 
-/** One observed change, as served by `/api/sled/opportunities/{opportunity_id}/revisions/`. */
+/** One row of `listSledOpportunityRevisions()`, the `/api/sled/opportunities/{opportunity_id}/revisions/` route; the same fields as a `revisions(*)` expand entry. */
 export type SledOpportunityRevision = SledRevisionPayload;

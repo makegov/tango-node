@@ -44,7 +44,7 @@ import type { OTA } from "./models/OTA.js";
 import type { OTIDV } from "./models/OTIDV.js";
 import type { AssistanceListing, BusinessType, MasSin, Naics, Psc } from "./models/Reference.js";
 import type { SbirSolicitation, SbirTopic } from "./models/Sbir.js";
-import type { SledForecast, SledOpportunity } from "./models/Sled.js";
+import type { SledForecast, SledOpportunity, SledOpportunityRevision } from "./models/Sled.js";
 import type { Subaward } from "./models/Subaward.js";
 import type { Subgrant } from "./models/Subgrant.js";
 import type { Vehicle } from "./models/Vehicle.js";
@@ -2587,8 +2587,8 @@ export class TangoClient {
   iterateSledOpportunityRevisions(
     opportunityId: string,
     options: ListSledOpportunityRevisionsOptions = {},
-  ): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listSledOpportunityRevisions", opportunityId, options);
+  ): AsyncIterableIterator<SledOpportunityRevision> {
+    return this.iterate<SledOpportunityRevision>("listSledOpportunityRevisions", opportunityId, options);
   }
 
   /** Walk every page of `listVehicleAwardees()`, yielding each row. */
@@ -3211,12 +3211,12 @@ export class TangoClient {
    *
    * Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those.
    *
-   * The route is not shaped, so rows come back as the API sends them: `observed_at` (an ISO string), `sequence`, `kind`, `changed_fields`, `changes` (Small plan and above), and `source_declared`.
+   * The route is not shaped; each row carries `observed_at` (parsed to a `Date`), `sequence`, `kind`, `changed_fields`, `changes` (Small plan and above), and `source_declared`.
    */
   async listSledOpportunityRevisions(
     opportunityId: string,
     options: ListSledOpportunityRevisionsOptions = {},
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
+  ): Promise<PaginatedResponse<SledOpportunityRevision>> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
     return this._list(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, options, {
       paging: "page",
