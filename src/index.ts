@@ -50,6 +50,9 @@ export type {
   EntityLcatsOptions,
   AgencyContractsOptions,
   SearchOpportunityAttachmentsOptions,
+  IterableListMethod,
+  IterableSubresourceMethod,
+  IteratedRow,
 } from "./client.js";
 export * from "./config.js";
 export * from "./errors.js";

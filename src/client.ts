@@ -1128,6 +1128,10 @@ const ITERABLE_SUBRESOURCE_METHODS = [
 export type IterableSubresourceMethod = (typeof ITERABLE_SUBRESOURCE_METHODS)[number];
 
 const SUBRESOURCE_METHODS: ReadonlySet<string> = new Set(ITERABLE_SUBRESOURCE_METHODS);
+
+/** The row type a list method's pages carry, which `iterate()` yields for it. */
+export type IteratedRow<M extends IterableListMethod | IterableSubresourceMethod> =
+  Awaited<ReturnType<TangoClient[M]>> extends PaginatedResponse<infer T> ? T : never;
 const ITERABLE_METHODS: ReadonlySet<string> = new Set([...ITERABLE_LIST_METHODS, ...ITERABLE_SUBRESOURCE_METHODS]);
 
 // ---------------------------------------------------------------------------
@@ -2187,9 +2191,13 @@ export class TangoClient {
    * }
    * ```
    */
-  iterate<T = AnyRecord>(method: IterableListMethod, options?: object): AsyncIterableIterator<T>;
-  iterate<T = AnyRecord>(method: IterableSubresourceMethod, parentId: string | number, options?: object): AsyncIterableIterator<T>;
-  async *iterate<T = AnyRecord>(method: IterableListMethod | IterableSubresourceMethod, ...args: unknown[]): AsyncIterableIterator<T> {
+  iterate<M extends IterableListMethod>(method: M, options?: Parameters<TangoClient[M]>[0]): AsyncIterableIterator<IteratedRow<M>>;
+  iterate<M extends IterableSubresourceMethod>(
+    method: M,
+    parentId: Parameters<TangoClient[M]>[0],
+    options?: Parameters<TangoClient[M]>[1],
+  ): AsyncIterableIterator<IteratedRow<M>>;
+  async *iterate(method: IterableListMethod | IterableSubresourceMethod, ...args: unknown[]): AsyncIterableIterator<unknown> {
     type PageFn = (...fnArgs: unknown[]) => Promise<{ results?: unknown; next?: unknown }>;
     const fn = (this as unknown as Record<string, unknown>)[method] as PageFn | undefined;
     if (!ITERABLE_METHODS.has(method) || typeof fn !== "function") {
@@ -2198,7 +2206,7 @@ export class TangoClient {
     const takesParent = SUBRESOURCE_METHODS.has(method);
     const parentId = takesParent ? args[0] : undefined;
     const options = ((takesParent ? args[1] : args[0]) ?? {}) as AnyRecord;
-    yield* this._paginate<T>((pageOptions) => (takesParent ? fn.call(this, parentId, pageOptions) : fn.call(this, pageOptions)), options);
+    yield* this._paginate((pageOptions) => (takesParent ? fn.call(this, parentId, pageOptions) : fn.call(this, pageOptions)), options);
   }
 
   private async *_paginate<T>(
@@ -2245,228 +2253,228 @@ export class TangoClient {
   }
 
   iterateContracts(options: ListContractsOptions = {}): AsyncIterableIterator<Contract> {
-    return this.iterate<Contract>("listContracts", options);
+    return this.iterate("listContracts", options);
   }
 
   iterateEntities(options: ListEntitiesOptions = {}): AsyncIterableIterator<Entity> {
-    return this.iterate<Entity>("listEntities", options);
+    return this.iterate("listEntities", options);
   }
 
-  iterateOpportunities(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Opportunity | EbuyOpportunityRecord> {
-    return this.iterate<Opportunity | EbuyOpportunityRecord>("listOpportunities", options);
+  iterateOpportunities(options: ListOpportunitiesOptions = {}): AsyncIterableIterator<Opportunity | EbuyOpportunityRecord> {
+    return this.iterate("listOpportunities", options);
   }
 
-  iterateNotices(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Notice> {
-    return this.iterate<Notice>("listNotices", options);
+  iterateNotices(options: ListNoticesOptions = {}): AsyncIterableIterator<Notice> {
+    return this.iterate("listNotices", options);
   }
 
-  iterateGrants(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Grant> {
-    return this.iterate<Grant>("listGrants", options);
+  iterateGrants(options: ListGrantsOptions = {}): AsyncIterableIterator<Grant> {
+    return this.iterate("listGrants", options);
   }
 
-  iterateForecasts(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Forecast> {
-    return this.iterate<Forecast>("listForecasts", options);
+  iterateForecasts(options: ListForecastsOptions = {}): AsyncIterableIterator<Forecast> {
+    return this.iterate("listForecasts", options);
   }
 
   iterateIdvs(options: ListIdvsOptions = {}): AsyncIterableIterator<IDV> {
-    return this.iterate<IDV>("listIdvs", options);
+    return this.iterate("listIdvs", options);
   }
 
   iterateVehicles(options: ListVehiclesOptions = {}): AsyncIterableIterator<Vehicle> {
-    return this.iterate<Vehicle>("listVehicles", options);
+    return this.iterate("listVehicles", options);
   }
 
   iterateDibbsRfqs(options: ListDibbsRfqsOptions = {}): AsyncIterableIterator<DibbsRfq> {
-    return this.iterate<DibbsRfq>("listDibbsRfqs", options);
+    return this.iterate("listDibbsRfqs", options);
   }
 
   iterateDibbsRfps(options: ListDibbsRfpsOptions = {}): AsyncIterableIterator<DibbsRfp> {
-    return this.iterate<DibbsRfp>("listDibbsRfps", options);
+    return this.iterate("listDibbsRfps", options);
   }
 
   iterateDibbsAwards(options: ListDibbsAwardsOptions = {}): AsyncIterableIterator<DibbsAward> {
-    return this.iterate<DibbsAward>("listDibbsAwards", options);
+    return this.iterate("listDibbsAwards", options);
   }
 
   iterateExclusions(options: ListExclusionsOptions = {}): AsyncIterableIterator<Exclusion> {
-    return this.iterate<Exclusion>("listExclusions", options);
+    return this.iterate("listExclusions", options);
   }
 
   iterateSbirTopics(options: ListSbirTopicsOptions = {}): AsyncIterableIterator<SbirTopic> {
-    return this.iterate<SbirTopic>("listSbirTopics", options);
+    return this.iterate("listSbirTopics", options);
   }
 
   iterateSbirSolicitations(options: ListSbirSolicitationsOptions = {}): AsyncIterableIterator<SbirSolicitation> {
-    return this.iterate<SbirSolicitation>("listSbirSolicitations", options);
+    return this.iterate("listSbirSolicitations", options);
   }
 
   iterateSledOpportunities(options: ListSledOpportunitiesOptions = {}): AsyncIterableIterator<SledOpportunity> {
-    return this.iterate<SledOpportunity>("listSledOpportunities", options);
+    return this.iterate("listSledOpportunities", options);
   }
 
   iterateSledForecasts(options: ListSledForecastsOptions = {}): AsyncIterableIterator<SledForecast> {
-    return this.iterate<SledForecast>("listSledForecasts", options);
+    return this.iterate("listSledForecasts", options);
   }
 
   iterateAssistanceGrants(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
-    return this.iterate<AssistanceAward>("listAssistanceGrants", options);
+    return this.iterate("listAssistanceGrants", options);
   }
 
   iterateAssistanceLoans(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
-    return this.iterate<AssistanceAward>("listAssistanceLoans", options);
+    return this.iterate("listAssistanceLoans", options);
   }
 
   iterateAssistanceDirectPayments(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
-    return this.iterate<AssistanceAward>("listAssistanceDirectPayments", options);
+    return this.iterate("listAssistanceDirectPayments", options);
   }
 
   iterateAssistanceOther(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
-    return this.iterate<AssistanceAward>("listAssistanceOther", options);
+    return this.iterate("listAssistanceOther", options);
   }
 
   /** Walk every page of `listAgencies()`, yielding each row. */
   iterateAgencies(options: ListAgenciesOptions = {}): AsyncIterableIterator<Agency> {
-    return this.iterate<Agency>("listAgencies", options);
+    return this.iterate("listAgencies", options);
   }
 
   /** Walk every page of `listAssistanceListings()`, yielding each row. */
   iterateAssistanceListings(options: ListAssistanceListingsOptions = {}): AsyncIterableIterator<AssistanceListing> {
-    return this.iterate<AssistanceListing>("listAssistanceListings", options);
+    return this.iterate("listAssistanceListings", options);
   }
 
   /** Walk every page of `listBudgetAccounts()`, yielding each row. */
   iterateBudgetAccounts(options: ListBudgetAccountsOptions = {}): AsyncIterableIterator<BudgetAccount> {
-    return this.iterate<BudgetAccount>("listBudgetAccounts", options);
+    return this.iterate("listBudgetAccounts", options);
   }
 
   /** Walk every page of `listBusinessTypes()`, yielding each row. */
   iterateBusinessTypes(options: ListOptionsBase = {}): AsyncIterableIterator<BusinessType> {
-    return this.iterate<BusinessType>("listBusinessTypes", options);
+    return this.iterate("listBusinessTypes", options);
   }
 
   /** Walk every page of `listContractAppeals()`, yielding each row. */
   iterateContractAppeals(options: ListContractAppealsOptions = {}): AsyncIterableIterator<ContractAppealRecord> {
-    return this.iterate<ContractAppealRecord>("listContractAppeals", options);
+    return this.iterate("listContractAppeals", options);
   }
 
   /** @deprecated Use `iterateOrganizations({ level: 1 })`; the departments endpoint is retained only for backward compatibility. */
   iterateDepartments(options: ListDepartmentsOptions = {}): AsyncIterableIterator<Department> {
-    return this.iterate<Department>("listDepartments", options);
+    return this.iterate("listDepartments", options);
   }
 
   /** Walk every page of `listEbuyRequests()`, yielding each row. */
   iterateEbuyRequests(options: ListEbuyRequestsOptions = {}): AsyncIterableIterator<EbuyRequestRecord> {
-    return this.iterate<EbuyRequestRecord>("listEbuyRequests", options);
+    return this.iterate("listEbuyRequests", options);
   }
 
   /** Walk every page of `listFederalRegisterDocuments()`, yielding each row. */
   iterateFederalRegisterDocuments(options: ListFederalRegisterDocumentsOptions = {}): AsyncIterableIterator<FederalRegisterDocument> {
-    return this.iterate<FederalRegisterDocument>("listFederalRegisterDocuments", options);
+    return this.iterate("listFederalRegisterDocuments", options);
   }
 
   /** Walk every page of `listGsaElibraryContracts()`, yielding each row. */
   iterateGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): AsyncIterableIterator<GsaElibraryContract> {
-    return this.iterate<GsaElibraryContract>("listGsaElibraryContracts", options);
+    return this.iterate("listGsaElibraryContracts", options);
   }
 
   /** Walk every page of `listIdvChildIdvs()`, yielding each row. */
   iterateIdvChildIdvs(options: { key: string } & ListIdvsOptions): AsyncIterableIterator<IDV> {
-    return this.iterate<IDV>("listIdvChildIdvs", options);
+    return this.iterate("listIdvChildIdvs", options);
   }
 
   /** Walk every page of `listItDashboard()`, yielding each row. */
   iterateItDashboard(options: ListItDashboardOptions = {}): AsyncIterableIterator<ITDashboardInvestment> {
-    return this.iterate<ITDashboardInvestment>("listItDashboard", options);
+    return this.iterate("listItDashboard", options);
   }
 
   /** Walk every page of `listMasSins()`, yielding each row. */
   iterateMasSins(options: ListMasSinsOptions = {}): AsyncIterableIterator<MasSin> {
-    return this.iterate<MasSin>("listMasSins", options);
+    return this.iterate("listMasSins", options);
   }
 
   /** Walk every page of `listNaics()`, yielding each row. */
   iterateNaics(options: ListNaicsOptions = {}): AsyncIterableIterator<Naics> {
-    return this.iterate<Naics>("listNaics", options);
+    return this.iterate("listNaics", options);
   }
 
   /** Walk every page of `listAwardAnnouncements()`, yielding each row. */
   iterateAwardAnnouncements(options: ListAwardAnnouncementsOptions = {}): AsyncIterableIterator<AwardAnnouncement> {
-    return this.iterate<AwardAnnouncement>("listAwardAnnouncements", options);
+    return this.iterate("listAwardAnnouncements", options);
   }
 
   /** Walk every page of `listOffices()`, yielding each row. */
   iterateOffices(options: ListOfficesOptions = {}): AsyncIterableIterator<Office> {
-    return this.iterate<Office>("listOffices", options);
+    return this.iterate("listOffices", options);
   }
 
   /** Walk every page of `listOrganizations()`, yielding each row. */
   iterateOrganizations(options: ListOrganizationsOptions = {}): AsyncIterableIterator<Organization> {
-    return this.iterate<Organization>("listOrganizations", options);
+    return this.iterate("listOrganizations", options);
   }
 
   /** Walk every page of `listOtas()`, yielding each row. */
   iterateOtas(options: ListOtasOptions = {}): AsyncIterableIterator<OTA> {
-    return this.iterate<OTA>("listOtas", options);
+    return this.iterate("listOtas", options);
   }
 
   /** Walk every page of `listOtidvs()`, yielding each row. */
   iterateOtidvs(options: ListOtidvsOptions = {}): AsyncIterableIterator<OTIDV> {
-    return this.iterate<OTIDV>("listOtidvs", options);
+    return this.iterate("listOtidvs", options);
   }
 
   /** Walk every page of `listProtests()`, yielding each row. */
   iterateProtests(options: ListProtestsOptions = {}): AsyncIterableIterator<ProtestRecord> {
-    return this.iterate<ProtestRecord>("listProtests", options);
+    return this.iterate("listProtests", options);
   }
 
   /** Walk every page of `listPsc()`, yielding each row. */
   iteratePsc(options: ListPscOptions = {}): AsyncIterableIterator<Psc> {
-    return this.iterate<Psc>("listPsc", options);
+    return this.iterate("listPsc", options);
   }
 
   /** Walk every page of `listSubawards()`, yielding each row. */
   iterateSubawards(options: ListSubawardsOptions = {}): AsyncIterableIterator<Subaward> {
-    return this.iterate<Subaward>("listSubawards", options);
+    return this.iterate("listSubawards", options);
   }
 
   /** Walk every page of `listWebhookAlerts()`, yielding each row. */
   iterateWebhookAlerts(options: Parameters<TangoClient["listWebhookAlerts"]>[0] = {}): AsyncIterableIterator<WebhookAlert> {
-    return this.iterate<WebhookAlert>("listWebhookAlerts", options);
+    return this.iterate("listWebhookAlerts", options);
   }
 
   /** Walk every page of `listWebhookEndpoints()`, yielding each row. */
   iterateWebhookEndpoints(options: Parameters<TangoClient["listWebhookEndpoints"]>[0] = {}): AsyncIterableIterator<WebhookEndpoint> {
-    return this.iterate<WebhookEndpoint>("listWebhookEndpoints", options);
+    return this.iterate("listWebhookEndpoints", options);
   }
 
   /** Walk every page of `listAgencyAwardingContracts()`, yielding each row. */
   iterateAgencyAwardingContracts(code: string, options: AgencyContractsOptions = {}): AsyncIterableIterator<Contract> {
-    return this.iterate<Contract>("listAgencyAwardingContracts", code, options);
+    return this.iterate("listAgencyAwardingContracts", code, options);
   }
 
   /** Walk every page of `listAgencyFundingContracts()`, yielding each row. */
   iterateAgencyFundingContracts(code: string, options: AgencyContractsOptions = {}): AsyncIterableIterator<Contract> {
-    return this.iterate<Contract>("listAgencyFundingContracts", code, options);
+    return this.iterate("listAgencyFundingContracts", code, options);
   }
 
   /** Walk every page of `listAssistanceGrantListings()`, yielding each row. */
   iterateAssistanceGrantListings(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceAwardListing> {
-    return this.iterate<AssistanceAwardListing>("listAssistanceGrantListings", key, options);
+    return this.iterate("listAssistanceGrantListings", key, options);
   }
 
   /** Walk every page of `listAssistanceGrantTransactions()`, yielding each row. */
   iterateAssistanceGrantTransactions(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceTransaction> {
-    return this.iterate<AssistanceTransaction>("listAssistanceGrantTransactions", key, options);
+    return this.iterate("listAssistanceGrantTransactions", key, options);
   }
 
   /** Walk every page of `listAssistanceLoanListings()`, yielding each row. */
   iterateAssistanceLoanListings(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceAwardListing> {
-    return this.iterate<AssistanceAwardListing>("listAssistanceLoanListings", key, options);
+    return this.iterate("listAssistanceLoanListings", key, options);
   }
 
   /** Walk every page of `listAssistanceLoanTransactions()`, yielding each row. */
   iterateAssistanceLoanTransactions(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceTransaction> {
-    return this.iterate<AssistanceTransaction>("listAssistanceLoanTransactions", key, options);
+    return this.iterate("listAssistanceLoanTransactions", key, options);
   }
 
   /** Walk every page of `listAssistanceDirectPaymentListings()`, yielding each row. */
@@ -2474,7 +2482,7 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): AsyncIterableIterator<AssistanceAwardListing> {
-    return this.iterate<AssistanceAwardListing>("listAssistanceDirectPaymentListings", key, options);
+    return this.iterate("listAssistanceDirectPaymentListings", key, options);
   }
 
   /** Walk every page of `listAssistanceDirectPaymentTransactions()`, yielding each row. */
@@ -2482,17 +2490,17 @@ export class TangoClient {
     key: string,
     options: AssistanceAwardSubresourceOptions = {},
   ): AsyncIterableIterator<AssistanceTransaction> {
-    return this.iterate<AssistanceTransaction>("listAssistanceDirectPaymentTransactions", key, options);
+    return this.iterate("listAssistanceDirectPaymentTransactions", key, options);
   }
 
   /** Walk every page of `listAssistanceOtherListings()`, yielding each row. */
   iterateAssistanceOtherListings(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceAwardListing> {
-    return this.iterate<AssistanceAwardListing>("listAssistanceOtherListings", key, options);
+    return this.iterate("listAssistanceOtherListings", key, options);
   }
 
   /** Walk every page of `listAssistanceOtherTransactions()`, yielding each row. */
   iterateAssistanceOtherTransactions(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceTransaction> {
-    return this.iterate<AssistanceTransaction>("listAssistanceOtherTransactions", key, options);
+    return this.iterate("listAssistanceOtherTransactions", key, options);
   }
 
   /** Walk every page of `getBudgetAccountQuarters()`, yielding each row. */
@@ -2500,7 +2508,7 @@ export class TangoClient {
     id: string | number,
     options: Parameters<TangoClient["getBudgetAccountQuarters"]>[1] = {},
   ): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("getBudgetAccountQuarters", id, options);
+    return this.iterate("getBudgetAccountQuarters", id, options);
   }
 
   /** Walk every page of `getBudgetAccountRecipients()`, yielding each row. */
@@ -2508,72 +2516,72 @@ export class TangoClient {
     id: string | number,
     options: Parameters<TangoClient["getBudgetAccountRecipients"]>[1] = {},
   ): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("getBudgetAccountRecipients", id, options);
+    return this.iterate("getBudgetAccountRecipients", id, options);
   }
 
   /** Walk every page of `getContractSubawards()`, yielding each row. */
   iterateContractSubawards(key: string, options: ListSubawardsOptions = {}): AsyncIterableIterator<Subaward> {
-    return this.iterate<Subaward>("getContractSubawards", key, options);
+    return this.iterate("getContractSubawards", key, options);
   }
 
   /** Walk every page of `getContractTransactions()`, yielding each row. */
   iterateContractTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("getContractTransactions", key, options);
+    return this.iterate("getContractTransactions", key, options);
   }
 
   /** Walk every page of `getEntityBudgetFlows()`, yielding each row. */
   iterateEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("getEntityBudgetFlows", uei, options);
+    return this.iterate("getEntityBudgetFlows", uei, options);
   }
 
   /** Walk every page of `listEntityContracts()`, yielding each row. */
   iterateEntityContracts(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<Contract> {
-    return this.iterate<Contract>("listEntityContracts", uei, options);
+    return this.iterate("listEntityContracts", uei, options);
   }
 
   /** Walk every page of `listEntityIdvs()`, yielding each row. */
   iterateEntityIdvs(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<IDV> {
-    return this.iterate<IDV>("listEntityIdvs", uei, options);
+    return this.iterate("listEntityIdvs", uei, options);
   }
 
   /** Walk every page of `listEntityOtas()`, yielding each row. */
   iterateEntityOtas(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<OTA> {
-    return this.iterate<OTA>("listEntityOtas", uei, options);
+    return this.iterate("listEntityOtas", uei, options);
   }
 
   /** Walk every page of `listEntityOtidvs()`, yielding each row. */
   iterateEntityOtidvs(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<OTIDV> {
-    return this.iterate<OTIDV>("listEntityOtidvs", uei, options);
+    return this.iterate("listEntityOtidvs", uei, options);
   }
 
   /** Walk every page of `listEntitySubawards()`, yielding each row. */
   iterateEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): AsyncIterableIterator<Subaward> {
-    return this.iterate<Subaward>("listEntitySubawards", uei, options);
+    return this.iterate("listEntitySubawards", uei, options);
   }
 
   /** Walk every page of `listEntityLcats()`, yielding each row. */
   iterateEntityLcats(uei: string, options: EntityLcatsOptions = {}): AsyncIterableIterator<Lcat> {
-    return this.iterate<Lcat>("listEntityLcats", uei, options);
+    return this.iterate("listEntityLcats", uei, options);
   }
 
   /** Walk every page of `listIdvAwards()`, yielding each row. */
   iterateIdvAwards(key: string, options: Parameters<TangoClient["listIdvAwards"]>[1] = {}): AsyncIterableIterator<Contract> {
-    return this.iterate<Contract>("listIdvAwards", key, options);
+    return this.iterate("listIdvAwards", key, options);
   }
 
   /** Walk every page of `listIdvLcats()`, yielding each row. */
   iterateIdvLcats(key: string, options: EntityLcatsOptions = {}): AsyncIterableIterator<Lcat> {
-    return this.iterate<Lcat>("listIdvLcats", key, options);
+    return this.iterate("listIdvLcats", key, options);
   }
 
   /** Walk every page of `listIdvTransactions()`, yielding each row. */
   iterateIdvTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listIdvTransactions", key, options);
+    return this.iterate("listIdvTransactions", key, options);
   }
 
   /** Walk every page of `listOtidvAwards()`, yielding each row. */
   iterateOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): AsyncIterableIterator<OTA> {
-    return this.iterate<OTA>("listOtidvAwards", key, options);
+    return this.iterate("listOtidvAwards", key, options);
   }
 
   /** Walk every page of `listSledOpportunityRevisions()`, yielding each row. */
@@ -2581,47 +2589,47 @@ export class TangoClient {
     opportunityId: string,
     options: ListSledOpportunityRevisionsOptions = {},
   ): AsyncIterableIterator<SledOpportunityRevision> {
-    return this.iterate<SledOpportunityRevision>("listSledOpportunityRevisions", opportunityId, options);
+    return this.iterate("listSledOpportunityRevisions", opportunityId, options);
   }
 
   /** Walk every page of `listVehicleAwardees()`, yielding each row. */
   iterateVehicleAwardees(uuid: string, options: Parameters<TangoClient["listVehicleAwardees"]>[1] = {}): AsyncIterableIterator<IDV> {
-    return this.iterate<IDV>("listVehicleAwardees", uuid, options);
+    return this.iterate("listVehicleAwardees", uuid, options);
   }
 
   /** Walk every page of `listVehicleOrders()`, yielding each row. */
   iterateVehicleOrders(uuid: string, options: Parameters<TangoClient["listVehicleOrders"]>[1] = {}): AsyncIterableIterator<Contract> {
-    return this.iterate<Contract>("listVehicleOrders", uuid, options);
+    return this.iterate("listVehicleOrders", uuid, options);
   }
 
   /** Walk every page of `listSubgrants()`, yielding each row. */
   iterateSubgrants(options: ListSubgrantsOptions = {}): AsyncIterableIterator<Subgrant> {
-    return this.iterate<Subgrant>("listSubgrants", options);
+    return this.iterate("listSubgrants", options);
   }
 
   /** Walk every page of `listAssistanceGrantSubgrants()`, yielding each row. */
   iterateAssistanceGrantSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Subgrant> {
-    return this.iterate<Subgrant>("listAssistanceGrantSubgrants", key, options);
+    return this.iterate("listAssistanceGrantSubgrants", key, options);
   }
 
   /** Walk every page of `listAssistanceLoanSubgrants()`, yielding each row. */
   iterateAssistanceLoanSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Subgrant> {
-    return this.iterate<Subgrant>("listAssistanceLoanSubgrants", key, options);
+    return this.iterate("listAssistanceLoanSubgrants", key, options);
   }
 
   /** Walk every page of `listAssistanceDirectPaymentSubgrants()`, yielding each row. */
   iterateAssistanceDirectPaymentSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Subgrant> {
-    return this.iterate<Subgrant>("listAssistanceDirectPaymentSubgrants", key, options);
+    return this.iterate("listAssistanceDirectPaymentSubgrants", key, options);
   }
 
   /** Walk every page of `listAssistanceOtherSubgrants()`, yielding each row. */
   iterateAssistanceOtherSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Subgrant> {
-    return this.iterate<Subgrant>("listAssistanceOtherSubgrants", key, options);
+    return this.iterate("listAssistanceOtherSubgrants", key, options);
   }
 
   /** Walk every page of `listEntitySubgrants()`, yielding each row. */
   iterateEntitySubgrants(uei: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Subgrant> {
-    return this.iterate<Subgrant>("listEntitySubgrants", uei, options);
+    return this.iterate("listEntitySubgrants", uei, options);
   }
 
   // ---------------------------------------------------------------------------

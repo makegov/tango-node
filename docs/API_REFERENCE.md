@@ -1393,7 +1393,7 @@ The API retired attachment search: it answers 404 for every query, so this throw
 
 ## Async Iteration
 
-Every paginated list method can be walked to the end, serially, through the generic `iterate()` helper or a named `iterate*` wrapper. Each follows the response's `next` URL, reading `page` on page-numbered routes and `cursor` on keyset routes, keeps every other option you passed (`limit` included) on each page, and stops when `next` is null.
+Every paginated list method can be walked to the end, serially, through the generic `iterate()` helper or a named `iterate*` wrapper. Each starts at the `page` or `cursor` you pass, if any, then follows the response's `next` URL, reading `page` on page-numbered routes and `cursor` on keyset routes, keeps every other option you passed (`limit` included) on each page, and stops when `next` is null.
 
 ### `iterate(method, options?)` / `iterate(method, parentId, options?)`
 
@@ -1408,7 +1408,7 @@ for await (const contract of client.iterate("listEntityContracts", "ABCDEF123456
 }
 ```
 
-`method` is any name in `IterableListMethod` (lists called with options alone) or `IterableSubresourceMethod` (lists called with a parent id first).
+`method` is any name in `IterableListMethod` (lists called with options alone) or `IterableSubresourceMethod` (lists called with a parent id first). The options and parent id are typed as that method's own, and each yielded row is the method's model (`IteratedRow<"listContracts">` is `Contract`), so a wrong option fails to compile.
 
 Named wrappers, called like their list methods:
 
