@@ -58,9 +58,9 @@ export interface GrantAttachment {
 
 /** The payload of `Grant.funding_details`. */
 export interface GrantFundingDetails {
-  award_ceiling?: number | null;
-  award_floor?: number | null;
-  estimated_total_funding?: number | null;
+  award_ceiling?: string | null;
+  award_floor?: string | null;
+  estimated_total_funding?: string | null;
   expected_number_of_awards?: number | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;

@@ -14472,19 +14472,19 @@
         "is_list": false,
         "is_optional": true,
         "kind": "scalar",
-        "type": "int"
+        "type": "Decimal"
       },
       "funding_details.award_floor": {
         "is_list": false,
         "is_optional": true,
         "kind": "scalar",
-        "type": "int"
+        "type": "Decimal"
       },
       "funding_details.estimated_total_funding": {
         "is_list": false,
         "is_optional": true,
         "kind": "scalar",
-        "type": "int"
+        "type": "Decimal"
       },
       "funding_details.expected_number_of_awards": {
         "is_list": false,
@@ -20738,7 +20738,7 @@
         "is_list": false,
         "is_optional": false,
         "kind": "scalar",
-        "type": "int"
+        "type": "str"
       },
       "description": {
         "is_list": false,
@@ -30040,7 +30040,7 @@
         "is_list": false,
         "is_optional": true,
         "kind": "scalar",
-        "type": "int"
+        "type": "str"
       },
       "opportunity.description": {
         "is_list": false,

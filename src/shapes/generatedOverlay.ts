@@ -199,9 +199,9 @@ export const GENERATED_NESTED: Record<string, FieldSchemaMap> = {
     fy2025_internal_funding: f("fy2025_internal_funding", "Decimal"),
   },
   FundingDetails: {
-    award_ceiling: f("award_ceiling", "int"),
-    award_floor: f("award_floor", "int"),
-    estimated_total_funding: f("estimated_total_funding", "int"),
+    award_ceiling: f("award_ceiling", "Decimal"),
+    award_floor: f("award_floor", "Decimal"),
+    estimated_total_funding: f("estimated_total_funding", "Decimal"),
     expected_number_of_awards: f("expected_number_of_awards", "int"),
   },
   GrantorContact: {
@@ -912,7 +912,7 @@ export const GENERATED_OVERLAY: Record<string, FieldSchemaMap> = {
     awardee_uei: f("awardee_uei", "str"),
     awards: f("awards", "dict", true, "Awards2"),
     department: f("department", "dict", false, "Department2"),
-    department_id: f("department_id", "int"),
+    department_id: f("department_id", "str"),
     latest_notice: f("latest_notice", "dict", false, "LatestNotice"),
     latest_notice_id: f("latest_notice_id", "str"),
     meta: f("meta", "dict", false, "Meta2"),

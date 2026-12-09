@@ -57,8 +57,9 @@ export interface ObservedPath {
 export type Observed = Record<string, { paths: Record<string, ObservedPath> }>;
 
 // Codes and identifiers stay strings: zero padding and letters are part of the value, and prod sends some of these as integers.
-// IT Dashboard's two category fields are codes too, though their names don't say so.
+// IT Dashboard's two category fields are codes too, though their names don't say so, and an opportunity's `department_id` is the department's CGAC code.
 const CODE_NAMES = new Set([
+  "department_id",
   "naics",
   "psc",
   "uei",
@@ -91,9 +92,15 @@ function isMoney(name: string): boolean {
   return /_(amount|value|price|cost|fee|ceiling|obligated|obligations?)$/.test(name) || name === "price_evaluation_percent_difference";
 }
 
-// Money prod sends as whole JSON numbers: fee ranges are money, and tango stores `revenue_limit` as a decimal.
-// Grants' `award_ceiling`, `award_floor`, and `estimated_total_funding` aren't here: tango stores them as integers.
-const WHOLE_MONEY = new Set(["fee_range_lower_value", "fee_range_upper_value", "revenue_limit"]);
+// Money prod sends as whole JSON numbers, typed as money in every SDK whatever integer column tango keeps it in.
+const WHOLE_MONEY = new Set([
+  "award_ceiling",
+  "award_floor",
+  "estimated_total_funding",
+  "fee_range_lower_value",
+  "fee_range_upper_value",
+  "revenue_limit",
+]);
 
 // Single-character FPDS and DIBBS fields prod sends only as `Y` or `N`.
 // A field that also takes another letter stays a string: `cost_or_pricing_data` takes `W`, and `exclusion_status_flag` takes `D`.

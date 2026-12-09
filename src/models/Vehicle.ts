@@ -259,7 +259,7 @@ export interface VehicleOpportunity {
   awardee_uei?: string | null;
   awards?: OpportunityAward[] | null;
   department?: OpportunityDepartment | null;
-  department_id?: number | null;
+  department_id?: string | null;
   description?: string | null;
   first_notice_date?: Date | null;
   last_notice_date?: Date | null;
