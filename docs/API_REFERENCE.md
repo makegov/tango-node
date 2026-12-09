@@ -15,6 +15,8 @@ import type { Contract } from "@makegov/tango-node/models";
 
 All methods are async and return Promises.
 
+When you pass no `shape`, a shaped method sends its `ShapeConfig` default (`docs/SHAPES.md` lists which); `shape: ""` sends none, so the API applies its own default.
+
 A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A filter given as an array is joined the way the API splits it: with `|` (OR) by default, with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters, and as repeated keys for `listOrganizations()`'s `type`.
 
 ---
@@ -604,7 +606,7 @@ const requests = await client.listEbuyRequests({
 | `close_date_after` / `_before` | `string` | `YYYY-MM-DD`, inclusive.                                                                                                                   |
 | `ordering`                     | `string` | `issue_date` (default `-issue_date`), `close_date`, `last_seen`, or `modified`; prefix `-` for descending.                                 |
 
-Every filter except `contract_number` and the date bounds accepts `|` for OR. The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. The default list shape is `rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency,buyer_agency_code,reference_number,issue_date,close_date,attachment_count,link_count,last_seen`.
+Every filter except `contract_number` and the date bounds accepts `|` for OR. The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. The default list shape is `ShapeConfig.EBUY_REQUESTS_MINIMAL`: `rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency,buyer_agency_code,reference_number,issue_date,close_date,attachment_count,link_count,last_seen`.
 
 Three properties of the data worth knowing:
 
@@ -621,7 +623,7 @@ for (const attachment of request.attachments ?? []) {
 }
 ```
 
-Returns an `EbuyRequestRecord`. The default shape is every field plus `organization(*)` (the buying office, in the same shape as other resources' awarding office) and `attachments(*)`. A request outside your contract scope throws `TangoNotFoundError`, the same as an id that does not exist.
+Returns an `EbuyRequestRecord`. The default shape, `ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE`, is every field plus `organization(*)` (the buying office, in the same shape as other resources' awarding office) and each attachment's fields other than `extracted_text`. A request outside your contract scope throws `TangoNotFoundError`, the same as an id that does not exist.
 
 **Reading a document's text — `attachments(extracted_text)`** (Tango API 5.9.1+):
 
@@ -716,7 +718,7 @@ const appeals = await client.listContractAppeals({
 
 `rank` ordering is only meaningful with a non-empty `search`. The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply.
 
-Without a `shape` the API returns a core subset of the decision, so name the rest explicitly when you need it. `decision_text` is served on the Enterprise tier only, and below it the key is **absent rather than null** — test for presence, not for a nullish value.
+The list defaults to `ShapeConfig.CONTRACT_APPEALS_MINIMAL` and `getContractAppeal()` to `ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE`, the API's own defaults, so name other fields in `shape` when you need them. `decision_text` is served on the Enterprise tier only, and below it the key is **absent rather than null** — test for presence, not for a nullish value.
 
 ### `getContractAppeal(uuid, options?)`
 

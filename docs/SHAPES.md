@@ -72,46 +72,52 @@ The SDK ships with a `ShapeConfig` object of ready-made shape strings for common
 import { TangoClient, ShapeConfig } from "@makegov/tango-node";
 ```
 
-| Constant                                            | Intended use                |
-| --------------------------------------------------- | --------------------------- |
-| `ShapeConfig.CONTRACTS_MINIMAL`                     | `listContracts()`           |
-| `ShapeConfig.ENTITIES_MINIMAL`                      | `listEntities()`            |
-| `ShapeConfig.ENTITIES_COMPREHENSIVE`                | `getEntity()`               |
-| `ShapeConfig.FORECASTS_MINIMAL`                     | `listForecasts()`           |
-| `ShapeConfig.OPPORTUNITIES_MINIMAL`                 | `listOpportunities()`       |
-| `ShapeConfig.NOTICES_MINIMAL`                       | `listNotices()`             |
-| `ShapeConfig.PROTESTS_MINIMAL`                      | `listProtests()`            |
-| `ShapeConfig.GRANTS_MINIMAL`                        | `listGrants()`              |
-| `ShapeConfig.IDVS_MINIMAL`                          | `listIdvs()`                |
-| `ShapeConfig.IDVS_COMPREHENSIVE`                    | `getIdv()`                  |
-| `ShapeConfig.VEHICLES_MINIMAL`                      | `listVehicles()`            |
-| `ShapeConfig.VEHICLES_COMPREHENSIVE`                | `getVehicle()`              |
-| `ShapeConfig.VEHICLE_AWARDEES_MINIMAL`              | `listVehicleAwardees()`     |
-| `ShapeConfig.VEHICLE_ORDERS_MINIMAL`                | `listVehicleOrders()`       |
-| `ShapeConfig.ORGANIZATIONS_MINIMAL`                 | `listOrganizations()`       |
-| `ShapeConfig.OTAS_MINIMAL`                          | `listOtas()`                |
-| `ShapeConfig.OTIDVS_MINIMAL`                        | `listOtidvs()`              |
-| `ShapeConfig.SUBAWARDS_MINIMAL`                     | `listSubawards()`           |
-| `ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL`        | `listGsaElibraryContracts()` / `getGsaElibraryContract()` |
-| `ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL`       | `listItDashboard()`         |
-| `ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE` | `getItDashboard()`          |
-| `ShapeConfig.DIBBS_RFQS_MINIMAL`                    | `listDibbsRfqs()`           |
-| `ShapeConfig.DIBBS_RFPS_MINIMAL`                    | `listDibbsRfps()`           |
-| `ShapeConfig.DIBBS_AWARDS_MINIMAL`                  | `listDibbsAwards()`         |
-| `ShapeConfig.EXCLUSIONS_MINIMAL`                    | `listExclusions()`          |
-| `ShapeConfig.SBIR_TOPICS_MINIMAL`                   | `listSbirTopics()`          |
-| `ShapeConfig.SBIR_SOLICITATIONS_MINIMAL`            | `listSbirSolicitations()`   |
-| `ShapeConfig.FEDERAL_REGISTER_MINIMAL`              | `listFederalRegisterDocuments()` |
-| `ShapeConfig.FEDERAL_REGISTER_COMPREHENSIVE`        | `getFederalRegisterDocument()` |
-| `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`             | `listAssistanceGrants()` / `getAssistanceGrant()` and the loans, direct-payments and other-assistance equivalents |
-| `ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL`           | `listAwardAnnouncements()`  |
-| `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`     | `getAwardAnnouncement()`    |
-| `ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`               | `listBudgetAccounts()` / `getBudgetAccount()` |
-| `ShapeConfig.CONTRACT_APPEALS_MINIMAL`              | `listContractAppeals()`     |
-| `ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE`        | `getContractAppeal()`       |
-| `ShapeConfig.EBUY_REQUESTS_MINIMAL`                 | `listEbuyRequests()`        |
-| `ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE`           | `getEbuyRequest()`          |
-| `ShapeConfig.SUBGRANTS_MINIMAL`                     | `listSubgrants()` / `getSubgrant()` and the per-award and per-entity subgrant lists |
+| Constant                                            | Default for                                                                                                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ShapeConfig.CONTRACTS_MINIMAL`                     | `listContracts()`, `getContract()`, `listIdvAwards()`, `listEntityContracts()`, `listAgencyAwardingContracts()`, `listAgencyFundingContracts()`, `listOtidvAwards()` |
+| `ShapeConfig.ENTITIES_MINIMAL`                      | `listEntities()`                                                                                                                                                     |
+| `ShapeConfig.ENTITIES_COMPREHENSIVE`                | `getEntity()`                                                                                                                                                        |
+| `ShapeConfig.FORECASTS_MINIMAL`                     | `listForecasts()`, `getForecast()`                                                                                                                                   |
+| `ShapeConfig.OPPORTUNITIES_MINIMAL`                 | `listOpportunities()`, `getOpportunity()`                                                                                                                            |
+| `ShapeConfig.NOTICES_MINIMAL`                       | `listNotices()`, `getNotice()`                                                                                                                                       |
+| `ShapeConfig.PROTESTS_MINIMAL`                      | `listProtests()`, `getProtest()`                                                                                                                                     |
+| `ShapeConfig.GRANTS_MINIMAL`                        | `listGrants()`, `getGrant()`                                                                                                                                         |
+| `ShapeConfig.IDVS_MINIMAL`                          | `listIdvs()`, `listIdvChildIdvs()`, `listEntityIdvs()`                                                                                                               |
+| `ShapeConfig.IDVS_COMPREHENSIVE`                    | `getIdv()`                                                                                                                                                           |
+| `ShapeConfig.VEHICLES_MINIMAL`                      | `listVehicles()`                                                                                                                                                     |
+| `ShapeConfig.VEHICLES_COMPREHENSIVE`                | `getVehicle()`                                                                                                                                                       |
+| `ShapeConfig.VEHICLE_AWARDEES_MINIMAL`              | `listVehicleAwardees()`                                                                                                                                              |
+| `ShapeConfig.VEHICLE_ORDERS_MINIMAL`                | `listVehicleOrders()`                                                                                                                                                |
+| `ShapeConfig.ORGANIZATIONS_MINIMAL`                 | `listOrganizations()`, `getOrganization()`                                                                                                                           |
+| `ShapeConfig.OTAS_MINIMAL`                          | `listOtas()`, `getOta()`, `listEntityOtas()`                                                                                                                         |
+| `ShapeConfig.OTIDVS_MINIMAL`                        | `listOtidvs()`, `getOtidv()`, `listEntityOtidvs()`                                                                                                                   |
+| `ShapeConfig.SUBAWARDS_MINIMAL`                     | `listSubawards()`, `getSubaward()`, `getContractSubawards()`, `listEntitySubawards()`                                                                                |
+| `ShapeConfig.SUBGRANTS_MINIMAL`                     | `listSubgrants()`, `getSubgrant()`, and the per-award and per-entity subgrant lists                                                                                  |
+| `ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL`        | `listGsaElibraryContracts()`, `getGsaElibraryContract()`                                                                                                             |
+| `ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL`       | `listItDashboard()`                                                                                                                                                  |
+| `ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE` | `getItDashboard()`                                                                                                                                                   |
+| `ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`               | `listBudgetAccounts()`, `getBudgetAccount()`                                                                                                                         |
+| `ShapeConfig.CONTRACT_APPEALS_MINIMAL`              | `listContractAppeals()`                                                                                                                                              |
+| `ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE`        | `getContractAppeal()`                                                                                                                                                |
+| `ShapeConfig.EBUY_REQUESTS_MINIMAL`                 | `listEbuyRequests()`                                                                                                                                                 |
+| `ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE`           | `getEbuyRequest()`                                                                                                                                                   |
+| `ShapeConfig.DIBBS_RFQS_MINIMAL`                    | `listDibbsRfqs()`, `getDibbsRfq()`                                                                                                                                   |
+| `ShapeConfig.DIBBS_RFPS_MINIMAL`                    | `listDibbsRfps()`, `getDibbsRfp()`                                                                                                                                   |
+| `ShapeConfig.DIBBS_AWARDS_MINIMAL`                  | `listDibbsAwards()`, `getDibbsAward()`                                                                                                                               |
+| `ShapeConfig.EXCLUSIONS_MINIMAL`                    | `listExclusions()`, `getExclusion()`                                                                                                                                 |
+| `ShapeConfig.SBIR_TOPICS_MINIMAL`                   | `listSbirTopics()`, `getSbirTopic()`                                                                                                                                 |
+| `ShapeConfig.SBIR_SOLICITATIONS_MINIMAL`            | `listSbirSolicitations()`, `getSbirSolicitation()`                                                                                                                   |
+| `ShapeConfig.SLED_OPPORTUNITIES_MINIMAL`            | `listSledOpportunities()`                                                                                                                                            |
+| `ShapeConfig.SLED_OPPORTUNITIES_COMPREHENSIVE`      | `getSledOpportunity()`                                                                                                                                               |
+| `ShapeConfig.SLED_FORECASTS_MINIMAL`                | `listSledForecasts()`                                                                                                                                                |
+| `ShapeConfig.SLED_FORECASTS_COMPREHENSIVE`          | `getSledForecast()`                                                                                                                                                  |
+| `ShapeConfig.FEDERAL_REGISTER_MINIMAL`              | `listFederalRegisterDocuments()`                                                                                                                                     |
+| `ShapeConfig.FEDERAL_REGISTER_COMPREHENSIVE`        | `getFederalRegisterDocument()`                                                                                                                                       |
+| `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`             | `listAssistanceGrants()` / `getAssistanceGrant()` and the loans, direct-payments and other-assistance equivalents                                                    |
+| `ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL`           | `listAwardAnnouncements()`                                                                                                                                           |
+| `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`     | `getAwardAnnouncement()`                                                                                                                                             |
+
+When you pass no `shape`, each method sends the constant this table lists for it. Pass `shape: ""` to send none and get the API's own default fields instead. Routes missing from the table (the lookups, LCATs, and transactions) send no shape by default. `SLED_REVISIONS_MINIMAL` is deprecated: the revisions route is unshaped.
 
 These are plain strings — you can use them directly or as a starting point:
 

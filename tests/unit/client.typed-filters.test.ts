@@ -78,7 +78,7 @@ describe("typed filters added through Tango API 5.8.0", () => {
     });
     const { path, params } = sent(urls);
     expect(path).toBe("/api/budget/accounts/");
-    expect(Object.fromEntries([...params.entries()].filter(([k]) => !["page", "limit"].includes(k)))).toEqual({
+    expect(Object.fromEntries([...params.entries()].filter(([k]) => !["page", "limit", "shape"].includes(k)))).toEqual({
       agency: "EPA",
       account_category: "budgetary",
       account_category__in: "budgetary,credit_financing",

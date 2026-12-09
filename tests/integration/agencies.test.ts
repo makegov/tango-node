@@ -17,14 +17,14 @@ describeIntegration("agencies and organizations (recorded)", () => {
 
   it("lists organizations", async () => {
     const client = integrationClient("organizations-list");
-    const res = await client.listOrganizations({ limit: 3 });
+    const res = await client.listOrganizations({ limit: 3, shape: "" });
     const first = expectNonEmpty(res);
     expectFields(first, ["name", "level"]);
   });
 
   it("filters organizations to departments (level 1)", async () => {
     const client = integrationClient("organizations-filter");
-    const res = await client.listOrganizations({ limit: 3, level: 1 });
+    const res = await client.listOrganizations({ limit: 3, shape: "", level: 1 });
     const first = expectNonEmpty(res);
     expect(Number(first.level)).toBe(1);
   });

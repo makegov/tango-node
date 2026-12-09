@@ -36,6 +36,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`limitType` reports `"premium_daily"`** for a per-endpoint premium daily budget, matching tango-python; it used to report `"daily"`.
 - **Behavior change: `limit` is no longer capped client-side.** Every list sent at most 100 (500 on transactions); the SDK now sends `limit` as given, and the API clamps it to the route's own maximum, which is higher on reference lists and on enterprise keyset lists.
 - **`ShapeConfig.SLED_OPPORTUNITIES_MINIMAL` and `SLED_OPPORTUNITIES_COMPREHENSIVE` include `delisted_at`**, matching tango-python, so the SLED defaults say when a portal stopped listing a solicitation.
+- **Behavior change: 28 more methods send a default shape**, as tango-python does, so a call with no `shape` returns that preset's fields rather than the API's wider default; `docs/SHAPES.md` lists each method's preset. Pass `shape: ""` for the API's default.
+- **Behavior change: default `limit` matches tango-python.** The four assistance `…Listings()` methods page at 10 (was 25) and `getContractTransactions()` at 100 (was 25).
 
 ### Deprecated
 

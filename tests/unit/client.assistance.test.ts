@@ -291,7 +291,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     await method(client, listings)(KEY, { limit: 250 });
 
     expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/listings/`);
-    expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "25" });
+    expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "10" });
     expect(url(calls, 1).searchParams.get("limit")).toBe("250");
     expect(page.results).toEqual([row]);
   });

@@ -7,6 +7,7 @@
  */
 
 import { TangoClient } from "../../src/client.js";
+import { ShapeConfig } from "../../src/config.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
 import type { ContractAppealRecord } from "../../src/types.js";
 
@@ -109,13 +110,18 @@ describe("TangoClient — contract appeals", () => {
     expect(params(calls).get("listed")).toBe("false");
   });
 
-  it("sends no shape when the caller names none", async () => {
-    // The core-subset default belongs to the API; synthesizing a shape here would pin the SDK to a field list it does not own.
+  it("sends CONTRACT_APPEALS_MINIMAL when the caller names no shape", async () => {
     const { client, calls } = makeClient();
     await client.listContractAppeals();
     const p = params(calls);
-    expect(p.has("shape")).toBe(false);
+    expect(p.get("shape")).toBe(ShapeConfig.CONTRACT_APPEALS_MINIMAL);
     expect(p.get("page")).toBe("1");
+  });
+
+  it("getContractAppeal sends CONTRACT_APPEALS_COMPREHENSIVE when the caller names no shape", async () => {
+    const { client, calls } = makeClient({ uuid: "u1" });
+    await client.getContractAppeal("u1");
+    expect(params(calls).get("shape")).toBe(ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE);
   });
 
   it("passes an explicit shape through", async () => {

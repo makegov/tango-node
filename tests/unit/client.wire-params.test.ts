@@ -3,6 +3,7 @@
  */
 
 import { TangoClient } from "../../src/client.js";
+import { ShapeConfig } from "../../src/config.js";
 
 function makeClient(body: unknown = { count: 0, next: null, previous: null, results: [] }): {
   client: TangoClient;
@@ -317,5 +318,71 @@ describe("per-route params", () => {
       sub_uei: "S1",
       recipient: "acme",
     });
+  });
+});
+
+describe("default shapes", () => {
+  type Call = (c: TangoClient, options: { shape?: string }) => Promise<unknown>;
+  const ROUTES: Array<[string, Call, string]> = [
+    ["listAgencyAwardingContracts", (c, o) => c.listAgencyAwardingContracts("9700", o), ShapeConfig.CONTRACTS_MINIMAL],
+    ["listAgencyFundingContracts", (c, o) => c.listAgencyFundingContracts("9700", o), ShapeConfig.CONTRACTS_MINIMAL],
+    ["listBudgetAccounts", (c, o) => c.listBudgetAccounts(o), ShapeConfig.BUDGET_ACCOUNTS_MINIMAL],
+    ["getBudgetAccount", (c, o) => c.getBudgetAccount(7, o), ShapeConfig.BUDGET_ACCOUNTS_MINIMAL],
+    ["listContractAppeals", (c, o) => c.listContractAppeals(o), ShapeConfig.CONTRACT_APPEALS_MINIMAL],
+    ["getContractAppeal", (c, o) => c.getContractAppeal("u1", o), ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE],
+    ["getContractSubawards", (c, o) => c.getContractSubawards("K1", o), ShapeConfig.SUBAWARDS_MINIMAL],
+    ["listEbuyRequests", (c, o) => c.listEbuyRequests(o), ShapeConfig.EBUY_REQUESTS_MINIMAL],
+    ["getEbuyRequest", (c, o) => c.getEbuyRequest("RFQ1", o), ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE],
+    ["listEntityContracts", (c, o) => c.listEntityContracts("UEI1", o), ShapeConfig.CONTRACTS_MINIMAL],
+    ["listEntityIdvs", (c, o) => c.listEntityIdvs("UEI1", o), ShapeConfig.IDVS_MINIMAL],
+    ["listEntityOtas", (c, o) => c.listEntityOtas("UEI1", o), ShapeConfig.OTAS_MINIMAL],
+    ["listEntityOtidvs", (c, o) => c.listEntityOtidvs("UEI1", o), ShapeConfig.OTIDVS_MINIMAL],
+    ["listEntitySubawards", (c, o) => c.listEntitySubawards("UEI1", o), ShapeConfig.SUBAWARDS_MINIMAL],
+    ["listGsaElibraryContracts", (c, o) => c.listGsaElibraryContracts(o), ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL],
+    ["listItDashboard", (c, o) => c.listItDashboard(o), ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL],
+    ["getItDashboard", (c, o) => c.getItDashboard("UII1", o), ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE],
+    ["listOrganizations", (c, o) => c.listOrganizations(o), ShapeConfig.ORGANIZATIONS_MINIMAL],
+    ["getOrganization", (c, o) => c.getOrganization("ORG1", o), ShapeConfig.ORGANIZATIONS_MINIMAL],
+    ["listOtas", (c, o) => c.listOtas(o), ShapeConfig.OTAS_MINIMAL],
+    ["getOta", (c, o) => c.getOta("OTA1", o), ShapeConfig.OTAS_MINIMAL],
+    ["listOtidvs", (c, o) => c.listOtidvs(o), ShapeConfig.OTIDVS_MINIMAL],
+    ["getOtidv", (c, o) => c.getOtidv("OT1", o), ShapeConfig.OTIDVS_MINIMAL],
+    ["listOtidvAwards", (c, o) => c.listOtidvAwards("OT1", o), ShapeConfig.CONTRACTS_MINIMAL],
+    ["listProtests", (c, o) => c.listProtests(o), ShapeConfig.PROTESTS_MINIMAL],
+    ["getProtest", (c, o) => c.getProtest("CASE1", o), ShapeConfig.PROTESTS_MINIMAL],
+    ["listSubawards", (c, o) => c.listSubawards(o), ShapeConfig.SUBAWARDS_MINIMAL],
+    ["getSubaward", (c, o) => c.getSubaward("SUB1", o), ShapeConfig.SUBAWARDS_MINIMAL],
+  ];
+
+  it.each(ROUTES)("%s sends its default shape", async (_name, call, shape) => {
+    const { client, urls } = makeClient();
+    await call(client, {});
+    expect(urls[0].searchParams.get("shape")).toBe(shape);
+  });
+
+  it.each(ROUTES)("%s sends no shape when the caller passes an empty one", async (_name, call) => {
+    const { client, urls } = makeClient();
+    await call(client, { shape: "" });
+    expect(urls[0].searchParams.has("shape")).toBe(false);
+  });
+});
+
+describe("default limits", () => {
+  it.each([
+    ["listAssistanceGrantListings", (c: TangoClient) => c.listAssistanceGrantListings("K"), "10"],
+    ["listAssistanceDirectPaymentTransactions", (c: TangoClient) => c.listAssistanceDirectPaymentTransactions("K"), "100"],
+    ["getContractTransactions", (c: TangoClient) => c.getContractTransactions("K"), "100"],
+    ["listIdvTransactions", (c: TangoClient) => c.listIdvTransactions("K"), "100"],
+    ["listSubawards", (c: TangoClient) => c.listSubawards(), "25"],
+  ])("%s sends limit=%s", async (_name, call, limit) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(urls[0].searchParams.get("limit")).toBe(limit);
+  });
+
+  it("listWebhookAlerts sends no limit", async () => {
+    const { client, urls } = makeClient();
+    await client.listWebhookAlerts();
+    expect(urls[0].searchParams.has("limit")).toBe(false);
   });
 });
