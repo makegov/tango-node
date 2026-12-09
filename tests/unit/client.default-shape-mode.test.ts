@@ -48,6 +48,21 @@ const ROUTES: Array<[string, Call, string, string]> = [
 
 const MODES: Array<DefaultShapeMode | undefined> = [undefined, "minimal", "api_default"];
 
+type FlatCall = (c: TangoClient, options: { shape?: string; flat?: boolean; flatLists?: boolean; joiner?: string }) => Promise<unknown>;
+
+const FLAT_ROUTES: Array<[string, FlatCall]> = [
+  ["listContracts", (c, o) => c.listContracts(o)],
+  ["getContract", (c, o) => c.getContract("K1", o)],
+  ["listExclusions", (c, o) => c.listExclusions(o)],
+  ["getEntity", (c, o) => c.getEntity("UEI1", o)],
+  ["listAssistanceGrants", (c, o) => c.listAssistanceGrants(o)],
+];
+
+const UNSHAPED: Array<[string, DefaultShapeMode | undefined, { shape?: string }]> = [
+  ['shape: ""', undefined, { shape: "" }],
+  ["api_default mode", "api_default", {}],
+];
+
 describe("defaultShapeMode", () => {
   it.each(ROUTES)("%s sends its ShapeConfig preset when the mode is not set", async (_name, call, preset) => {
     const { client, urls } = makeClient();
@@ -78,6 +93,22 @@ describe("defaultShapeMode", () => {
       const { client, urls } = makeClient(mode);
       await call(client, { shape: "" });
       expect(urls[0].searchParams.has("shape")).toBe(false);
+    });
+  });
+
+  describe.each(UNSHAPED)("with no shape sent (%s)", (_label, mode, shapeOption) => {
+    it.each(FLAT_ROUTES)("%s sends flat with its joiner", async (_name, call) => {
+      const { client, urls } = makeClient(mode);
+      await call(client, { ...shapeOption, flat: true, joiner: "__" });
+      const q = urls[0].searchParams;
+      expect([q.has("shape"), q.get("flat"), q.get("joiner")]).toEqual([false, "true", "__"]);
+    });
+
+    it.each(FLAT_ROUTES)("%s sends flat_lists, and no joiner without flat", async (_name, call) => {
+      const { client, urls } = makeClient(mode);
+      await call(client, { ...shapeOption, flatLists: true, joiner: "__" });
+      const q = urls[0].searchParams;
+      expect([q.has("shape"), q.get("flat_lists"), q.has("flat"), q.has("joiner")]).toEqual([false, "true", false, false]);
     });
   });
 

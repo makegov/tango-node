@@ -1701,18 +1701,8 @@ export class TangoClient {
       params.cursor = cursor;
     }
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.CONTRACTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.CONTRACTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) {
-        params.flat_lists = "true";
-      }
-    }
 
     const mergedFilters: AnyRecord = { ...(filters ?? {}), ...restFilters };
     const apiFilterParams = buildContractFilterParams(mergedFilters);
@@ -1735,16 +1725,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.CONTRACTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.CONTRACTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/contracts/${encodeURIComponent(key)}/`, params);
     return this.materializeOne("Contract", shapeSpec, data, flat, joiner);
@@ -1774,18 +1756,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.ENTITIES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.ENTITIES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) {
-        params.flat_lists = "true";
-      }
-    }
 
     if (search) {
       params.search = search;
@@ -1822,16 +1794,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.FORECASTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.FORECASTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     Object.assign(params, filters);
 
@@ -1852,16 +1816,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.FORECASTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.FORECASTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/forecasts/${encodeURIComponent(id)}/`, params);
     return this.materializeOne("Forecast", shapeSpec, data, flat, joiner);
@@ -1888,16 +1844,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.OPPORTUNITIES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.OPPORTUNITIES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     Object.assign(params, filters);
 
@@ -1921,16 +1869,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.OPPORTUNITIES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.OPPORTUNITIES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/opportunities/${encodeURIComponent(opportunityId)}/`, params);
     return this.materializeOne("Opportunity", shapeSpec, data, flat, joiner);
@@ -1948,16 +1888,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.NOTICES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.NOTICES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     Object.assign(params, filters);
 
@@ -1978,16 +1910,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.NOTICES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.NOTICES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/notices/${encodeURIComponent(noticeId)}/`, params);
     return this.materializeOne("Notice", shapeSpec, data, flat, joiner);
@@ -2005,16 +1929,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.GRANTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.GRANTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     // SDK-friendly camelCase alias maps to the snake_case API param.
     if (grantId !== undefined && filters.grant_id === undefined) {
@@ -2040,16 +1956,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.GRANTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.GRANTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/grants/${encodeURIComponent(grantId)}/`, params);
     return this.materializeOne("Grant", shapeSpec, data, flat, joiner);
@@ -2067,16 +1975,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     if (search) {
       params.search = search;
@@ -2104,16 +2004,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = ".", search } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLES_COMPREHENSIVE);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLES_COMPREHENSIVE);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     // On vehicle detail, `search` filters expanded awardees when shaping includes `awardees(...)`.
     if (search) {
@@ -2151,16 +2043,8 @@ export class TangoClient {
     };
     if (search) params.search = search;
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLE_AWARDEES_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLE_AWARDEES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/vehicles/${encodeURIComponent(uuid)}/awardees/`, params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
@@ -2199,16 +2083,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLE_ORDERS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.VEHICLE_ORDERS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     if (ordering) params.ordering = ordering;
 
@@ -2232,16 +2108,8 @@ export class TangoClient {
     };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.IDVS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.IDVS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     Object.assign(params, filters);
 
@@ -2260,16 +2128,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.IDVS_COMPREHENSIVE);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.IDVS_COMPREHENSIVE);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(`/api/idvs/${encodeURIComponent(key)}/`, params);
 
@@ -2292,16 +2152,8 @@ export class TangoClient {
     };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.CONTRACTS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.CONTRACTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const mergedFilters: AnyRecord = { ...(filters ?? {}), ...restFilters };
     const apiFilterParams = buildContractFilterParams(mergedFilters);
@@ -2327,16 +2179,8 @@ export class TangoClient {
     };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.IDVS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.IDVS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     Object.assign(params, filters);
 
@@ -3012,8 +2856,8 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>(data);
   }
 
-  /** Adds the shaping params for a raw request: the shape `resolveShape` picks (`""` sends none), plus `flat` with its `joiner` and `flat_lists`. */
-  private applyShapeParams(params: AnyRecord, options: AnyRecord, defaultShape: string | null = null): void {
+  /** Sets a request's shaping params and returns the shape sent; `flat` (with `joiner`) and `flat_lists` go even when no shape does. */
+  private applyShapeParams(params: AnyRecord, options: AnyRecord, defaultShape: string | null = null): string | null {
     const { shape, flat, flatLists, joiner } = options;
     const shapeToUse = this.resolveShape(shape as string | null | undefined, defaultShape);
     if (shapeToUse) params.shape = shapeToUse;
@@ -3022,6 +2866,7 @@ export class TangoClient {
       if (joiner) params.joiner = joiner;
     }
     if (flatLists) params.flat_lists = "true";
+    return shapeToUse;
   }
 
   /** Raw detail GET: sends only the shaping params `applyShapeParams` picks and returns the body as the API sent it. */
@@ -3047,16 +2892,8 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = this.resolveShape(shape, defaultShape);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     Object.assign(params, filters);
 
@@ -3078,16 +2915,8 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = this.resolveShape(shape, defaultShape);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     const data = await this.http.get<AnyRecord>(path, params);
     return this.materializeOne(baseModel, shapeSpec, data, flat, joiner);
@@ -3786,16 +3615,8 @@ export class TangoClient {
     const params: AnyRecord = { limit };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = this.resolveShape(shape, ShapeConfig.ASSISTANCE_AWARDS_MINIMAL);
+    const shapeToUse = this.applyShapeParams(params, { shape, flat, flatLists, joiner }, ShapeConfig.ASSISTANCE_AWARDS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
 
     for (const [k, v] of Object.entries(filters)) {
       if (v !== undefined && v !== null) params[k] = v;

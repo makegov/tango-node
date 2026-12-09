@@ -55,6 +55,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`flat`, `flatLists`, and `joiner` are sent when no shape is.** With `shape: ""` the shaped list and detail methods dropped them, though the API flattens unshaped responses too; they now go out in either `defaultShapeMode`, `joiner` still only with `flat`.
 - **`listExclusions()` and `getExclusion()` keep `more_locations` and `references`.** The API sends each as one JSON object, but the shape schema took them for lists, so the parsed response replaced them with `[]`; they now come back as sent, typed `Record<string, unknown>`.
 - **Model field types match what the API sends.** 116 fields typed from sampled responses now carry tango's own type: every `fh_key`, `fpds_org_id`, `topic_node_id`, `delivery_order_counter`, NAICS `code`, `modification_number`, and `AssistanceListing.number` is a string; `BudgetAccount`'s money, ratio, and count fields are numbers and its `*_flag` fields booleans; `Entity.registered`, `registration_status`, `uei_status`, `public_display_flag`, and `Subaward.amount_suspect` are booleans; IDV counts, `Office.department_code`, and `Opportunity.department_id` are numbers; and JSON objects or lists such as `Grant.synopsis`, `Forecast.primary_contact`, and `Entity.psc_codes` are typed as such rather than as strings.
 - **Aliased shape fields come back.** A `name::alias` field was dropped from parsed responses because the client looked it up by name; it now reads the alias the API returns it under.
