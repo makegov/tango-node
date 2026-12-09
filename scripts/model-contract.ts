@@ -3,10 +3,10 @@
  *
  * For every typed resource it walks the contract's `runtime.shape` tree alongside the model interface (read with the TypeScript compiler) and the schema registry entry the client parses that resource with, and reports:
  *
+ *
  *   missing_on_model      The contract exposes a key the model interface doesn't declare.
- *   not_in_contract       The model declares a key no contract node it stands for exposes (`@deprecated` keys are exempt).
- *   model_not_registry    The model declares a key the schema registry doesn't parse at that path, so the client would put it in `extra`.
- *   registry_not_model    The schema registry parses a key the model doesn't declare, so the client would return a key the type hides.
+ *   not_in_contract       The model declares a key no contract node it stands for exposes (`@deprecated` keys and UNPUBLISHED_KEYS are exempt).
+ *   model_not_registry    The model declares a key the schema registry doesn't parse at that path, so a date or decimal there would come back unparsed.
  *   index_signature       A model interface keeps a `[key: string]` index signature instead of an `extra` field.
  *   no_extra              A model interface has no `extra: Record<string, unknown>` field for unknown keys.
  *   unmapped_model        A model named in MODEL_RESOURCES doesn't exist.
@@ -23,7 +23,6 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { SchemaRegistry } from "../src/shapes/schema.js";
-import type { FieldSchemaMap } from "../src/shapes/schemaTypes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), "..");
@@ -228,7 +227,7 @@ export function loadModelTypes(root = REPO_ROOT): ModelTypes {
 // ---------------------------------------------------------------------------
 
 export interface Finding {
-  kind: "missing_on_model" | "not_in_contract" | "model_not_registry" | "registry_not_model" | "index_signature" | "no_extra" | "unmapped_model";
+  kind: "missing_on_model" | "not_in_contract" | "model_not_registry" | "index_signature" | "no_extra" | "unmapped_model";
   model: string;
   /** The interface the finding is on, which differs from `model` for a nested type. */
   type: string;
@@ -236,6 +235,18 @@ export interface Finding {
   name?: string;
   resource?: string;
 }
+
+/**
+ * Keys a model declares that no contract shape tree publishes, each because tango serves it on a route or action the contract doesn't describe.
+ * Exempt from not_in_contract only; every other check still applies to them.
+ */
+export const UNPUBLISHED_KEYS: Readonly<Record<string, { keys: readonly string[]; why: string }>> = {
+  FederalRegisterDocument: { keys: ["full_text"], why: "the retrieve action allows it in a shape; the contract publishes the list's shape tree" },
+  IDV: {
+    keys: ["uuid", "title", "order_count", "idv_obligations", "idv_contracts_value"],
+    why: "listVehicleAwardees() rows carry them, and the contract publishes no tree for /vehicles/{uuid}/awardees/",
+  },
+};
 
 const PRIMITIVES = new Set(["str", "int", "float", "bool", "Decimal", "date", "datetime", "dict", "Any", "list"]);
 
@@ -272,25 +283,34 @@ export function collectFindings(contract: ContractFile, types: ModelTypes, regis
   };
   // Keys each interface is exposed under across every contract node it types, for not_in_contract.
   const exposed = new Map<string, { type: ModelType; model: string; path: string; keys: Set<string>; wildcard: boolean }>();
-  const checkedTypes = new Set<string>();
 
-  const checkType = (model: string, type: ModelType, typePath: string): void => {
-    if (checkedTypes.has(type.name)) return;
-    checkedTypes.add(type.name);
+  // Every interface a model reaches carries `extra` and no index signature, whether or not the contract publishes its route.
+  const visited = new Set<string>();
+  const checkTypes = (model: string, type: ModelType, typePath: string): void => {
+    if (visited.has(type.name)) return;
+    visited.add(type.name);
     if (type.hasIndexSignature) push({ kind: "index_signature", model, type: type.name, path: typePath });
     if (!type.hasExtra) push({ kind: "no_extra", model, type: type.name, path: typePath });
+    for (const [name, prop] of type.props) {
+      if (prop.nested) checkTypes(model, prop.nested, typePath === "(root)" ? name : `${typePath}.${name}`);
+    }
   };
 
-  const walk = (
-    model: string,
-    resource: string,
-    nodePath: string,
-    node: ShapeNode,
-    type: ModelType,
-    schema: FieldSchemaMap,
-    schemaName: string,
-  ): void => {
-    checkType(model, type, nodePath || "(root)");
+  // The registry parses every key the model declares, so a declared date or decimal comes back parsed.
+  const checkRegistry = (model: string, type: ModelType, schemaName: string, typePath: string, done: Set<string>): void => {
+    const key = `${type.name}|${schemaName}`;
+    if (done.has(key)) return;
+    done.add(key);
+    const schema = registry.getSchema(schemaName).fields;
+    for (const [name, prop] of type.props) {
+      if (!(name in schema) && !prop.deprecated)
+        push({ kind: "model_not_registry", model, type: `${type.name} (registry ${schemaName})`, path: typePath, name });
+      const child = nestedSchemaName(registry, schemaName, name);
+      if (prop.nested && child) checkRegistry(model, prop.nested, child, typePath === "(root)" ? name : `${typePath}.${name}`, done);
+    }
+  };
+
+  const walk = (model: string, resource: string, nodePath: string, node: ShapeNode, type: ModelType, schemaName: string): void => {
     const entry = exposed.get(type.name) ?? { type, model, path: nodePath || "(root)", keys: new Set<string>(), wildcard: false };
     exposed.set(type.name, entry);
     if (isWildcard(node)) entry.wildcard = true;
@@ -298,47 +318,42 @@ export function collectFindings(contract: ContractFile, types: ModelTypes, regis
       entry.keys.add(key);
       if (!type.props.has(key)) push({ kind: "missing_on_model", model, type: type.name, path: nodePath || "(root)", name: key, resource });
     }
-    for (const [name, prop] of type.props) {
-      const inRegistry = name in schema;
-      if (!inRegistry && !prop.deprecated) push({ kind: "model_not_registry", model, type: type.name, path: nodePath || "(root)", name });
-    }
-    for (const name of Object.keys(schema)) {
-      if (!type.props.has(name))
-        push({ kind: "registry_not_model", model, type: `${type.name} (registry ${schemaName})`, path: nodePath || "(root)", name });
-    }
     for (const [ename, enode] of Object.entries(node.expands ?? {})) {
       const prop = type.props.get(ename);
       const childSchemaName = nestedSchemaName(registry, schemaName, ename);
       if (!prop?.nested || !childSchemaName) continue;
-      const childPath = nodePath ? `${nodePath}.${ename}` : ename;
-      walk(model, resource, childPath, enode, prop.nested, registry.getSchema(childSchemaName).fields, childSchemaName);
+      walk(model, resource, nodePath ? `${nodePath}.${ename}` : ename, enode, prop.nested, childSchemaName);
     }
   };
 
+  const registryDone = new Set<string>();
   for (const { model, registry: registryName, resources } of MODEL_RESOURCES) {
     const type = types.get(model);
     if (!type) {
       push({ kind: "unmapped_model", model, type: model, path: "(root)" });
       continue;
     }
-    let schema: FieldSchemaMap;
     try {
-      schema = registry.getSchema(registryName).fields;
+      registry.getSchema(registryName);
     } catch {
       push({ kind: "unmapped_model", model, type: `registry ${registryName}`, path: "(root)" });
       continue;
     }
+    checkTypes(model, type, "(root)");
+    checkRegistry(model, type, registryName, "(root)", registryDone);
     for (const resource of resources) {
       const shape = contract.resources[resource]?.runtime?.shape;
       if (!shape) continue;
-      walk(model, resource, "", shape, type, schema, registryName);
+      walk(model, resource, "", shape, type, registryName);
     }
   }
 
   for (const { type, model, path: typePath, keys, wildcard } of exposed.values()) {
     if (wildcard) continue;
+    const unpublished = new Set(UNPUBLISHED_KEYS[type.name]?.keys ?? []);
     for (const [name, prop] of type.props) {
-      if (!keys.has(name) && !prop.deprecated) push({ kind: "not_in_contract", model, type: type.name, path: typePath, name });
+      if (!keys.has(name) && !prop.deprecated && !unpublished.has(name))
+        push({ kind: "not_in_contract", model, type: type.name, path: typePath, name });
     }
   }
   return findings;

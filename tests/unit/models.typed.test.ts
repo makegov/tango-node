@@ -1,46 +1,52 @@
-// The mock API builds each row from the shape the request sent, typed from the schema registry.
+// Each row is built from the contract's shape tree for its route, with values of the type tango's live responses showed at that path, and checked against the model interface the method returns, read from src/models with the TypeScript compiler.
+// The check covers what the client produces: parsed dates and decimals, nesting, and extra. A plain scalar passes through as sent, so its type can only be checked against live responses.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import {
+  loadModelTypes,
+  MODEL_RESOURCES,
+  nestedSchemaName,
+  type Kind,
+  type ModelType,
+  type PropInfo,
+  type ShapeNode,
+} from "../../scripts/model-contract.js";
 import { TangoClient } from "../../src/client.js";
-import { EXPAND_ALIASES } from "../../src/shapes/generator.js";
-import { ShapeParser } from "../../src/shapes/parser.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
-import type { FieldSpec } from "../../src/shapes/types.js";
 
-type Mode = "parsed" | "wire";
 type Row = Record<string, unknown>;
 
-interface ShapeNode {
-  fields?: string[];
-  expands?: Record<string, ShapeNode>;
+interface ObservedPath {
+  is_list: boolean;
+  kind: "scalar" | "object" | "code_object";
+  type?: string;
 }
 
 const CONTRACT = JSON.parse(readFileSync(new URL("../../contracts/filter_shape_contract.json", import.meta.url), "utf8")) as {
   resources: Record<string, { runtime: { shape: ShapeNode } }>;
 };
+const OBSERVED = JSON.parse(readFileSync(new URL("../../contracts/observed_shape_types.json", import.meta.url), "utf8")) as Record<
+  string,
+  { paths: Record<string, ObservedPath> }
+>;
 const registry = new SchemaRegistry();
-const parser = new ShapeParser();
-const PRIMITIVES = new Set(["str", "int", "float", "bool", "Decimal", "date", "datetime", "dict", "Any", "list"]);
-const DATE = "2024-01-15";
-const DATETIME = "2024-01-15T10:30:00Z";
-const DECIMAL = 1234.5;
+const types = loadModelTypes();
+const MODEL_OF = new Map(MODEL_RESOURCES.map(({ registry: r, model }) => [r, model]));
 
-function nestedModelOf(model: string, field: string): string | null {
-  const fs = registry.getSchema(model).fields[field];
-  if (!fs) return null;
-  return fs.nestedModel ?? (PRIMITIVES.has(fs.type) ? null : fs.type);
-}
+// The sampler read digit-only codes as integers; the API sends them as strings.
+const CODE = /(^|_)(code|cgac|fh_key|cage)$/;
 
-function scalarFor(type: string): unknown {
+function realistic(type: string, name: string): unknown {
+  if (type === "int" && CODE.test(name)) return "097";
   switch (type) {
     case "date":
-      return DATE;
+      return "2024-01-15";
     case "datetime":
-      return DATETIME;
+      return "2024-01-15T10:30:00Z";
     case "Decimal":
-      return DECIMAL;
+      return 1234.5;
     case "int":
       return 7;
     case "float":
@@ -48,530 +54,443 @@ function scalarFor(type: string): unknown {
     case "bool":
       return true;
     case "dict":
-      return {};
-    case "list":
-      return [];
+      return { note: "freeform" };
     default:
-      return "s";
+      return name.endsWith("code") ? "A1" : `${name} value`;
   }
 }
 
-function expandSpec(spec: FieldSpec): FieldSpec {
-  const nested = spec.nestedFields ?? [];
-  if (nested.length && EXPAND_ALIASES[spec.name]) return { ...spec, name: EXPAND_ALIASES[spec.name] };
-  return spec;
-}
-
-function specsFor(model: string, specs: FieldSpec[]): FieldSpec[] {
-  if (specs.some((s) => s.isWildcard || s.name === "*")) {
-    return Object.keys(registry.getSchema(model).fields).map((name) => ({ name }));
-  }
-  return specs.map(expandSpec);
-}
-
-function synthesize(model: string, specs: FieldSpec[]): Row {
+/** A row with every key the shape tree publishes, valued as the API sends it: the sampled type at that path, or the registry's where the path wasn't sampled. */
+function fixture(resource: string, node: ShapeNode, schemaName: string, path: string): Row {
+  const observed = OBSERVED[resource]?.paths ?? {};
+  const schema = registry.getSchema(schemaName).fields;
   const row: Row = {};
-  for (const spec of specsFor(model, specs)) {
-    const fs = registry.getSchema(model).fields[spec.name];
-    const nested = spec.nestedFields ?? [];
-    const child = nestedModelOf(model, spec.name);
-    let value: unknown;
-    if (nested.length && child) {
-      const one = synthesize(child, nested);
-      value = fs.isList ? [one] : one;
-    } else if (nested.length || child) {
-      value = fs.isList ? [] : {};
-    } else {
-      value = fs.isList && fs.type !== "list" ? [scalarFor(fs.type)] : scalarFor(fs.type);
-    }
-    row[spec.alias ?? spec.name] = value;
+  for (const name of node.fields ?? []) {
+    if (name === "*" || name in (node.expands ?? {})) continue;
+    const at = path ? `${path}.${name}` : name;
+    const seen = observed[at];
+    const field = schema[name];
+    const type = seen?.type ?? field?.type ?? "str";
+    const value = realistic(type, name);
+    row[name] = (seen?.is_list ?? field?.isList) && type !== "dict" ? [value] : value;
+  }
+  for (const [name, child] of Object.entries(node.expands ?? {})) {
+    const at = path ? `${path}.${name}` : name;
+    const childSchema = nestedSchemaName(registry, schemaName, name);
+    const one = childSchema ? fixture(resource, child, childSchema, at) : { note: "freeform" };
+    row[name] = (observed[at]?.is_list ?? schema[name]?.isList) ? [one] : one;
   }
   return row;
 }
 
-function checkRow(model: string, specs: FieldSpec[], row: Row, mode: Mode, path: string): number {
-  let checked = 0;
-  for (const spec of specsFor(model, specs)) {
-    const fs = registry.getSchema(model).fields[spec.name];
-    const key = spec.alias ?? spec.name;
-    const value = row[key];
-    const nested = spec.nestedFields ?? [];
-    const child = nestedModelOf(model, spec.name);
-    const where = `${path}.${key}`;
-    if (nested.length && child) {
-      const items = (fs.isList ? value : [value]) as Row[];
-      expect(Array.isArray(items), where).toBe(true);
-      for (const item of items) checked += checkRow(child, nested, item, mode, where);
+/** A row for a route the contract publishes no shape tree for, keyed by the registry schema it parses with. */
+function registryFixture(schemaName: string): Row {
+  const row: Row = {};
+  for (const [name, field] of Object.entries(registry.getSchema(schemaName).fields)) {
+    const value = realistic(field.type, name);
+    row[name] = field.isList && field.type !== "list" ? [value] : value;
+  }
+  return row;
+}
+
+function kindOf(value: unknown): Kind {
+  if (value === null) return "null";
+  if (value instanceof Date) return "Date";
+  if (Array.isArray(value)) return "array";
+  const type = typeof value;
+  if (type === "string" || type === "number" || type === "boolean") return type;
+  return "object";
+}
+
+function admits(kinds: Set<Kind>, value: unknown): boolean {
+  const kind = kindOf(value);
+  return kinds.has("unknown") || kinds.has(kind) || (kind === "object" && kinds.has("record"));
+}
+
+const isDateString = (v: unknown): boolean => typeof v === "string" && /^\d{4}-\d{2}-\d{2}(T|$)/.test(v);
+
+/** Every key the fixture sent comes back declared on its model, `extra` empty, dates and decimals parsed the way the model types them, and nesting as the model declares it; returns the parsed leaves checked. */
+function checkAgainst(type: ModelType, sent: Row, got: Row, where: string): number {
+  let parsed = 0;
+  expect(got.extra, `${where}.extra`).toEqual({});
+  for (const [name, sentValue] of Object.entries(sent)) {
+    const prop: PropInfo | undefined = type.props.get(name);
+    const at = `${where}.${name}`;
+    expect(prop, `${at} is declared on ${type.name}`).toBeDefined();
+    const value = got[name];
+    const items = Array.isArray(value) ? (value as unknown[]) : null;
+    if (prop!.nested && (kindOf(value) === "object" || items)) {
+      expect(admits(prop!.kinds, value), `${at}: ${kindOf(value)} is not ${[...prop!.kinds].join(" | ")}`).toBe(true);
+      for (const [i, item] of (items ?? [value]).entries()) {
+        const sentItem = items ? (sentValue as Row[])[i] : (sentValue as Row);
+        if (kindOf(item) === "object") parsed += checkAgainst(prop!.nested, sentItem, item as Row, items ? `${at}[${i}]` : at);
+      }
       continue;
     }
-    if (nested.length || child || fs.isList) continue;
-    if (fs.type === "date" || fs.type === "datetime") {
-      if (mode === "parsed") expect(value, where).toBeInstanceOf(Date);
-      else expect(value, where).toBe(fs.type === "date" ? DATE : DATETIME);
-      checked += 1;
-    } else if (fs.type === "Decimal") {
-      expect(value, where).toBe(mode === "parsed" ? String(DECIMAL) : DECIMAL);
-      checked += 1;
-    } else {
-      expect(value, where).toEqual(scalarFor(fs.type));
+    const leafKinds = items ? (prop!.elementKinds ?? prop!.kinds) : prop!.kinds;
+    for (const [i, leaf] of (items ?? [value]).entries()) {
+      const sentLeaf = items ? (sentValue as unknown[])[i] : sentValue;
+      const leafAt = items ? `${at}[${i}]` : at;
+      if (leaf instanceof Date) {
+        expect(leafKinds.has("Date"), `${leafAt} parsed to a Date the model types as ${[...leafKinds].join(" | ")}`).toBe(true);
+        parsed += 1;
+      } else if (typeof sentLeaf === "number" && typeof leaf === "string") {
+        expect(
+          leafKinds.has("string") && !leafKinds.has("number"),
+          `${leafAt} parsed to a decimal string the model types as ${[...leafKinds].join(" | ")}`,
+        ).toBe(true);
+        parsed += 1;
+      } else if (leafKinds.has("Date") && !leafKinds.has("string")) {
+        expect(isDateString(sentLeaf) ? leaf : null, `${leafAt}: the model types a Date the client didn't parse`).toBeNull();
+      } else {
+        expect(leaf, leafAt).toEqual(sentLeaf);
+      }
     }
   }
-  return checked;
-}
-
-function hasDatesOrDecimals(resource: string, model: string): boolean {
-  return countSensitive(model, parser.parse(probeShape(resource, model)).fields) > 0;
-}
-
-function countSensitive(model: string, specs: FieldSpec[]): number {
-  let n = 0;
-  for (const spec of specs) {
-    const fs = registry.getSchema(model).fields[spec.name];
-    const child = nestedModelOf(model, spec.name);
-    if (spec.nestedFields?.length && child) n += countSensitive(child, spec.nestedFields);
-    else if (["date", "datetime", "Decimal"].includes(fs.type) && !fs.isList) n += 1;
-  }
-  return n;
-}
-
-/** A shape naming every top-level date and decimal field of the resource, plus every field of its first expand that has some. */
-function probeShape(resource: string, model: string): string {
-  const tree = CONTRACT.resources[resource].runtime.shape;
-  const fields = registry.getSchema(model).fields;
-  const sensitive = (m: string, f: string): boolean => ["date", "datetime", "Decimal"].includes(registry.getSchema(m).fields[f]?.type ?? "");
-  const leafs = (tree.fields ?? []).filter((f) => f !== "*" && !(f in (tree.expands ?? {})) && fields[f] && !nestedModelOf(model, f));
-  const picked = leafs.filter((f) => sensitive(model, f));
-  if (!picked.length) picked.push(leafs[0]);
-  for (const [name, node] of Object.entries(tree.expands ?? {})) {
-    const child = nestedModelOf(model, name);
-    const sub = (node.fields ?? []).filter((f) => f !== "*" && child && registry.getSchema(child).fields[f] && !nestedModelOf(child, f));
-    if (child && sub.some((f) => sensitive(child, f))) {
-      picked.push(`${name}(${sub.join(",")})`);
-      break;
-    }
-  }
-  return picked.join(",");
+  return parsed;
 }
 
 interface Case {
   method: string;
-  model: string;
-  resource: string;
-  mode: Mode;
+  registry: string;
+  resource: string | null;
   list: boolean;
   call: (c: TangoClient, shape?: string) => Promise<unknown>;
 }
 
-const P = "parsed";
-const opt = (shape?: string): Row => (shape ? { shape } : {});
+const opt = (shape?: string): Row => (shape === undefined ? {} : { shape });
 
 const CASES: Case[] = [
-  { method: "listContracts", model: "Contract", resource: "contracts", mode: P, list: true, call: (c, s) => c.listContracts(opt(s)) },
-  { method: "getContract", model: "Contract", resource: "contracts", mode: P, list: false, call: (c, s) => c.getContract("K", opt(s)) },
-  { method: "listIdvAwards", model: "Contract", resource: "contracts", mode: P, list: true, call: (c, s) => c.listIdvAwards("K", opt(s)) },
-  { method: "listVehicleOrders", model: "Contract", resource: "contracts", mode: P, list: true, call: (c, s) => c.listVehicleOrders("U", opt(s)) },
+  { method: "listContracts", registry: "Contract", resource: "contracts", list: true, call: (c, s) => c.listContracts(opt(s)) },
+  { method: "getContract", registry: "Contract", resource: "contracts", list: false, call: (c, s) => c.getContract("K", opt(s)) },
+  { method: "listIdvAwards", registry: "Contract", resource: "idvs_awards", list: true, call: (c, s) => c.listIdvAwards("K", opt(s)) },
+  { method: "listVehicleOrders", registry: "Contract", resource: "vehicles_orders", list: true, call: (c, s) => c.listVehicleOrders("U", opt(s)) },
   {
     method: "listEntityContracts",
-    model: "Contract",
-    resource: "contracts",
-    mode: P,
+    registry: "Contract",
+    resource: "entities_contracts",
     list: true,
     call: (c, s) => c.listEntityContracts("U", opt(s)),
   },
   {
     method: "listAgencyAwardingContracts",
-    model: "Contract",
-    resource: "contracts",
-    mode: P,
+    registry: "Contract",
+    resource: "agencies_contracts_awarding",
     list: true,
     call: (c, s) => c.listAgencyAwardingContracts("097", opt(s)),
   },
   {
     method: "listAgencyFundingContracts",
-    model: "Contract",
-    resource: "contracts",
-    mode: P,
+    registry: "Contract",
+    resource: "agencies_contracts_funding",
     list: true,
     call: (c, s) => c.listAgencyFundingContracts("097", opt(s)),
   },
-  { method: "listIdvs", model: "IDV", resource: "idvs", mode: P, list: true, call: (c, s) => c.listIdvs(opt(s)) },
-  { method: "getIdv", model: "IDV", resource: "idvs", mode: P, list: false, call: (c, s) => c.getIdv("K", opt(s)) },
-  { method: "listIdvChildIdvs", model: "IDV", resource: "idvs", mode: P, list: true, call: (c, s) => c.listIdvChildIdvs({ key: "K", ...opt(s) }) },
-  { method: "listVehicleAwardees", model: "IDV", resource: "idvs", mode: P, list: true, call: (c, s) => c.listVehicleAwardees("U", opt(s)) },
-  { method: "listEntityIdvs", model: "IDV", resource: "idvs", mode: P, list: true, call: (c, s) => c.listEntityIdvs("U", opt(s)) },
-  { method: "listOtas", model: "OTA", resource: "otas", mode: P, list: true, call: (c, s) => c.listOtas(opt(s)) },
-  { method: "getOta", model: "OTA", resource: "otas", mode: P, list: false, call: (c, s) => c.getOta("K", opt(s)) },
-  { method: "listOtidvAwards", model: "OTA", resource: "otas", mode: P, list: true, call: (c, s) => c.listOtidvAwards("K", opt(s)) },
-  { method: "listEntityOtas", model: "OTA", resource: "otas", mode: P, list: true, call: (c, s) => c.listEntityOtas("U", opt(s)) },
-  { method: "listOtidvs", model: "OTIDV", resource: "otidvs", mode: P, list: true, call: (c, s) => c.listOtidvs(opt(s)) },
-  { method: "getOtidv", model: "OTIDV", resource: "otidvs", mode: P, list: false, call: (c, s) => c.getOtidv("K", opt(s)) },
-  { method: "listEntityOtidvs", model: "OTIDV", resource: "otidvs", mode: P, list: true, call: (c, s) => c.listEntityOtidvs("U", opt(s)) },
-  { method: "listSubawards", model: "Subaward", resource: "subawards", mode: P, list: true, call: (c, s) => c.listSubawards(opt(s)) },
-  { method: "getSubaward", model: "Subaward", resource: "subawards", mode: P, list: false, call: (c, s) => c.getSubaward("K", opt(s)) },
+  { method: "listIdvs", registry: "IDV", resource: "idvs", list: true, call: (c, s) => c.listIdvs(opt(s)) },
+  { method: "getIdv", registry: "IDV", resource: "idvs", list: false, call: (c, s) => c.getIdv("K", opt(s)) },
+  { method: "listIdvChildIdvs", registry: "IDV", resource: "idvs_idvs", list: true, call: (c, s) => c.listIdvChildIdvs({ key: "K", ...opt(s) }) },
+  { method: "listEntityIdvs", registry: "IDV", resource: "entities_idvs", list: true, call: (c, s) => c.listEntityIdvs("U", opt(s)) },
+  { method: "listOtas", registry: "OTA", resource: "otas", list: true, call: (c, s) => c.listOtas(opt(s)) },
+  { method: "getOta", registry: "OTA", resource: "otas", list: false, call: (c, s) => c.getOta("K", opt(s)) },
+  { method: "listOtidvAwards", registry: "OTA", resource: "otidvs_awards", list: true, call: (c, s) => c.listOtidvAwards("K", opt(s)) },
+  { method: "listEntityOtas", registry: "OTA", resource: "entities_otas", list: true, call: (c, s) => c.listEntityOtas("U", opt(s)) },
+  { method: "listOtidvs", registry: "OTIDV", resource: "otidvs", list: true, call: (c, s) => c.listOtidvs(opt(s)) },
+  { method: "getOtidv", registry: "OTIDV", resource: "otidvs", list: false, call: (c, s) => c.getOtidv("K", opt(s)) },
+  { method: "listEntityOtidvs", registry: "OTIDV", resource: "entities_otidvs", list: true, call: (c, s) => c.listEntityOtidvs("U", opt(s)) },
+  { method: "listSubawards", registry: "Subaward", resource: "subawards", list: true, call: (c, s) => c.listSubawards(opt(s)) },
+  { method: "getSubaward", registry: "Subaward", resource: "subawards", list: false, call: (c, s) => c.getSubaward("K", opt(s)) },
   {
     method: "getContractSubawards",
-    model: "Subaward",
-    resource: "subawards",
-    mode: P,
+    registry: "Subaward",
+    resource: "contracts_subawards",
     list: true,
     call: (c, s) => c.getContractSubawards("K", opt(s)),
   },
   {
     method: "listEntitySubawards",
-    model: "Subaward",
-    resource: "subawards",
-    mode: P,
+    registry: "Subaward",
+    resource: "entities_subawards",
     list: true,
     call: (c, s) => c.listEntitySubawards("U", opt(s)),
   },
-  { method: "listEntities", model: "Entity", resource: "entities", mode: P, list: true, call: (c, s) => c.listEntities(opt(s)) },
-  { method: "getEntity", model: "Entity", resource: "entities", mode: P, list: false, call: (c, s) => c.getEntity("U", opt(s)) },
-  { method: "listVehicles", model: "Vehicle", resource: "vehicles", mode: P, list: true, call: (c, s) => c.listVehicles(opt(s)) },
-  { method: "getVehicle", model: "Vehicle", resource: "vehicles", mode: P, list: false, call: (c, s) => c.getVehicle("U", opt(s)) },
+  { method: "listSubgrants", registry: "Subgrant", resource: "assistance/subgrants", list: true, call: (c, s) => c.listSubgrants(opt(s)) },
+  { method: "getSubgrant", registry: "Subgrant", resource: "assistance/subgrants", list: false, call: (c, s) => c.getSubgrant("K", opt(s)) },
+  {
+    method: "listAssistanceDirectPaymentSubgrants",
+    registry: "Subgrant",
+    resource: "assistance_direct_payments_subgrants",
+    list: true,
+    call: (c, s) => c.listAssistanceDirectPaymentSubgrants("K", opt(s)),
+  },
+  {
+    method: "listEntitySubgrants",
+    registry: "Subgrant",
+    resource: "entities_subgrants",
+    list: true,
+    call: (c, s) => c.listEntitySubgrants("U", opt(s)),
+  },
+  { method: "listEntityLcats", registry: "Lcat", resource: "entities_lcats", list: true, call: (c, s) => c.listEntityLcats("U", opt(s)) },
+  { method: "listIdvLcats", registry: "Lcat", resource: "idvs_lcats", list: true, call: (c, s) => c.listIdvLcats("K", opt(s)) },
+  { method: "listEntities", registry: "Entity", resource: "entities", list: true, call: (c, s) => c.listEntities(opt(s)) },
+  { method: "getEntity", registry: "Entity", resource: "entities", list: false, call: (c, s) => c.getEntity("U", opt(s)) },
+  { method: "listVehicles", registry: "Vehicle", resource: "vehicles", list: true, call: (c, s) => c.listVehicles(opt(s)) },
+  { method: "getVehicle", registry: "Vehicle", resource: "vehicles", list: false, call: (c, s) => c.getVehicle("U", opt(s)) },
   {
     method: "listGsaElibraryContracts",
-    model: "GsaElibraryContract",
+    registry: "GsaElibraryContract",
     resource: "gsa_elibrary_contracts",
-    mode: P,
     list: true,
     call: (c, s) => c.listGsaElibraryContracts(opt(s)),
   },
   {
     method: "getGsaElibraryContract",
-    model: "GsaElibraryContract",
+    registry: "GsaElibraryContract",
     resource: "gsa_elibrary_contracts",
-    mode: P,
     list: false,
     call: (c, s) => c.getGsaElibraryContract("U", opt(s)),
   },
-  { method: "listOpportunities", model: "Opportunity", resource: "opportunities", mode: P, list: true, call: (c, s) => c.listOpportunities(opt(s)) },
-  { method: "getOpportunity", model: "Opportunity", resource: "opportunities", mode: P, list: false, call: (c, s) => c.getOpportunity("O", opt(s)) },
-  { method: "listNotices", model: "Notice", resource: "notices", mode: P, list: true, call: (c, s) => c.listNotices(opt(s)) },
-  { method: "getNotice", model: "Notice", resource: "notices", mode: P, list: false, call: (c, s) => c.getNotice("N", opt(s)) },
-  { method: "listForecasts", model: "Forecast", resource: "forecasts", mode: P, list: true, call: (c, s) => c.listForecasts(opt(s)) },
-  { method: "getForecast", model: "Forecast", resource: "forecasts", mode: P, list: false, call: (c, s) => c.getForecast("1", opt(s)) },
-  { method: "listGrants", model: "Grant", resource: "grants", mode: P, list: true, call: (c, s) => c.listGrants(opt(s)) },
-  { method: "getGrant", model: "Grant", resource: "grants", mode: P, list: false, call: (c, s) => c.getGrant("1", opt(s)) },
+  { method: "listOpportunities", registry: "Opportunity", resource: "opportunities", list: true, call: (c, s) => c.listOpportunities(opt(s)) },
+  { method: "getOpportunity", registry: "Opportunity", resource: "opportunities", list: false, call: (c, s) => c.getOpportunity("O", opt(s)) },
+  { method: "listNotices", registry: "Notice", resource: "notices", list: true, call: (c, s) => c.listNotices(opt(s)) },
+  { method: "getNotice", registry: "Notice", resource: "notices", list: false, call: (c, s) => c.getNotice("N", opt(s)) },
+  { method: "listForecasts", registry: "Forecast", resource: "forecasts", list: true, call: (c, s) => c.listForecasts(opt(s)) },
+  { method: "getForecast", registry: "Forecast", resource: "forecasts", list: false, call: (c, s) => c.getForecast("1", opt(s)) },
+  { method: "listGrants", registry: "Grant", resource: "grants", list: true, call: (c, s) => c.listGrants(opt(s)) },
+  { method: "getGrant", registry: "Grant", resource: "grants", list: false, call: (c, s) => c.getGrant("1", opt(s)) },
   {
     method: "listAssistanceGrants",
-    model: "AssistanceAward",
+    registry: "AssistanceAward",
     resource: "assistance/grants",
-    mode: P,
     list: true,
     call: (c, s) => c.listAssistanceGrants(opt(s)),
   },
   {
     method: "getAssistanceGrant",
-    model: "AssistanceAward",
+    registry: "AssistanceAward",
     resource: "assistance/grants",
-    mode: P,
     list: false,
     call: (c, s) => c.getAssistanceGrant("K", opt(s)),
   },
   {
     method: "listAssistanceLoans",
-    model: "AssistanceAward",
+    registry: "AssistanceAward",
     resource: "assistance/loans",
-    mode: P,
     list: true,
     call: (c, s) => c.listAssistanceLoans(opt(s)),
   },
   {
-    method: "getAssistanceLoan",
-    model: "AssistanceAward",
-    resource: "assistance/loans",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getAssistanceLoan("K", opt(s)),
-  },
-  {
     method: "listAssistanceDirectPayments",
-    model: "AssistanceAward",
+    registry: "AssistanceAward",
     resource: "assistance/direct_payments",
-    mode: P,
     list: true,
     call: (c, s) => c.listAssistanceDirectPayments(opt(s)),
   },
   {
-    method: "getAssistanceDirectPayment",
-    model: "AssistanceAward",
-    resource: "assistance/direct_payments",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getAssistanceDirectPayment("K", opt(s)),
-  },
-  {
     method: "listAssistanceOther",
-    model: "AssistanceAward",
+    registry: "AssistanceAward",
     resource: "assistance/other",
-    mode: P,
     list: true,
     call: (c, s) => c.listAssistanceOther(opt(s)),
   },
   {
-    method: "getAssistanceOther",
-    model: "AssistanceAward",
-    resource: "assistance/other",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getAssistanceOther("K", opt(s)),
-  },
-  {
     method: "listAwardAnnouncements",
-    model: "AwardAnnouncement",
+    registry: "AwardAnnouncement",
     resource: "news/award_announcements",
-    mode: P,
     list: true,
     call: (c, s) => c.listAwardAnnouncements(opt(s)),
   },
   {
     method: "getAwardAnnouncement",
-    model: "AwardAnnouncement",
+    registry: "AwardAnnouncement",
     resource: "news/award_announcements",
-    mode: P,
     list: false,
     call: (c, s) => c.getAwardAnnouncement("U", opt(s)),
   },
   {
     method: "listFederalRegisterDocuments",
-    model: "FederalRegisterDocument",
+    registry: "FederalRegisterDocument",
     resource: "federal_register",
-    mode: P,
     list: true,
     call: (c, s) => c.listFederalRegisterDocuments(opt(s)),
   },
   {
     method: "getFederalRegisterDocument",
-    model: "FederalRegisterDocument",
+    registry: "FederalRegisterDocument",
     resource: "federal_register",
-    mode: P,
     list: false,
     call: (c, s) => c.getFederalRegisterDocument("U", opt(s)),
   },
-  { method: "listDibbsRfqs", model: "DibbsRfq", resource: "dibbs/rfqs", mode: P, list: true, call: (c, s) => c.listDibbsRfqs(opt(s)) },
-  { method: "getDibbsRfq", model: "DibbsRfq", resource: "dibbs/rfqs", mode: P, list: false, call: (c, s) => c.getDibbsRfq("U", opt(s)) },
-  { method: "listDibbsRfps", model: "DibbsRfp", resource: "dibbs/rfps", mode: P, list: true, call: (c, s) => c.listDibbsRfps(opt(s)) },
-  { method: "getDibbsRfp", model: "DibbsRfp", resource: "dibbs/rfps", mode: P, list: false, call: (c, s) => c.getDibbsRfp("U", opt(s)) },
-  { method: "listDibbsAwards", model: "DibbsAward", resource: "dibbs/awards", mode: P, list: true, call: (c, s) => c.listDibbsAwards(opt(s)) },
-  { method: "getDibbsAward", model: "DibbsAward", resource: "dibbs/awards", mode: P, list: false, call: (c, s) => c.getDibbsAward("U", opt(s)) },
-  { method: "listExclusions", model: "Exclusion", resource: "exclusions", mode: P, list: true, call: (c, s) => c.listExclusions(opt(s)) },
-  { method: "getExclusion", model: "Exclusion", resource: "exclusions", mode: P, list: false, call: (c, s) => c.getExclusion("K", opt(s)) },
-  { method: "listSbirTopics", model: "SbirTopic", resource: "sbir/topics", mode: P, list: true, call: (c, s) => c.listSbirTopics(opt(s)) },
-  { method: "getSbirTopic", model: "SbirTopic", resource: "sbir/topics", mode: P, list: false, call: (c, s) => c.getSbirTopic("T", opt(s)) },
+  { method: "listDibbsRfqs", registry: "DibbsRfq", resource: "dibbs/rfqs", list: true, call: (c, s) => c.listDibbsRfqs(opt(s)) },
+  { method: "getDibbsRfq", registry: "DibbsRfq", resource: "dibbs/rfqs", list: false, call: (c, s) => c.getDibbsRfq("U", opt(s)) },
+  { method: "listDibbsRfps", registry: "DibbsRfp", resource: "dibbs/rfps", list: true, call: (c, s) => c.listDibbsRfps(opt(s)) },
+  { method: "getDibbsRfp", registry: "DibbsRfp", resource: "dibbs/rfps", list: false, call: (c, s) => c.getDibbsRfp("U", opt(s)) },
+  { method: "listDibbsAwards", registry: "DibbsAward", resource: "dibbs/awards", list: true, call: (c, s) => c.listDibbsAwards(opt(s)) },
+  { method: "getDibbsAward", registry: "DibbsAward", resource: "dibbs/awards", list: false, call: (c, s) => c.getDibbsAward("U", opt(s)) },
+  { method: "listExclusions", registry: "Exclusion", resource: "exclusions", list: true, call: (c, s) => c.listExclusions(opt(s)) },
+  { method: "getExclusion", registry: "Exclusion", resource: "exclusions", list: false, call: (c, s) => c.getExclusion("K", opt(s)) },
+  { method: "listSbirTopics", registry: "SbirTopic", resource: "sbir/topics", list: true, call: (c, s) => c.listSbirTopics(opt(s)) },
+  { method: "getSbirTopic", registry: "SbirTopic", resource: "sbir/topics", list: false, call: (c, s) => c.getSbirTopic("T", opt(s)) },
   {
     method: "listSbirSolicitations",
-    model: "SbirSolicitation",
+    registry: "SbirSolicitation",
     resource: "sbir/solicitations",
-    mode: P,
     list: true,
     call: (c, s) => c.listSbirSolicitations(opt(s)),
   },
   {
     method: "getSbirSolicitation",
-    model: "SbirSolicitation",
+    registry: "SbirSolicitation",
     resource: "sbir/solicitations",
-    mode: P,
     list: false,
     call: (c, s) => c.getSbirSolicitation("S", opt(s)),
   },
   {
     method: "listSledOpportunities",
-    model: "SledOpportunity",
+    registry: "SledOpportunity",
     resource: "sled/opportunities",
-    mode: P,
     list: true,
     call: (c, s) => c.listSledOpportunities(opt(s)),
   },
   {
     method: "getSledOpportunity",
-    model: "SledOpportunity",
+    registry: "SledOpportunity",
     resource: "sled/opportunities",
-    mode: P,
     list: false,
     call: (c, s) => c.getSledOpportunity("O", opt(s)),
   },
-  {
-    method: "listSledForecasts",
-    model: "SledForecast",
-    resource: "sled/forecasts",
-    mode: P,
-    list: true,
-    call: (c, s) => c.listSledForecasts(opt(s)),
-  },
-  {
-    method: "getSledForecast",
-    model: "SledForecast",
-    resource: "sled/forecasts",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getSledForecast("F", opt(s)),
-  },
-  { method: "listAgencies", model: "Agency", resource: "agencies", mode: P, list: true, call: (c) => c.listAgencies() },
-  { method: "getAgency", model: "Agency", resource: "agencies", mode: P, list: false, call: (c, s) => c.getAgency("097", opt(s)) },
-  { method: "listDepartments", model: "Department", resource: "departments", mode: P, list: true, call: (c, s) => c.listDepartments(opt(s)) },
-  { method: "getDepartment", model: "Department", resource: "departments", mode: P, list: false, call: (c) => c.getDepartment("097") },
-  { method: "listOrganizations", model: "Organization", resource: "organizations", mode: P, list: true, call: (c, s) => c.listOrganizations(opt(s)) },
-  {
-    method: "getOrganization",
-    model: "Organization",
-    resource: "organizations",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getOrganization("O", opt(s)),
-  },
-  { method: "listOffices", model: "Office", resource: "offices", mode: P, list: true, call: (c, s) => c.listOffices(opt(s)) },
-  { method: "getOffice", model: "Office", resource: "offices", mode: P, list: false, call: (c) => c.getOffice("O") },
-  {
-    method: "listBudgetAccounts",
-    model: "BudgetAccount",
-    resource: "budget/accounts",
-    mode: P,
-    list: true,
-    call: (c, s) => c.listBudgetAccounts(opt(s)),
-  },
-  {
-    method: "getBudgetAccount",
-    model: "BudgetAccount",
-    resource: "budget/accounts",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getBudgetAccount(1, opt(s)),
-  },
-  {
-    method: "listItDashboard",
-    model: "ITDashboardInvestment",
-    resource: "itdashboard",
-    mode: P,
-    list: true,
-    call: (c, s) => c.listItDashboard(opt(s)),
-  },
+  { method: "listSledForecasts", registry: "SledForecast", resource: "sled/forecasts", list: true, call: (c, s) => c.listSledForecasts(opt(s)) },
+  { method: "getSledForecast", registry: "SledForecast", resource: "sled/forecasts", list: false, call: (c, s) => c.getSledForecast("F", opt(s)) },
+  { method: "listAgencies", registry: "Agency", resource: "agencies", list: true, call: (c) => c.listAgencies() },
+  { method: "getAgency", registry: "Agency", resource: "agencies", list: false, call: (c, s) => c.getAgency("097", opt(s)) },
+  { method: "listDepartments", registry: "Department", resource: "departments", list: true, call: (c, s) => c.listDepartments(opt(s)) },
+  { method: "getDepartment", registry: "Department", resource: "departments", list: false, call: (c) => c.getDepartment("097") },
+  { method: "listOrganizations", registry: "Organization", resource: "organizations", list: true, call: (c, s) => c.listOrganizations(opt(s)) },
+  { method: "getOrganization", registry: "Organization", resource: "organizations", list: false, call: (c, s) => c.getOrganization("O", opt(s)) },
+  { method: "listOffices", registry: "Office", resource: "offices", list: true, call: (c, s) => c.listOffices(opt(s)) },
+  { method: "getOffice", registry: "Office", resource: "offices", list: false, call: (c) => c.getOffice("O") },
+  { method: "listBudgetAccounts", registry: "BudgetAccount", resource: "budget/accounts", list: true, call: (c, s) => c.listBudgetAccounts(opt(s)) },
+  { method: "getBudgetAccount", registry: "BudgetAccount", resource: "budget/accounts", list: false, call: (c, s) => c.getBudgetAccount(1, opt(s)) },
+  { method: "listItDashboard", registry: "ITDashboardInvestment", resource: "itdashboard", list: true, call: (c, s) => c.listItDashboard(opt(s)) },
   {
     method: "getItDashboard",
-    model: "ITDashboardInvestment",
+    registry: "ITDashboardInvestment",
     resource: "itdashboard",
-    mode: P,
     list: false,
     call: (c, s) => c.getItDashboard("U", opt(s)),
   },
-  { method: "listNaics", model: "Naics", resource: "naics", mode: P, list: true, call: (c, s) => c.listNaics(opt(s)) },
-  { method: "getNaics", model: "Naics", resource: "naics", mode: P, list: false, call: (c, s) => c.getNaics("541511", opt(s)) },
-  { method: "listPsc", model: "PSC", resource: "psc", mode: P, list: true, call: (c, s) => c.listPsc(opt(s)) },
-  { method: "getPsc", model: "PSC", resource: "psc", mode: P, list: false, call: (c, s) => c.getPsc("D302", opt(s)) },
-  { method: "listMasSins", model: "MasSin", resource: "mas_sins", mode: P, list: true, call: (c, s) => c.listMasSins(opt(s)) },
-  { method: "getMasSin", model: "MasSin", resource: "mas_sins", mode: P, list: false, call: (c, s) => c.getMasSin("54151S", opt(s)) },
-  {
-    method: "listBusinessTypes",
-    model: "BusinessType",
-    resource: "business_types",
-    mode: P,
-    list: true,
-    call: (c, s) => c.listBusinessTypes(opt(s)),
-  },
-  {
-    method: "getBusinessType",
-    model: "BusinessType",
-    resource: "business_types",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getBusinessType("A6", opt(s)),
-  },
+  { method: "listNaics", registry: "Naics", resource: "naics", list: true, call: (c, s) => c.listNaics(opt(s)) },
+  { method: "getNaics", registry: "Naics", resource: "naics", list: false, call: (c, s) => c.getNaics("541511", opt(s)) },
+  { method: "listPsc", registry: "PSC", resource: "psc", list: true, call: (c, s) => c.listPsc(opt(s)) },
+  { method: "getPsc", registry: "PSC", resource: "psc", list: false, call: (c, s) => c.getPsc("D302", opt(s)) },
+  { method: "listMasSins", registry: "MasSin", resource: "mas_sins", list: true, call: (c, s) => c.listMasSins(opt(s)) },
+  { method: "getMasSin", registry: "MasSin", resource: "mas_sins", list: false, call: (c, s) => c.getMasSin("54151S", opt(s)) },
+  { method: "listBusinessTypes", registry: "BusinessType", resource: "business_types", list: true, call: (c, s) => c.listBusinessTypes(opt(s)) },
+  { method: "getBusinessType", registry: "BusinessType", resource: "business_types", list: false, call: (c, s) => c.getBusinessType("A6", opt(s)) },
   {
     method: "listAssistanceListings",
-    model: "AssistanceListing",
+    registry: "AssistanceListing",
     resource: "assistance_listings",
-    mode: P,
     list: true,
     call: (c, s) => c.listAssistanceListings(opt(s)),
   },
   {
     method: "getAssistanceListing",
-    model: "AssistanceListing",
+    registry: "AssistanceListing",
     resource: "assistance_listings",
-    mode: P,
     list: false,
     call: (c, s) => c.getAssistanceListing("10.001", opt(s)),
   },
-  { method: "listProtests", model: "Protest", resource: "protests", mode: P, list: true, call: (c, s) => c.listProtests(opt(s)) },
-  { method: "getProtest", model: "Protest", resource: "protests", mode: P, list: false, call: (c, s) => c.getProtest("U", opt(s)) },
+  { method: "listProtests", registry: "Protest", resource: "protests", list: true, call: (c, s) => c.listProtests(opt(s)) },
+  { method: "getProtest", registry: "Protest", resource: "protests", list: false, call: (c, s) => c.getProtest("U", opt(s)) },
   {
     method: "listContractAppeals",
-    model: "ContractAppeal",
+    registry: "ContractAppeal",
     resource: "contract_appeals",
-    mode: P,
     list: true,
     call: (c, s) => c.listContractAppeals(opt(s)),
   },
   {
     method: "getContractAppeal",
-    model: "ContractAppeal",
+    registry: "ContractAppeal",
     resource: "contract_appeals",
-    mode: P,
     list: false,
     call: (c, s) => c.getContractAppeal("U", opt(s)),
   },
-  { method: "listEbuyRequests", model: "EbuyRequest", resource: "ebuy/requests", mode: P, list: true, call: (c, s) => c.listEbuyRequests(opt(s)) },
+  { method: "listEbuyRequests", registry: "EbuyRequest", resource: "ebuy/requests", list: true, call: (c, s) => c.listEbuyRequests(opt(s)) },
+  { method: "getEbuyRequest", registry: "EbuyRequest", resource: "ebuy/requests", list: false, call: (c, s) => c.getEbuyRequest("RFQ1", opt(s)) },
   {
-    method: "getEbuyRequest",
-    model: "EbuyRequest",
-    resource: "ebuy/requests",
-    mode: P,
-    list: false,
-    call: (c, s) => c.getEbuyRequest("RFQ1", opt(s)),
+    method: "listAssistanceGrantTransactions",
+    registry: "AssistanceTransaction",
+    resource: null,
+    list: true,
+    call: (c) => c.listAssistanceGrantTransactions("K"),
+  },
+  {
+    method: "listAssistanceGrantListings",
+    registry: "AssistanceAwardListing",
+    resource: null,
+    list: true,
+    call: (c) => c.listAssistanceGrantListings("K"),
+  },
+  {
+    method: "listSledOpportunityRevisions",
+    registry: "SledOpportunityRevision",
+    resource: null,
+    list: true,
+    call: (c) => c.listSledOpportunityRevisions("O"),
   },
 ];
 
-function clientFor(c: Case, fallbackShape: string, used: string[]): TangoClient {
-  const fetchImpl = (async (url: string | URL) => {
-    const shape = new URL(String(url)).searchParams.get("shape") ?? fallbackShape;
-    used.push(shape);
-    const row = { ...synthesize(c.model, parser.parse(shape).fields), zz_extra: "kept" };
-    const body = c.list ? { count: 1, next: null, previous: null, results: [row] } : row;
-    return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(body) };
-  }) as unknown as typeof fetch;
-  return new TangoClient({ apiKey: "k", baseUrl: "http://localhost:8000", fetchImpl, retries: 0 });
+function rowFor(c: Case): Row {
+  if (!c.resource) return registryFixture(c.registry);
+  return fixture(c.resource, CONTRACT.resources[c.resource].runtime.shape, c.registry, "");
 }
 
-async function decode(c: Case, shape?: string): Promise<{ row: Row; used: string }> {
-  const used: string[] = [];
-  const result = (await c.call(clientFor(c, probeShape(c.resource, c.model), used), shape)) as Row & { results?: Row[] };
-  return { row: c.list ? (result.results as Row[])[0] : result, used: used[0] };
+async function decode(c: Case, sent: Row, shape?: string): Promise<Row> {
+  const fetchImpl = (async () => {
+    const body = c.list ? { count: 1, next: null, previous: null, results: [sent] } : sent;
+    return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(body) };
+  }) as unknown as typeof fetch;
+  const client = new TangoClient({ apiKey: "k", baseUrl: "http://localhost:8000", fetchImpl, retries: 0 });
+  const result = (await c.call(client, shape)) as Row & { results?: Row[] };
+  return c.list ? (result.results as Row[])[0] : result;
 }
 
 describe("typed models decode through their methods", () => {
-  it("covers every typed list and get method", () => {
-    expect(CASES.length).toBeGreaterThanOrEqual(90);
-    expect(CASES.map((c) => c.method)).toEqual(
-      expect.arrayContaining(["listContracts", "listEntityContracts", "getOta", "listSubawards", "getProtest"]),
+  it("covers every model-returning method", () => {
+    expect(CASES.length).toBeGreaterThanOrEqual(95);
+    expect(new Set(CASES.map((c) => c.registry))).toEqual(
+      new Set(MODEL_RESOURCES.filter((m) => m.registry !== "EbuyOpportunity").map((m) => m.registry)),
     );
   });
 
-  it.each(CASES)("$method decodes a default-shape row", async (c) => {
-    const { row, used } = await decode(c);
-    checkRow(c.model, parser.parse(used).fields, row, c.mode, c.method);
-    expect(Object.keys(row).length).toBeGreaterThan(0);
+  it.each(CASES)("$method returns every key the contract publishes, typed as its model says", async (c) => {
+    const type = types.get(MODEL_OF.get(c.registry)!)!;
+    const sent = rowFor(c);
+    for (const shape of [undefined, ""]) {
+      const got = await decode(c, sent, shape);
+      checkAgainst(type, sent, got, c.method);
+    }
   });
 
-  it.each(CASES)("$method returns $mode dates and decimals, nested expands included", async (c) => {
-    const shape = probeShape(c.resource, c.model);
-    const { row } = await decode(c, shape);
-    const checked = checkRow(c.model, parser.parse(shape).fields, row, c.mode, c.method);
-    if (hasDatesOrDecimals(c.resource, c.model)) expect(checked).toBeGreaterThan(0);
+  it.each(CASES)("$method puts a key the model doesn't declare in extra", async (c) => {
+    const got = await decode(c, { ...rowFor(c), zz_unknown: "kept" });
+    expect(got).not.toHaveProperty("zz_unknown");
+    expect(got.extra).toEqual({ zz_unknown: "kept" });
   });
 
-  it.each(CASES)("$method puts a key the model does not name in extra", async (c) => {
-    const { row } = await decode(c);
-    expect(row).not.toHaveProperty("zz_extra");
-    expect((row.extra as Row).zz_extra).toBe("kept");
+  it("builds an eBuy opportunity row from its typed fields, dates parsed", async () => {
+    const type = types.get("EbuyOpportunityRecord")!;
+    const sent = { ...registryFixture("EbuyOpportunity"), domain: "ebuy" };
+    const c: Case = {
+      method: "listOpportunities",
+      registry: "EbuyOpportunity",
+      resource: null,
+      list: true,
+      call: (client) => client.listOpportunities(),
+    };
+    const got = await decode(c, sent);
+    expect(checkAgainst(type, sent, got, "ebuy")).toBe(2);
+    expect(got.posted_at).toBeInstanceOf(Date);
   });
-
-  it.each(CASES.filter((c) => !["listAgencies", "getDepartment", "getOffice"].includes(c.method)))(
-    "$method puts an aliased field in extra under its alias",
-    async (c) => {
-      const field = probeShape(c.resource, c.model).split(",")[0];
-      const { row } = await decode(c, `${field}::renamed`);
-      expect(Object.keys(row)).toEqual(["extra"]);
-      expect(Object.keys(row.extra as Row)).toEqual(["renamed", "zz_extra"]);
-      expect((row.extra as Row).renamed).not.toBeNull();
-    },
-  );
 });

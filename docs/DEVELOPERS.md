@@ -516,6 +516,7 @@ Two gates run in CI and locally, in opposite directions:
 
 - **`npm run check-conformance`** (`scripts/check-filter-shape-conformance.ts`) — walks each `list*` method's `Options` interface with the TypeScript compiler AST and validates the SDK's filters and shapes against the contract. `TANGO_CONTRACT_PATH` or `--manifest` can point it at a live tango checkout instead.
 - **`npm run check-shape-coverage`** (`scripts/check-shape-coverage.ts`) — the reverse gate: fails when Tango's shape trees expose a field or expand the SDK schema doesn't capture and it isn't recorded in `contracts/shape_coverage_baseline.json`.
+- **`npm run check-model-contract`** (`scripts/model-contract.ts`) — reads every model interface with the TypeScript compiler and diffs its keys, nested interfaces included, against the contract's shape tree for each route it types; it also fails when the schema registry doesn't parse a declared key or a model lacks `extra`. It has no baseline: a key the contract can't describe, such as a retrieve-only field, is listed with its reason in `UNPUBLISHED_KEYS`. `tests/unit/models.typed.test.ts` decodes a row built from each route's shape tree, valued from `contracts/observed_shape_types.json`, through its method and checks the result against the same interfaces.
 
 Accepted gaps live in `contracts/conformance_baseline.json` (missing filters, unimplemented resources) and `contracts/shape_coverage_baseline.json` (shape-coverage backlog).
 Baselined gaps report as warnings; anything new is an error.

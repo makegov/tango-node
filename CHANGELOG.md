@@ -62,6 +62,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`BudgetAccount.source_anomalies` entries declare `extra`.** The client puts unknown keys there, as on every model, but the anomaly, source, and row types didn't say so.
 - **`Vehicle.competition_details` is typed `VehicleCompetitionDetails`.** It was `Record<string, unknown>`, though the client parses its two solicitation dates to `Date`; its other keys are the most common code across the vehicle's IDVs, as strings.
 - **`flat` rows come back nested on every method.** About 40 methods sent `flat` and `joiner` but returned the dotted keys, while their models describe nested objects; every method now rebuilds them with the caller's `joiner`.
 - **A key the shape didn't name is kept.** The shaped methods dropped any key the API sent outside the requested shape; it now stays on the row.
@@ -90,6 +91,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Internal / Infra
 
+- **`npm run check-model-contract` ties the models to the contract.** A CI gate diffs every model interface's keys against its routes' shape trees, and the typed-model decode test now builds rows from those trees with sampled value types and checks them against the real interfaces (see `docs/DEVELOPERS.md`).
 - **Every list and get method runs through one list helper and one detail helper**, which own paging, the default limit, the shaping params, and row parsing; `iterate()` derives its method names from one list and rejects a name outside it.
 
 ## [1.5.0] - 2026-10-29

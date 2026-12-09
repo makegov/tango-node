@@ -146,6 +146,8 @@ export interface BudgetSourceAnomalyRow {
   reporting_agency_id?: string | null;
   transaction_obligated_amount?: number | string | null;
   file_c_source?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Where a {@link BudgetSourceAnomaly} was observed in the upstream spending data. */
@@ -153,6 +155,8 @@ export interface BudgetSourceAnomalySource {
   dataset?: string | null;
   fiscal_year?: number | null;
   rows?: BudgetSourceAnomalyRow[] | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -173,4 +177,6 @@ export interface BudgetSourceAnomaly {
   affected_fields?: string[] | null;
   message?: string | null;
   source?: BudgetSourceAnomalySource | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
