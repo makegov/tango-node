@@ -1,3 +1,6 @@
+import type { OrganizationOfficePayload } from "./models/Contract.js";
+import type { AgencyOfficePayload } from "./models/Forecast.js";
+
 export interface TangoClientOptions {
   /**
    * Tango API key. If omitted, the client will try to read TANGO_API_KEY
@@ -169,161 +172,231 @@ export interface AgencyRecord {
 }
 
 /**
- * Typed return model for `client.getProtest()`. Mirrors the API's protest case (GAO, COFC and SBA OHA).
+ * A bid protest case from GAO, the Court of Federal Claims (COFC), or SBA OHA, from `listProtests()` and `getProtest()`.
+ *
+ * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
  */
 export interface ProtestRecord {
-  /** The case UUID — the id `getProtest()` takes. */
-  case_id?: string;
-  case_number?: string;
-  /** `gao`, `cofc` or `sba_oha`. */
-  source_system?: string;
-  title?: string | null;
-  outcome?: string | null;
-  case_type?: string | null;
-  filed_date?: string | null;
-  decision_date?: string | null;
   /** The protested agency's name as the source publishes it. The resolved office is under `organization`. */
   agency?: string | null;
+  /** The case UUID — the id `getProtest()` takes. */
+  case_id?: string | null;
+  case_number?: string | null;
+  case_type?: string | null;
+  challenged_party?: string | null;
+  decision_date?: string | null;
+  decision_text?: string | null;
+  decision_url?: string | null;
+  decisions?: ProtestDecision[] | null;
+  digest?: string | null;
+  docket_url?: string | null;
+  dockets?: ProtestDocket[] | null;
+  due_date?: string | null;
+  filed_date?: string | null;
+  judge?: string | null;
+  naics_code?: string | null;
+  organization?: OrganizationOfficePayload | null;
+  outcome?: string | null;
+  outcome_reason?: string | null;
+  posted_date?: string | null;
   /** The protester's name as the source publishes it. */
   protester?: string | null;
-  docket_url?: string | null;
-  decision_url?: string | null;
-  organization?: Record<string, unknown> | null;
-  resolved_agency?: Record<string, unknown> | null;
-  resolved_protester?: Record<string, unknown> | null;
-  dockets?: Array<Record<string, unknown>> | null;
-  decisions?: Array<Record<string, unknown>> | null;
+  resolved_agency?: ProtestResolvedAgency | null;
+  resolved_protester?: ProtestResolvedProtester | null;
+  size_standard?: string | null;
+  solicitation_number?: string | null;
+  /** `gao`, `cofc` or `sba_oha`. */
+  source_system?: string | null;
+  title?: string | null;
   /** @deprecated The API does not return `docket`; the per-docket rows are under `dockets`. */
   docket?: Array<Record<string, unknown>>;
   [key: string]: unknown;
 }
 
+/** One entry of `ProtestRecord.decisions`. */
+export interface ProtestDecision {
+  courtlistener_url?: string | null;
+  decision_date?: string | null;
+  document_type?: string | null;
+  document_url?: string | null;
+  judges?: string | null;
+  outcome?: string | null;
+  title?: string | null;
+  [key: string]: unknown;
+}
+
+/** One entry of `ProtestRecord.dockets`. */
+export interface ProtestDocket {
+  agency?: string | null;
+  case_number?: string | null;
+  case_type?: string | null;
+  challenged_party?: string | null;
+  decision_date?: string | null;
+  decision_text?: string | null;
+  decision_url?: string | null;
+  digest?: string | null;
+  docket_number?: string | null;
+  docket_url?: string | null;
+  due_date?: string | null;
+  filed_date?: string | null;
+  judge?: string | null;
+  naics_code?: string | null;
+  organization?: AgencyOfficePayload | null;
+  outcome?: string | null;
+  outcome_reason?: string | null;
+  posted_date?: string | null;
+  protester?: string | null;
+  size_standard?: string | null;
+  solicitation_number?: string | null;
+  source_system?: string | null;
+  title?: string | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `ProtestRecord.resolved_agency`. */
+export interface ProtestResolvedAgency {
+  key?: string | null;
+  match_confidence?: string | null;
+  name?: string | null;
+  rationale?: string | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `ProtestRecord.resolved_protester`. */
+export interface ProtestResolvedProtester {
+  match_confidence?: string | null;
+  name?: string | null;
+  rationale?: string | null;
+  uei?: string | null;
+  [key: string]: unknown;
+}
+
 /**
- * Typed return model for `client.getContractAppeal()`. Mirrors the boards-of-contract-appeals decision schema (CBCA and ASBCA).
+ * A boards-of-contract-appeals decision (CBCA and ASBCA), from `listContractAppeals()` and `getContractAppeal()`.
  *
- * Every property is optional: an unshaped list response carries only a core subset of them, and `decision_text` is absent entirely below the Enterprise tier.
+ * Every field is optional: the shape decides which ones the API returns, and `decision_text` is absent entirely below the Enterprise tier. The client returns rows as the API sends them, so dates are ISO strings.
  */
 export interface ContractAppealRecord {
-  uuid?: string;
+  appellant?: string | null;
   /** Deciding board — `cbca` (civilian) or `asbca` (defense). */
-  board?: string;
-  /** Every docket number the decision covers; a consolidated appeal carries more than one. */
-  docket_numbers?: string[];
-  docket_source?: string | null;
-  /** The docket text as the board published it, before parsing into `docket_numbers`. */
-  docket_raw?: string | null;
+  board?: string | null;
   /** ISO date. */
   decision_date?: string | null;
   /** The date as the board published it, before parsing. */
   decision_date_raw?: string | null;
   /** Whether the published date needed repair to parse — `decision_date_raw` keeps the board's original string either way. */
-  decision_date_repaired?: boolean;
-  appellant?: string | null;
-  judge?: string | null;
+  decision_date_repaired?: boolean | null;
+  /** Full decision text. Enterprise only — below that tier the key is absent rather than null, so check with `in` rather than for a nullish value. */
+  decision_text?: string | null;
   decision_type?: string | null;
   /** The decision type as the board published it, before normalization. */
   decision_type_raw?: string | null;
-  url?: string;
-  document_id?: string;
-  listing_url?: string;
-  listing_year?: number | null;
+  /** Every docket number the decision covers; a consolidated appeal carries more than one. */
+  docket_numbers?: string[] | null;
+  /** The docket text as the board published it, before parsing into `docket_numbers`. */
+  docket_raw?: string | null;
+  docket_source?: string | null;
+  document_id?: string | null;
   /** ISO datetime of the first time Tango saw the decision on the board's listing. */
-  first_listed_at?: string;
-  listed?: boolean;
-  text_status?: string | null;
+  first_listed_at?: string | null;
+  judge?: string | null;
+  listed?: boolean | null;
+  listing_url?: string | null;
+  listing_year?: number | null;
   text_char_count?: number | null;
-  /** Full decision text. Enterprise only — below that tier the key is absent rather than null, so check with `in` rather than for a nullish value. */
-  decision_text?: string | null;
+  text_status?: string | null;
+  url?: string | null;
+  uuid?: string | null;
   [key: string]: unknown;
 }
 
 /** One attachment or link on a GSA eBuy request. */
 export interface EbuyAttachmentRecord {
-  /** The attachment's position on the request; pass it to `getEbuyAttachmentUrl()`. */
-  doc_seq_num?: number;
   doc_name?: string | null;
-  doc_type?: number | null;
   /** For a link entry (`is_link: true`) this is the outbound URL; otherwise the document's original path. */
   doc_path?: string | null;
-  /** `true` means the entry is an external link with no stored document behind it, so `getEbuyAttachmentUrl()` refuses it. */
-  is_link?: boolean;
+  /** The attachment's position on the request; pass it to `getEbuyAttachmentUrl()`. */
+  doc_seq_num?: number | null;
   /** ISO datetime. */
   doc_session_date?: string | null;
+  doc_type?: number | null;
   /**
    * The text extracted from the attachment's document. Requires Tango API 5.9.1+ and must be **named explicitly** — `attachments(*)` and the default detail shape do not carry it.
    *
    * The key is ABSENT rather than null for an attachment with no text: a link, an empty scan, or a document not yet extracted. Check with `in` rather than for a nullish value.
    */
   extracted_text?: string | null;
+  /** `true` means the entry is an external link with no stored document behind it, so `getEbuyAttachmentUrl()` refuses it. */
+  is_link?: boolean | null;
   [key: string]: unknown;
 }
 
 /**
- * Typed return model for `client.getEbuyRequest()`, and for rows of `client.listEbuyRequests()`.
+ * A GSA eBuy request, from `listEbuyRequests()` and `getEbuyRequest()`.
  *
- * Every property is optional: the list's default shape carries a subset of them, and any shape can narrow the set further.
+ * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings.
  * `status` is frozen at the last-seen state — a request that closes stops appearing rather than getting a final row, so `Open` means "open the last time it was seen". Use `last_seen` for staleness.
  * The contract number a request was posted under is never returned.
  * `buyer_agency_code` and several buyer and contracting-officer fields are sparse on older requests.
  */
 export interface EbuyRequestRecord {
-  /** eBuy request id, e.g. `RFQ1835158`. */
-  rfq_id?: string;
-  /** `RFQ`, `RFP`, or `RFI`. */
-  request_type?: string | null;
-  title?: string | null;
-  schedule?: string | null;
-  sin?: string | null;
-  /** `Open` or `Cancelled`, frozen at the last-seen state. */
-  status?: string | null;
-  buyer_name?: string | null;
+  addresses?: Record<string, unknown>[] | null;
+  amendment_count?: number | null;
+  amendments?: Record<string, unknown>[] | null;
+  attachment_count?: number | null;
+  attachments?: EbuyAttachmentRecord[] | null;
+  award_method?: string | null;
   /** Buying department as fed, free text. */
   buyer_agency?: string | null;
   buyer_agency_code?: string | null;
-  /** The buyer's own solicitation number. */
-  reference_number?: string | null;
-  /** ISO datetime. */
-  issue_date?: string | null;
+  buyer_email?: string | null;
+  buyer_name?: string | null;
+  buyer_user_id?: string | null;
+  cancel_date?: string | null;
   /** ISO datetime. */
   close_date?: string | null;
-  attachment_count?: number | null;
-  link_count?: number | null;
-  /** ISO datetime of the last time the request was seen as active. */
-  last_seen?: string;
-  description?: string | null;
-  buyer_email?: string | null;
-  buyer_user_id?: string | null;
-  /** The buying office, in the same shape as other resources' awarding office. */
-  organization?: Record<string, unknown> | null;
-  award_method?: string | null;
-  contract_type?: string | null;
   commercial_type?: string | null;
-  follow_on?: boolean | null;
-  source_sought?: boolean | null;
-  pop_start_date?: string | null;
-  pop_end_date?: string | null;
-  cancel_date?: string | null;
-  last_mod_date?: string | null;
-  oco_name?: string | null;
-  oco_title?: string | null;
-  oco_agency?: string | null;
-  oco_phone?: string | null;
-  oco_aac?: string | null;
-  ocs_name?: string | null;
-  ocs_title?: string | null;
-  ocs_agency?: string | null;
-  ocs_phone?: string | null;
-  ocs_aac?: string | null;
-  amendment_count?: number | null;
-  mod_version?: number | null;
-  qa_document_count?: number | null;
-  amendments?: unknown[] | null;
-  line_items?: unknown[] | null;
-  addresses?: unknown[] | null;
-  detail_fetched?: boolean;
+  contract_type?: string | null;
+  description?: string | null;
+  detail_fetched?: boolean | null;
   /** ISO datetime. */
-  first_seen?: string;
-  attachments?: EbuyAttachmentRecord[];
+  first_seen?: string | null;
+  follow_on?: boolean | null;
+  /** ISO datetime. */
+  issue_date?: string | null;
+  last_mod_date?: string | null;
+  /** ISO datetime of the last time the request was seen as active. */
+  last_seen?: string | null;
+  line_items?: Record<string, unknown>[] | null;
+  link_count?: number | null;
+  mod_version?: number | null;
+  oco_aac?: string | null;
+  oco_agency?: string | null;
+  oco_name?: string | null;
+  oco_phone?: string | null;
+  oco_title?: string | null;
+  ocs_aac?: string | null;
+  ocs_agency?: string | null;
+  ocs_name?: string | null;
+  ocs_phone?: string | null;
+  ocs_title?: string | null;
+  /** The buying office, in the same shape as other resources' awarding office. */
+  organization?: OrganizationOfficePayload | null;
+  pop_end_date?: string | null;
+  pop_start_date?: string | null;
+  qa_document_count?: number | null;
+  /** The buyer's own solicitation number. */
+  reference_number?: string | null;
+  /** `RFQ`, `RFP`, or `RFI`. */
+  request_type?: string | null;
+  /** eBuy request id, e.g. `RFQ1835158`. */
+  rfq_id?: string | null;
+  schedule?: string | null;
+  sin?: string | null;
+  source_sought?: boolean | null;
+  /** `Open` or `Cancelled`, frozen at the last-seen state. */
+  status?: string | null;
+  title?: string | null;
   [key: string]: unknown;
 }
 
