@@ -10,11 +10,13 @@ import { unflattenResponse } from "./utils/unflatten.js";
 import {
   ApiKeyRecord,
   ApiVersion,
+  BudgetAccountPage,
   ContractAppealRecord,
   DefaultShapeMode,
   EbuyAccess,
   EbuyOpportunityRecord,
   EbuyRequestRecord,
+  EntityBudgetFlowsPage,
   PaginatedResponse,
   ProtestRecord,
   RateLimitInfo,
@@ -77,6 +79,26 @@ interface ListRoute {
   lists?: ListEncoding;
   /** Materializes the rows itself, for a route whose rows don't all take one model. */
   rows?: (shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean, joiner: string) => AnyRecord[];
+  /** Reads the fields a route sends beside `results` onto the page. */
+  page?: (data: AnyRecord) => AnyRecord;
+}
+
+/** A page-level count or year, which the API sends as a number. */
+function pageInt(value: unknown): number | null {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && /^\d+$/.test(value) ? Number(value) : null;
+}
+
+function pageString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function budgetAccountPage(data: AnyRecord): AnyRecord {
+  return { federalAccountSymbol: pageString(data.federal_account_symbol), fiscalYear: pageInt(data.fiscal_year) };
+}
+
+function entityBudgetFlowsPage(data: AnyRecord): AnyRecord {
+  return { uei: pageString(data.uei), fiscalYear: pageInt(data.fiscal_year) };
 }
 
 /** Which of a route's typed filters take a list, by how the API reads one: joined with `|` (OR), joined with commas, or as repeated keys. */
@@ -2786,7 +2808,7 @@ export class TangoClient {
       : route.model
         ? this.materializeList(route.model, shapeSpec, rawResults, Boolean(flat), String(joiner))
         : rawResults;
-    return buildPaginatedResponse<T>({ ...data, results });
+    return { ...buildPaginatedResponse<T>({ ...data, results }), ...route.page?.(data) };
   }
 
   /** Shared detail flow: the shaping params, any other option as a query param, and materialization through `model` when the route names one. */
@@ -3106,7 +3128,7 @@ export class TangoClient {
   async getBudgetAccountQuarters(
     id: string | number,
     options: { tas?: string; page?: number; limit?: number } = {},
-  ): Promise<PaginatedResponse<BudgetAccountQuarter>> {
+  ): Promise<BudgetAccountPage<BudgetAccountQuarter>> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
@@ -3114,7 +3136,8 @@ export class TangoClient {
       paging: "page",
       shaped: false,
       model: "BudgetAccountQuarter",
-    });
+      page: budgetAccountPage,
+    }) as Promise<BudgetAccountPage<BudgetAccountQuarter>>;
   }
 
   /**
@@ -3126,7 +3149,7 @@ export class TangoClient {
   async getBudgetAccountRecipients(
     id: string | number,
     options: { funding_organization_id?: string; page?: number; limit?: number } = {},
-  ): Promise<PaginatedResponse<BudgetAccountRecipient>> {
+  ): Promise<BudgetAccountPage<BudgetAccountRecipient>> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
@@ -3134,7 +3157,8 @@ export class TangoClient {
       paging: "page",
       shaped: false,
       model: "BudgetAccountRecipient",
-    });
+      page: budgetAccountPage,
+    }) as Promise<BudgetAccountPage<BudgetAccountRecipient>>;
   }
 
   // ---------------------------------------------------------------------------
@@ -3905,14 +3929,15 @@ export class TangoClient {
    *
    * Returns a `PaginatedResponse` like the other paged lists; rows are sorted by `contract_obligated`, largest first.
    */
-  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<PaginatedResponse<EntityBudgetFlow>> {
+  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<EntityBudgetFlowsPage> {
     if (!uei) throw new TangoValidationError("UEI is required");
     const { fiscal_year, ...rest } = options;
     return this._list(`/api/entities/${encodeURIComponent(uei)}/budget-flows/`, fiscal_year === "" ? rest : options, {
       paging: "page",
       shaped: false,
       model: "EntityBudgetFlow",
-    });
+      page: entityBudgetFlowsPage,
+    }) as Promise<EntityBudgetFlowsPage>;
   }
 
   /** Get rolling metrics for an entity (`/api/entities/{uei}/metrics/{months}/{periodGrouping}/`). */

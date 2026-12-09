@@ -1015,7 +1015,7 @@ const quarters = await client.getBudgetAccountQuarters("ACCOUNT_ID", { tas: "075
 const recipients = await client.getBudgetAccountRecipients("ACCOUNT_ID", { funding_organization_id: "ORG_UUID" });
 ```
 
-Both are page-numbered (`page`, `limit`). `tas` narrows quarters to one Treasury Account Symbol; `funding_organization_id` narrows recipients to one funding office. Rows are `BudgetAccountQuarter` and `BudgetAccountRecipient`, amounts as decimal strings; a recipient row's `contracts` holds its largest contracts, and when that list was cut `contracts_truncated` is `true` and `piids` names every contract.
+Both are page-numbered (`page`, `limit`). `tas` narrows quarters to one Treasury Account Symbol; `funding_organization_id` narrows recipients to one funding office. Each returns a `BudgetAccountPage` whose `federalAccountSymbol` and `fiscalYear` name the account-year, and whose rows are `BudgetAccountQuarter` and `BudgetAccountRecipient`, amounts as decimal strings; a recipient row's `contracts` holds its largest contracts, and when that list was cut `contracts_truncated` is `true` and `piids` names every contract.
 
 ---
 
@@ -1373,7 +1373,7 @@ const subawards = await client.listEntitySubawards("ABCDEF123456", { fiscal_year
 const flows = await client.getEntityBudgetFlows("ABCDEF123456", { fiscal_year: 2025, page: 1, limit: 25 });
 ```
 
-The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns a `PaginatedResponse` of `EntityBudgetFlow` rows, like `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`. Options: `fiscal_year`, `page`, and `limit` (default 25).
+The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns an `EntityBudgetFlowsPage` of `EntityBudgetFlow` rows, whose `uei` and `fiscalYear` echo the request (`fiscalYear` is `null` without a `fiscal_year` filter), like the pages of `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`. Options: `fiscal_year`, `page`, and `limit` (default 25).
 
 ---
 

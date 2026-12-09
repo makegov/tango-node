@@ -1,3 +1,4 @@
+import type { EntityBudgetFlow } from "./models/BudgetAccount.js";
 import type { OrganizationOfficePayload } from "./models/Contract.js";
 import type { AgencyOfficePayload } from "./models/Forecast.js";
 
@@ -145,6 +146,20 @@ export interface ValidateResult {
   value: string;
   /** Why a PIID failed, one message per problem. Only PIID validation sends it. */
   errors?: string[];
+}
+
+/** A page of `getBudgetAccountQuarters()` or `getBudgetAccountRecipients()`, with the account-year its rows belong to, which the API sends beside `results`. */
+export interface BudgetAccountPage<T> extends PaginatedResponse<T> {
+  /** Such as `"075-0512"`. */
+  federalAccountSymbol: string | null;
+  fiscalYear: number | null;
+}
+
+/** A page of `getEntityBudgetFlows()`, with the entity and the fiscal year the rows were filtered to, which the API sends beside `results`. */
+export interface EntityBudgetFlowsPage extends PaginatedResponse<EntityBudgetFlow> {
+  uei: string | null;
+  /** The `fiscal_year` asked for, or `null` when the rows span every year. */
+  fiscalYear: number | null;
 }
 
 /** The response to `client.getVersion()`. */

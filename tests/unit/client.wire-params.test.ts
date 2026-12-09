@@ -320,14 +320,31 @@ describe("pagination mode per route", () => {
 
   it("getEntityBudgetFlows returns a PaginatedResponse like its sibling paged lists", async () => {
     const row = { federal_account_symbol: "097-0100", contract_obligated: 1200 };
-    const { client } = makeClient({ count: 1, next: "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2", previous: null, results: [row] });
+    const { client } = makeClient({
+      count: 1,
+      next: "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2",
+      previous: null,
+      results: [row],
+      uei: "UEI1",
+      fiscal_year: null,
+    });
     const page = await client.getEntityBudgetFlows("UEI1");
+    expect([page.uei, page.fiscalYear]).toEqual(["UEI1", null]);
     expect([page.count, page.next, page.results]).toEqual([
       1,
       "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2",
       [{ federal_account_symbol: "097-0100", contract_obligated: "1200", extra: {} }],
     ]);
     expect(page.agencyWarnings).toEqual([]);
+  });
+
+  it.each([
+    ["getBudgetAccountQuarters", (c: TangoClient) => c.getBudgetAccountQuarters(7)],
+    ["getBudgetAccountRecipients", (c: TangoClient) => c.getBudgetAccountRecipients(7)],
+  ] as const)("%s reads the account-year the API sends beside the rows", async (_name, call) => {
+    const { client } = makeClient({ count: 0, next: null, previous: null, results: [], federal_account_symbol: "075-0512", fiscal_year: 2026 });
+    const page = await call(client);
+    expect([page.federalAccountSymbol, page.fiscalYear]).toEqual(["075-0512", 2026]);
   });
 });
 
