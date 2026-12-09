@@ -406,7 +406,12 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "solicitation_identifier",
       "solicitation_procedures",
     ],
-    nested: {},
+    nested: {
+      contract_type: "CodeDescription",
+      extent_competed: "CodeDescription",
+      other_than_full_and_open_competition: "CodeDescription",
+      solicitation_procedures: "CodeDescription",
+    },
   },
   Contract: {
     keys: [
@@ -2213,8 +2218,12 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     nested: {
       awardees: "VehicleAwardee",
       competition_details: "VehicleCompetitionDetails",
+      contract_type: "CodeDescription",
       opportunity: "VehicleOpportunity",
       organization: "OrganizationOfficePayload",
+      type_of_idc: "CodeDescription",
+      vehicle_type: "CodeDescription",
+      who_can_use: "CodeDescription",
     },
   },
   VehicleAwardee: {

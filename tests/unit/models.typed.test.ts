@@ -71,7 +71,13 @@ function fixture(resource: string, node: ShapeNode, schemaName: string, path: st
     const seen = observed[at];
     const field = schema[name];
     const type = seen?.type ?? field?.type ?? "str";
-    const value = realistic(type, name);
+    const child = nestedSchemaName(registry, schemaName, name);
+    const value =
+      seen?.kind === "code_object"
+        ? { code: "A1", description: `${name} description` }
+        : !seen && child
+          ? registryFixture(child)
+          : realistic(type, name);
     row[name] = (seen?.is_list ?? field?.isList) && type !== "dict" ? [value] : value;
   }
   for (const [name, child] of Object.entries(node.expands ?? {})) {

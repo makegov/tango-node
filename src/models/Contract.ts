@@ -109,13 +109,13 @@ export interface OrganizationOfficePayload {
 
 /** The payload of `Contract.competition`, `IDV.competition`, `Vehicle.awardees.competition`, and `Vehicle.awardees.orders.competition`. */
 export interface Competition {
-  contract_type?: Record<string, unknown> | null;
-  extent_competed?: Record<string, unknown> | null;
+  contract_type?: CodeDescription | null;
+  extent_competed?: CodeDescription | null;
   number_of_offers_received?: number | null;
-  other_than_full_and_open_competition?: Record<string, unknown> | null;
+  other_than_full_and_open_competition?: CodeDescription | null;
   solicitation_date?: Date | null;
   solicitation_identifier?: string | null;
-  solicitation_procedures?: Record<string, unknown> | null;
+  solicitation_procedures?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

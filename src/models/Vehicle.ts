@@ -38,7 +38,7 @@ export interface Vehicle {
   awardee_count?: number | null;
   awardees?: VehicleAwardee[] | null;
   competition_details?: VehicleCompetitionDetails | null;
-  contract_type?: Record<string, unknown> | null;
+  contract_type?: CodeDescription | null;
   description?: string[] | null;
   descriptions?: string[] | null;
   fiscal_year?: number | null;
@@ -66,12 +66,12 @@ export interface Vehicle {
   solicitation_identifier?: string | null;
   solicitation_title?: string | null;
   total_obligated?: string | null;
-  type_of_idc?: Record<string, unknown> | null;
+  type_of_idc?: CodeDescription | null;
   uuid?: string | null;
   vehicle_contracts_value?: string | null;
   vehicle_obligations?: string | null;
-  vehicle_type?: Record<string, unknown> | null;
-  who_can_use?: Record<string, unknown> | null;
+  vehicle_type?: CodeDescription | null;
+  who_can_use?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

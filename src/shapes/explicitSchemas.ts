@@ -123,14 +123,14 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   extent_competed: {
     name: "extent_competed",
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   number_of_offers_received: {
     name: "number_of_offers_received",
@@ -144,7 +144,7 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   solicitation_date: {
     name: "solicitation_date",
@@ -165,7 +165,7 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
 };
 
@@ -2482,28 +2482,28 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   who_can_use: {
     name: "who_can_use",
     type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   type_of_idc: {
     name: "type_of_idc",
     type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   contract_type: {
     name: "contract_type",
     type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   agency_details: {
     name: "agency_details",
