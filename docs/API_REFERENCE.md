@@ -34,7 +34,7 @@ const resp = await client.listAgencies({ page: 1, limit: 25 });
 | Name    | Type     | Description                                 |
 | ------- | -------- | ------------------------------------------- |
 | `page`  | `number` | Page number (default 1).                    |
-| `limit` | `number` | Max results per page (default 25, max 100). |
+| `limit` | `number` | Max results per page (default 25; the API caps it at 100). |
 
 #### Returns (Agencies)
 
@@ -155,7 +155,7 @@ const resp = await client.listVehicles({
 Supported parameters:
 
 - `search` (vehicle-level full-text search)
-- `page`, `limit` (max 100)
+- `page`, `limit` (the API caps `limit` at 100)
 - `shape`, `flat`, `flatLists`
 
 Company counts (on both the list and detail defaults; neither is orderable or filterable):
@@ -473,7 +473,7 @@ for (const award of grants.results) {
 const next = await client.listAssistanceGrants({ cfda_number: "93.778", cursor: grants.cursor });
 ```
 
-The lists are cursor-paginated: pass the previous page's `cursor`, or walk them with `iterateAssistanceGrants()` / `iterateAssistanceLoans()` / `iterateAssistanceDirectPayments()` / `iterateAssistanceOther()`. `page` is not accepted. `limit` caps at 100. Every list defaults to `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`, the API's own default shape.
+The lists are cursor-paginated: pass the previous page's `cursor`, or walk them with `iterateAssistanceGrants()` / `iterateAssistanceLoans()` / `iterateAssistanceDirectPayments()` / `iterateAssistanceOther()`. `page` is not accepted. The API caps `limit` at 100. Every list defaults to `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`, the API's own default shape.
 
 #### Parameters (financial-assistance awards)
 
@@ -1527,6 +1527,8 @@ interface PaginatedResponse<T> {
 ```
 
 You can follow `next` / `previous` manually, pass `cursor` back on keyset-paginated endpoints, or use the `iterate*` helpers.
+
+The SDK sends `limit` as you pass it, with no client-side cap: the API clamps it to the route's maximum (100 on most lists, 500 on transactions, 10,000 on the reference lists, and up to 1,000 on keyset lists for enterprise plans).
 
 `countType` says whether `count` is `"exact"` or `"approximate"`, read from the API's `X-Results-CountType` header on every list method; it is `null` when the API does not send it.
 Past 1,000 matches the contract, IDV, opportunity and notice lists may return a query-planner estimate as `count`, which can be well off; this is how to tell the two apart.

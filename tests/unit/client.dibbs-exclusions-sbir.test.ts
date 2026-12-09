@@ -158,10 +158,10 @@ describe("TangoClient — DIBBS awards", () => {
     expect(p.get("shape")).toBe(ShapeConfig.DIBBS_AWARDS_MINIMAL);
   });
 
-  it("listDibbsAwards caps limit at 100", async () => {
+  it("listDibbsAwards passes limit through uncapped", async () => {
     const { client, calls } = makeClient();
     await client.listDibbsAwards({ limit: 500 });
-    expect(params(calls).get("limit")).toBe("100");
+    expect(params(calls).get("limit")).toBe("500");
   });
 
   it("getDibbsAward uses the uuid route", async () => {

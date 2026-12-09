@@ -155,7 +155,7 @@ describe("TangoClient", () => {
     await expect(client.getAgency("XYZ")).rejects.toBeInstanceOf(TangoNotFoundError);
   });
 
-  it("caps listContracts limit and merges filters", async () => {
+  it("passes listContracts limit through uncapped and merges filters", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
 
     const fetchImpl = async (url: string | URL, init?: RequestInit): Promise<any> => {
@@ -185,7 +185,7 @@ describe("TangoClient", () => {
     });
 
     const search = new URL(calls[0].url).searchParams;
-    expect(search.get("limit")).toBe("100"); // capped
+    expect(search.get("limit")).toBe("120");
     expect(search.get("ordering")).toBe("award_date");
     expect(search.get("foo")).toBe("bar");
     expect(search.get("extra")).toBe("value");

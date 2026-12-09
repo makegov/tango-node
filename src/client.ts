@@ -1188,7 +1188,7 @@ export interface ListEbuyRequestsOptions extends ListOptionsBase {
  * The lists are cursor-paginated (keyset): pass the `cursor` from a previous page's response, or use the matching `iterate*` method. Filters are sent under the API's own param names. An unknown param, or a one-character `search`, `awarding_agency` or `funding_agency`, returns 400. Requires Tango API 5.12.0.
  */
 export interface ListAssistanceAwardsOptions {
-  /** Page size, capped at 100. Defaults to 25. */
+  /** Page size. Defaults to 25; the API caps it at 100, or 1,000 on enterprise plans. */
   limit?: number;
   /** Keyset cursor from a previous page's `next` URL (exposed as `cursor` on the response). */
   cursor?: string | null;
@@ -1270,7 +1270,7 @@ export interface ListAssistanceAwardsOptions {
 /** Pagination for an assistance award's `/transactions/` and `/listings/` sub-routes, which are page-numbered. */
 export interface AssistanceAwardSubresourceOptions {
   page?: number;
-  /** Page size. `/transactions/` defaults to 100 and caps at 500; `/listings/` defaults to 25 here and caps at 100. */
+  /** Page size. `/transactions/` defaults to 100 and the API caps it at 500; `/listings/` defaults to 25 here and the API caps it at 100. */
   limit?: number;
 }
 
@@ -1437,7 +1437,7 @@ export class TangoClient {
     const { page = 1, limit = 25 } = options;
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const data = await this.http.get<AnyRecord>("/api/agencies/", params);
@@ -1463,7 +1463,7 @@ export class TangoClient {
     const { page = 1, limit = 25 } = options;
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const data = await this.http.get<AnyRecord>("/api/business_types/", params);
@@ -1481,7 +1481,7 @@ export class TangoClient {
     void _page;
 
     const params: AnyRecord = {
-      limit: Math.min(limit, 100),
+      limit,
     };
     // /api/contracts/ is cursor-only (KeysetPagination). Send the cursor when
     // provided; otherwise send neither page nor cursor — the API returns the
@@ -1562,7 +1562,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.ENTITIES_MINIMAL;
@@ -1628,7 +1628,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.FORECASTS_MINIMAL;
@@ -1694,7 +1694,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.OPPORTUNITIES_MINIMAL;
@@ -1751,7 +1751,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.NOTICES_MINIMAL;
@@ -1808,7 +1808,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.GRANTS_MINIMAL;
@@ -1870,7 +1870,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.VEHICLES_MINIMAL;
@@ -1941,7 +1941,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.VEHICLE_AWARDEES_MINIMAL;
@@ -1989,7 +1989,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? ShapeConfig.VEHICLE_ORDERS_MINIMAL;
@@ -2021,7 +2021,7 @@ export class TangoClient {
     const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
-      limit: Math.min(limit, 100),
+      limit,
     };
     if (cursor) params.cursor = cursor;
 
@@ -2084,7 +2084,7 @@ export class TangoClient {
     const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", filters = {}, ...restFilters } = options;
 
     const params: AnyRecord = {
-      limit: Math.min(limit, 100),
+      limit,
     };
     if (cursor) params.cursor = cursor;
 
@@ -2119,7 +2119,7 @@ export class TangoClient {
     const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", ...filters } = rest;
 
     const params: AnyRecord = {
-      limit: Math.min(limit, 100),
+      limit,
     };
     if (cursor) params.cursor = cursor;
 
@@ -2152,7 +2152,7 @@ export class TangoClient {
     }
 
     const { limit = 100, cursor = null } = options;
-    const params: AnyRecord = { limit: Math.min(limit, 500) };
+    const params: AnyRecord = { limit };
     if (cursor) params.cursor = cursor;
 
     const data = await this.http.get<AnyRecord>(`/api/idvs/${encodeURIComponent(key)}/transactions/`, params);
@@ -2169,7 +2169,7 @@ export class TangoClient {
 
   async listWebhookEndpoints(options: { page?: number; limit?: number } = {}): Promise<PaginatedResponse<WebhookEndpoint>> {
     const { page = 1, limit = 25 } = options;
-    const params: AnyRecord = { page, limit: Math.min(limit, 100) };
+    const params: AnyRecord = { page, limit };
     const data = await this.http.get<AnyRecord>("/api/webhooks/endpoints/", params);
 
     // Endpoints are commonly paginated like other Tango resources, but keep this resilient.
@@ -2471,7 +2471,7 @@ export class TangoClient {
 
   private async _genericPaginatedList(path: string, options: AnyRecord = {}): Promise<PaginatedResponse<AnyRecord>> {
     const { page = 1, limit = 25, shape, flat, flatLists, ...rest } = options;
-    const params: AnyRecord = { page, limit: Math.min(Number(limit), 100) };
+    const params: AnyRecord = { page, limit };
     if (shape) params.shape = shape;
     if (flat) params.flat = "true";
     if (flatLists) params.flat_lists = "true";
@@ -2495,7 +2495,7 @@ export class TangoClient {
 
     const params: AnyRecord = {
       page,
-      limit: Math.min(limit, 100),
+      limit,
     };
 
     const shapeToUse = shape ?? defaultShape;
@@ -2746,7 +2746,7 @@ export class TangoClient {
       throw new TangoValidationError("Budget account id is required");
     }
     const { tas, limit = 25 } = options;
-    const params: AnyRecord = { limit: Math.min(limit, 100) };
+    const params: AnyRecord = { limit };
     if (tas) params.tas = tas;
     const data = await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/quarters/`, params);
     return buildPaginatedResponse<AnyRecord>(data);
@@ -2766,7 +2766,7 @@ export class TangoClient {
       throw new TangoValidationError("Budget account id is required");
     }
     const { funding_organization_id, limit = 25 } = options;
-    const params: AnyRecord = { limit: Math.min(limit, 100) };
+    const params: AnyRecord = { limit };
     if (funding_organization_id) params.funding_organization_id = funding_organization_id;
     const data = await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/recipients/`, params);
     return buildPaginatedResponse<AnyRecord>(data);
@@ -3193,7 +3193,7 @@ export class TangoClient {
     const { page: _page, cursor, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
     void _page;
 
-    const params: AnyRecord = { limit: Math.min(limit, 100) };
+    const params: AnyRecord = { limit };
     if (cursor) params.cursor = cursor;
 
     const shapeToUse = shape ?? ShapeConfig.ASSISTANCE_AWARDS_MINIMAL;
@@ -3233,7 +3233,7 @@ export class TangoClient {
   ): Promise<PaginatedResponse<AssistanceTransaction>> {
     if (!key) throw new TangoValidationError("Assistance award key is required");
     const { page = 1, limit = 100 } = options;
-    const params: AnyRecord = { page, limit: Math.min(limit, 500) };
+    const params: AnyRecord = { page, limit };
     const data = await this.http.get<AnyRecord>(`/api/assistance/${group}/${encodeURIComponent(key)}/transactions/`, params);
     return buildPaginatedResponse<AssistanceTransaction>(data);
   }
@@ -3245,7 +3245,7 @@ export class TangoClient {
   ): Promise<PaginatedResponse<AssistanceAwardListing>> {
     if (!key) throw new TangoValidationError("Assistance award key is required");
     const { page = 1, limit = 25 } = options;
-    const params: AnyRecord = { page, limit: Math.min(limit, 100) };
+    const params: AnyRecord = { page, limit };
     const data = await this.http.get<AnyRecord>(`/api/assistance/${group}/${encodeURIComponent(key)}/listings/`, params);
     return buildPaginatedResponse<AssistanceAwardListing>(data);
   }
@@ -3438,7 +3438,7 @@ export class TangoClient {
   private async _entitySubresource(uei: string, segment: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
     const { limit = 25, cursor, shape, flat, flatLists, joiner, ordering, search, ...rest } = options;
-    const params: AnyRecord = { limit: Math.min(Number(limit), 100) };
+    const params: AnyRecord = { limit };
     if (cursor) params.cursor = cursor;
     if (shape) {
       params.shape = shape;
@@ -3481,7 +3481,7 @@ export class TangoClient {
   async listEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
     const { page = 1, limit = 25, shape, flat, flatLists, ordering, ...rest } = options;
-    const params: AnyRecord = { page, limit: Math.min(Number(limit), 100) };
+    const params: AnyRecord = { page, limit };
     if (shape) {
       params.shape = shape;
       if (flat) params.flat = "true";
@@ -3538,7 +3538,7 @@ export class TangoClient {
   ): Promise<PaginatedResponse<AnyRecord>> {
     if (!code) throw new TangoValidationError("Agency code is required");
     const { limit = 25, cursor, shape, flat, flatLists, joiner, ordering, search, ...rest } = options;
-    const params: AnyRecord = { limit: Math.min(Number(limit), 100) };
+    const params: AnyRecord = { limit };
     if (cursor) params.cursor = cursor;
     if (shape) {
       params.shape = shape;

@@ -125,11 +125,11 @@ describe("TangoClient — eBuy requests", () => {
     expect(params(calls).has("shape")).toBe(false);
   });
 
-  it("caps limit at 100 and passes an explicit shape through", async () => {
+  it("passes limit through uncapped, with an explicit shape", async () => {
     const { client, calls } = makeClient();
     await client.listEbuyRequests({ limit: 500, shape: "rfq_id,title,attachments(doc_seq_num,is_link)" });
     const p = params(calls);
-    expect(p.get("limit")).toBe("100");
+    expect(p.get("limit")).toBe("500");
     expect(p.get("shape")).toBe("rfq_id,title,attachments(doc_seq_num,is_link)");
   });
 

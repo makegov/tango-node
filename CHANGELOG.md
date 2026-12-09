@@ -27,6 +27,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: only a `GET` is retried.** A failed `POST`, `PATCH`, or `DELETE` (`createWebhookEndpoint()`, `createWebhookAlert()`, `resolve()`, `validate()`, every `update*` and `delete*`) used to be retried up to 3 times, which could repeat a write that had already landed.
 - **Behavior change: a 429 asking for more than 10 seconds raises at once.** `Retry-After` was capped at 10 seconds, so a daily-limit lockout was slept on and retried 3 times before failing; it now throws `TangoRateLimitError` immediately with the full wait in `waitInSeconds`.
 - **`limitType` reports `"premium_daily"`** for a per-endpoint premium daily budget, matching tango-python; it used to report `"daily"`.
+- **Behavior change: `limit` is no longer capped client-side.** Every list sent at most 100 (500 on transactions) whatever the caller passed; the SDK now sends `limit` as given and the API clamps it to the route's own maximum, which is higher on reference lists and on keyset lists for enterprise plans.
 
 ### Fixed
 

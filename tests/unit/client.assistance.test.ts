@@ -175,7 +175,7 @@ describe("TangoClient: assistance award lists", () => {
     const p = url(calls).searchParams;
     expect(p.get("cursor")).toBe("WyIyMDI2LTEwLTE2Il0");
     expect(p.has("page")).toBe(false);
-    expect(p.get("limit")).toBe("100");
+    expect(p.get("limit")).toBe("500");
   });
 
   it("drops null and undefined filters instead of sending them", async () => {
@@ -268,19 +268,22 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(url(calls).pathname).toBe("/api/assistance/other/A%2FB%20C/");
   });
 
-  it.each(GROUPS)("$tx pages /api/assistance/$group/{key}/transactions/ at 100 by default, capped at 500", async ({ group, tx }) => {
-    const body = { count: 1, next: null, previous: null, results: [{ ...TRANSACTION, action_date_fiscal_year: 2027 }] };
-    const { client, calls } = makeClient(body, body);
-    const page = await method(client, tx)(KEY);
-    await method(client, tx)(KEY, { page: 2, limit: 1000 });
+  it.each(GROUPS)(
+    "$tx pages /api/assistance/$group/{key}/transactions/ at 100 by default and passes a larger limit through",
+    async ({ group, tx }) => {
+      const body = { count: 1, next: null, previous: null, results: [{ ...TRANSACTION, action_date_fiscal_year: 2027 }] };
+      const { client, calls } = makeClient(body, body);
+      const page = await method(client, tx)(KEY);
+      await method(client, tx)(KEY, { page: 2, limit: 1000 });
 
-    expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/transactions/`);
-    expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "100" });
-    expect(Object.fromEntries(url(calls, 1).searchParams)).toEqual({ page: "2", limit: "500" });
-    expect((page.results as AssistanceTransaction[])[0]).toEqual({ ...TRANSACTION, action_date_fiscal_year: 2027 });
-  });
+      expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/transactions/`);
+      expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "100" });
+      expect(Object.fromEntries(url(calls, 1).searchParams)).toEqual({ page: "2", limit: "1000" });
+      expect((page.results as AssistanceTransaction[])[0]).toEqual({ ...TRANSACTION, action_date_fiscal_year: 2027 });
+    },
+  );
 
-  it.each(GROUPS)("$listings pages /api/assistance/$group/{key}/listings/, capped at 100", async ({ group, listings }) => {
+  it.each(GROUPS)("$listings pages /api/assistance/$group/{key}/listings/ and passes a larger limit through", async ({ group, listings }) => {
     const row = { cfda_number: "20.933", is_primary: true, obligated: 2003532.0, transactions_count: 1, first_action_date: "2026-10-16" };
     const body = { count: 1, next: null, previous: null, results: [row] };
     const { client, calls } = makeClient(body, body);
@@ -289,7 +292,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
 
     expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/listings/`);
     expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "25" });
-    expect(url(calls, 1).searchParams.get("limit")).toBe("100");
+    expect(url(calls, 1).searchParams.get("limit")).toBe("250");
     expect(page.results).toEqual([row]);
   });
 
