@@ -833,7 +833,7 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   search?: string;
   /** Sort field (rank, response_deadline, posted_date, first_seen_at, last_seen_at, last_change_seen_at, modified). `rank` requires a non-empty `search`. */
   ordering?: string;
-  /** `true` adds the API's verbose detail to each row. */
+  /** `true` swaps the API's list default for its wider verbose default. It applies only when no shape is sent, so pair it with `shape: ""`. */
   verbose?: boolean;
   [key: string]: unknown;
 }

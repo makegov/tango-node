@@ -284,8 +284,9 @@ describe("per-route params", () => {
 
   it("listSledOpportunities sends verbose", async () => {
     const { client, urls } = makeClient();
-    await client.listSledOpportunities({ verbose: true });
+    await client.listSledOpportunities({ verbose: true, shape: "" });
     expect(urls[0].searchParams.get("verbose")).toBe("true");
+    expect(urls[0].searchParams.has("shape")).toBe(false);
   });
 
   it("listVehicleAwardees sends search", async () => {
