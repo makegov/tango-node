@@ -173,9 +173,9 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 **Agencies / Offices / Organizations / Departments**
 
-- `listAgencies(options)` / `getAgency(code)`
+- `listAgencies(options)` / `getAgency(code, options)`
 - `listOffices(options)` / `getOffice(code)`
-- `listOrganizations(options)` / `getOrganization(identifier)`
+- `listOrganizations(options)` / `getOrganization(identifier, options)`
 - `listDepartments(options)` / `getDepartment(code)`
 
 **Contracts / IDVs / OTAs / OTIDVs / Subawards**
@@ -183,7 +183,7 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 - `listContracts(options)` / `getContract(key, options)` / `getContractSubawards(key, options)` / `getContractTransactions(key, options)`
 - `listIdvs(options)` / `getIdv(key, options)`
 - `listIdvAwards(key, options)` / `listIdvChildIdvs({key, ...options})` / `listIdvTransactions(key, options)`
-- `listOtas(options)` / `getOta(key)` / `listOtidvs(options)` / `getOtidv(key)` / `listOtidvAwards(key, options)`
+- `listOtas(options)` / `getOta(key, options)` / `listOtidvs(options)` / `getOtidv(key, options)` / `listOtidvAwards(key, options)`
 - `listSubawards(options)` / `getSubaward(key, options)`
 
 **Subgrants** (subawards under grants and cooperative agreements)
@@ -208,7 +208,7 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 - `listEntities(options)` / `getEntity(ueiOrCage, options)`
 - `listEntityContracts(uei, options)` / `listEntityIdvs(uei, options)` / `listEntityOtas(uei, options)`
 - `listEntityOtidvs(uei, options)` / `listEntitySubawards(uei, options)` / `listEntityLcats(uei, options)`
-- `getEntityMetrics(uei, months, periodGrouping)` / `getEntityBudgetFlows(uei)`
+- `getEntityMetrics(uei, months, periodGrouping, options)` / `getEntityBudgetFlows(uei, options)`
 
 **Forecasts / Opportunities / Notices / Grants**
 
@@ -221,11 +221,11 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 - `listGsaElibraryContracts(options)` / `getGsaElibraryContract(uuid, options)`
 - `listEbuyRequests(options)` / `getEbuyRequest(rfqId, options)` / `getEbuyAttachmentUrl(rfqId, docSeqNum)` / `getEbuyAccess()`
-- `listProtests(options)` / `getProtest(caseId)`
+- `listProtests(options)` / `getProtest(caseId, options)`
 - `listContractAppeals(options)` / `getContractAppeal(uuid, options)`
 - `listFederalRegisterDocuments(options)` / `getFederalRegisterDocument(uuid, options)`
 - `listAwardAnnouncements(options)` / `getAwardAnnouncement(uuid, options)` (`makegov_generated` rows are written by MakeGov from FPDS data with a language model and are not government text)
-- `listItDashboard(options)` / `getItDashboard(uii)`
+- `listItDashboard(options)` / `getItDashboard(uii, options)`
 - `listLcats(options)` / `listIdvLcats(key, options)`
 
 **Budget Accounts**
@@ -244,11 +244,11 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 **Reference / Lookups**
 
-- `listBusinessTypes(options)` / `getBusinessType(code)`
-- `listNaics(options)` / `getNaics(code)` / `getNaicsMetrics(code, months, periodGrouping)`
-- `listPsc(options)` / `getPsc(code)` / `getPscMetrics(code, months, periodGrouping)`
-- `listMasSins(options)` / `getMasSin(sin)`
-- `listAssistanceListings(options)` / `getAssistanceListing(number)`
+- `listBusinessTypes(options)` / `getBusinessType(code, options)`
+- `listNaics(options)` / `getNaics(code, options)` / `getNaicsMetrics(code, months, periodGrouping, options)`
+- `listPsc(options)` / `getPsc(code, options)` / `getPscMetrics(code, months, periodGrouping, options)`
+- `listMasSins(options)` / `getMasSin(sin, options)`
+- `listAssistanceListings(options)` / `getAssistanceListing(number, options)`
 - `listMetrics(options)` / `listAgencyAwardingContracts(code, options)` / `listAgencyFundingContracts(code, options)`
 
 **Resolve / Validate**
@@ -303,12 +303,12 @@ interface PaginatedResponse<T> {
 
 Errors are surfaced as typed exceptions, aligned with the Python SDK:
 
-- `TangoAPIError` – Base error for unexpected issues.
+- `TangoAPIError` – Base error for unexpected issues. Every Tango error carries the API's `detail`, `code`, and structured `issues`, whatever the status.
 - `TangoAuthError` – Authentication problems (e.g., invalid API key, 401).
 - `TangoNotFoundError` – Resource not found (404).
 - `TangoValidationError` – Invalid request parameters (400). Exposes the API's structured 400 payload via `issues` and `availableFields` (see the [API Reference](docs/API_REFERENCE.md#error-types)).
 - `TangoEbuyAttachmentLinkError` – A `TangoValidationError` subclass thrown by `getEbuyAttachmentUrl()` when the attachment is an external link; its `url` is the link target.
-- `TangoRateLimitError` – Rate limit exceeded (429).
+- `TangoRateLimitError` – Rate limit exceeded (429). `limitType` names the limit and `waitInSeconds` the full wait; only a `GET` is retried, and only when the wait is 10 seconds or less.
 - `TangoTimeoutError` – Request exceeded the configured `timeoutMs`.
 
 Shape-related errors:
