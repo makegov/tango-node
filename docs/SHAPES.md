@@ -131,14 +131,14 @@ shape: ShapeConfig.CONTRACTS_MINIMAL,
 flat: true
 ```
 
-When `flat: true` is passed, the Tango API returns dotted key names instead of nested objects. The SDK automatically unflattens them back into nested objects on the client side:
+When `flat: true` is passed, the Tango API returns dotted key names instead of nested objects. On methods that materialize rows against the shape (contracts, IDVs, entities, opportunities, notices, grants, forecasts, vehicles, and the other schema-backed resources), the SDK unflattens them back into nested objects on the client side:
 
 ```ts
 // API returns:       { "recipient.display_name": "Acme" }
 // SDK unflattens to: { recipient: { display_name: "Acme" } }
 ```
 
-You can override the separator character (default `"."`) with the `joiner` option.
+You can override the separator character (default `"."`) with the `joiner` option. `joiner` is sent only alongside `flat`, and the SDK rebuilds nested objects with the same separator. Methods that return rows raw (OTAs, OT IDVs, subawards, organizations, budget accounts, and the lookups) leave flat keys as the API sent them.
 
 ---
 

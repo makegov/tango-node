@@ -21,6 +21,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`detail`, `code`, and `issues` on every `TangoAPIError`**, whatever the status; `issues` used to exist only on a 400. `code` is always a string, even where the API sends an integer, and `issues` is an empty array when the body has none.
 - **`TangoRateLimitError.waitInSeconds`**: the full wait the API asked for, from the body's `wait_in_seconds` or else `Retry-After`, never capped.
 - **`ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`, `CONTRACT_APPEALS_MINIMAL`, `CONTRACT_APPEALS_COMPREHENSIVE`, `EBUY_REQUESTS_MINIMAL`, `EBUY_REQUESTS_COMPREHENSIVE`, and `SUBGRANTS_MINIMAL`**, with tango-python's values; `BUDGET_ACCOUNTS_MINIMAL` equals the API's own budget-account default.
+- **`joiner` on `ListOptionsBase` and `getEntity()`**, so every shaped list types it; it is sent only alongside `flat`.
 
 ### Changed
 
@@ -46,6 +47,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Metrics methods send `group_by`, `fiscal_year`, and `rolling`.** `getNaicsMetrics()`, `getPscMetrics()`, and `getEntityMetrics()` take them as a new `options` argument, and `listMetrics()` types them and drops its index signature; `group_by` takes an array, sent comma-separated.
 - **`ValidateResult.errors` is `string[]`**, the list of messages the API sends for a PIID; it was typed as objects, and `result` is documented as `valid`, `not_valid`, or `low_confidence` (not `invalid`).
 - **`listApiKeys()` returns `ApiKeyRecord[]`**: the API answers with a bare array of `{ name, key, created, is_active }`, which the old `Record` return type misdescribed.
+- **`joiner` is sent only with `flat`, and flat rows are rebuilt with it.** `listContracts()`, `listEntities()`, `listForecasts()`, `listOpportunities()`, `listNotices()`, and `listGrants()` never sent it and rebuilt rows on `.`, while `listVehicles()` and the raw lists sent it even without `flat`.
 
 ## [1.5.0] - 2026-10-29
 

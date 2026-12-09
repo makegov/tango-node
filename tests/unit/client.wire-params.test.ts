@@ -107,3 +107,39 @@ describe("metrics params", () => {
     expect([...urls[0].searchParams.keys()]).toEqual([]);
   });
 });
+
+describe("joiner", () => {
+  const flatPage = { count: 1, next: null, previous: null, results: [{ key: "K1", recipient__display_name: "ACME" }] };
+
+  it.each([
+    ["listContracts", (c: TangoClient) => c.listContracts({ shape: "key,recipient(display_name)", flat: true, joiner: "__" })],
+    ["listEntities", (c: TangoClient) => c.listEntities({ shape: "uei,physical_address(city)", flat: true, joiner: "__" })],
+    ["listForecasts", (c: TangoClient) => c.listForecasts({ flat: true, joiner: "__" })],
+    ["listOpportunities", (c: TangoClient) => c.listOpportunities({ flat: true, joiner: "__" })],
+    ["listNotices", (c: TangoClient) => c.listNotices({ flat: true, joiner: "__" })],
+    ["listGrants", (c: TangoClient) => c.listGrants({ flat: true, joiner: "__" })],
+    ["listVehicles", (c: TangoClient) => c.listVehicles({ flat: true, joiner: "__" })],
+  ])("%s sends the caller's joiner with flat", async (_name, call) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(urls[0].searchParams.get("flat")).toBe("true");
+    expect(urls[0].searchParams.get("joiner")).toBe("__");
+  });
+
+  it.each([
+    ["listContracts", (c: TangoClient) => c.listContracts({ joiner: "__" })],
+    ["listVehicles", (c: TangoClient) => c.listVehicles({ joiner: "__" })],
+    ["listNaics", (c: TangoClient) => c.listNaics({ joiner: "__" })],
+    ["listEntitySubawards", (c: TangoClient) => c.listEntitySubawards("UEI1", { joiner: "__" })],
+  ])("%s does not send joiner without flat", async (_name, call) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(urls[0].searchParams.has("joiner")).toBe(false);
+  });
+
+  it("listContracts rebuilds nested objects with the caller's joiner", async () => {
+    const { client } = makeClient(flatPage);
+    const page = await client.listContracts({ shape: "key,recipient(display_name)", flat: true, joiner: "__" });
+    expect((page.results[0].recipient as Record<string, unknown>).display_name).toBe("ACME");
+  });
+});

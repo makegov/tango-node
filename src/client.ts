@@ -154,6 +154,7 @@ function buildContractFilterParams(filterObj: AnyRecord): AnyRecord {
   delete filterParams.flatLists;
   delete filterParams.page;
   delete filterParams.limit;
+  delete filterParams.joiner;
 
   const apiParamMapping: Record<string, string> = {
     naics_code: "naics",
@@ -189,6 +190,8 @@ export interface ListOptionsBase {
   shape?: string | null;
   flat?: boolean;
   flatLists?: boolean;
+  /** Separator for flattened keys (default `.`). Sent only alongside `flat`, and used to rebuild nested objects from a flat response. */
+  joiner?: string;
 }
 
 export interface ListContractsOptions extends ListOptionsBase {
@@ -1492,7 +1495,7 @@ export class TangoClient {
   async listContracts(options: ListContractsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
     // `page` is destructured out and intentionally discarded: /api/contracts/ is
     // cursor-only (KeysetPagination) and does not honor page-based pagination.
-    const { page: _page, cursor, limit = 25, shape, flat = false, flatLists = false, filters = {}, ...restFilters } = options;
+    const { page: _page, cursor, limit = 25, shape, flat = false, flatLists = false, joiner = ".", filters = {}, ...restFilters } = options;
     void _page;
 
     const params: AnyRecord = {
@@ -1511,6 +1514,7 @@ export class TangoClient {
       params.shape = shapeToUse;
       if (flat) {
         params.flat = "true";
+        if (joiner) params.joiner = joiner;
       }
       if (flatLists) {
         params.flat_lists = "true";
@@ -1524,7 +1528,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/contracts/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Contract", shapeSpec, rawResults, flat);
+    const results = this.materializeList("Contract", shapeSpec, rawResults, flat, joiner);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
@@ -1573,7 +1577,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listEntities(options: ListEntitiesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, search, ...filters } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search, ...filters } = options;
 
     const params: AnyRecord = {
       page,
@@ -1586,6 +1590,7 @@ export class TangoClient {
       params.shape = shapeToUse;
       if (flat) {
         params.flat = "true";
+        if (joiner) params.joiner = joiner;
       }
       if (flatLists) {
         params.flat_lists = "true";
@@ -1601,37 +1606,21 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/entities/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Entity", shapeSpec, rawResults, flat);
+    const results = this.materializeList("Entity", shapeSpec, rawResults, flat, joiner);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
     return paginated;
   }
 
-  async getEntity(key: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean } = {}): Promise<Record<string, unknown>> {
+  async getEntity(
+    key: string,
+    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
+  ): Promise<Record<string, unknown>> {
     if (!key) {
       throw new TangoValidationError("Entity key (UEI or CAGE) is required");
     }
-
-    const { shape, flat = false, flatLists = false } = options;
-    const params: AnyRecord = {};
-
-    const shapeToUse = shape ?? ShapeConfig.ENTITIES_COMPREHENSIVE;
-    const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
-    if (shapeToUse) {
-      params.shape = shapeToUse;
-      if (flat) {
-        params.flat = "true";
-      }
-      if (flatLists) {
-        params.flat_lists = "true";
-      }
-    }
-
-    const data = await this.http.get<AnyRecord>(`/api/entities/${encodeURIComponent(key)}/`, params);
-
-    const result = this.materializeOne("Entity", shapeSpec, data, flat);
-    return result;
+    return this._shapedGet(`/api/entities/${encodeURIComponent(key)}/`, "Entity", ShapeConfig.ENTITIES_COMPREHENSIVE, options);
   }
 
   // ---------------------------------------------------------------------------
@@ -1639,7 +1628,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listForecasts(options: ListForecastsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, ...filters } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
       page,
@@ -1650,7 +1639,10 @@ export class TangoClient {
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
-      if (flat) params.flat = "true";
+      if (flat) {
+        params.flat = "true";
+        if (joiner) params.joiner = joiner;
+      }
       if (flatLists) params.flat_lists = "true";
     }
 
@@ -1659,7 +1651,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/forecasts/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Forecast", shapeSpec, rawResults, flat);
+    const results = this.materializeList("Forecast", shapeSpec, rawResults, flat, joiner);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
@@ -1705,7 +1697,7 @@ export class TangoClient {
    * `upstreamWarnings` on the page lists the parts of a combined listing the API could not include, such as `ebuy: unavailable`.
    */
   async listOpportunities(options: ListOpportunitiesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, ...filters } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
       page,
@@ -1716,7 +1708,10 @@ export class TangoClient {
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
-      if (flat) params.flat = "true";
+      if (flat) {
+        params.flat = "true";
+        if (joiner) params.joiner = joiner;
+      }
       if (flatLists) params.flat_lists = "true";
     }
 
@@ -1725,7 +1720,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/opportunities/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeOpportunityRows(shapeSpec, rawResults, flat);
+    const results = this.materializeOpportunityRows(shapeSpec, rawResults, flat, joiner);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
@@ -1762,7 +1757,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listNotices(options: ListNoticesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, ...filters } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
       page,
@@ -1773,7 +1768,10 @@ export class TangoClient {
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
-      if (flat) params.flat = "true";
+      if (flat) {
+        params.flat = "true";
+        if (joiner) params.joiner = joiner;
+      }
       if (flatLists) params.flat_lists = "true";
     }
 
@@ -1782,7 +1780,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/notices/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Notice", shapeSpec, rawResults, flat);
+    const results = this.materializeList("Notice", shapeSpec, rawResults, flat, joiner);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
@@ -1819,7 +1817,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listGrants(options: ListGrantsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, grantId, ...filters } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", grantId, ...filters } = options;
 
     const params: AnyRecord = {
       page,
@@ -1830,7 +1828,10 @@ export class TangoClient {
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
-      if (flat) params.flat = "true";
+      if (flat) {
+        params.flat = "true";
+        if (joiner) params.joiner = joiner;
+      }
       if (flatLists) params.flat_lists = "true";
     }
 
@@ -1844,7 +1845,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/grants/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Grant", shapeSpec, rawResults, flat);
+    const results = this.materializeList("Grant", shapeSpec, rawResults, flat, joiner);
 
     const paginated = buildPaginatedResponse<AnyRecord>({ ...data, results });
 
@@ -1881,7 +1882,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listVehicles(options: ListVehiclesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, search, ...filters } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search, ...filters } = options;
 
     const params: AnyRecord = {
       page,
@@ -1892,7 +1893,10 @@ export class TangoClient {
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
-      if (flat) params.flat = "true";
+      if (flat) {
+        params.flat = "true";
+        if (joiner) params.joiner = joiner;
+      }
       if (flatLists) params.flat_lists = "true";
     }
 
@@ -1906,7 +1910,7 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/vehicles/", params);
     const rawResults = Array.isArray(data?.results) ? (data.results as AnyRecord[]) : [];
 
-    const results = this.materializeList("Vehicle", shapeSpec, rawResults, flat);
+    const results = this.materializeList("Vehicle", shapeSpec, rawResults, flat, joiner);
 
     return buildPaginatedResponse<AnyRecord>({ ...data, results });
   }
@@ -2485,16 +2489,28 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   private async _genericPaginatedList(path: string, options: AnyRecord = {}): Promise<PaginatedResponse<AnyRecord>> {
-    const { page = 1, limit = 25, shape, flat, flatLists, ...rest } = options;
+    const { page = 1, limit = 25, shape, flat, flatLists, joiner, ...rest } = options;
     const params: AnyRecord = { page, limit };
-    if (shape) params.shape = shape;
-    if (flat) params.flat = "true";
-    if (flatLists) params.flat_lists = "true";
+    this.applyShapeParams(params, { shape, flat, flatLists, joiner });
     for (const [k, v] of Object.entries(rest)) {
       if (v !== undefined && v !== null) params[k] = v;
     }
     const data = await this.http.get<AnyRecord>(path, params);
     return buildPaginatedResponse<AnyRecord>(data);
+  }
+
+  /**
+   * Adds the shaping params to a request whose rows come back raw (unmaterialized): the caller's shape (else `defaultShape`; an empty string sends none), `flat` with its `joiner`, and `flat_lists`.
+   */
+  private applyShapeParams(params: AnyRecord, options: AnyRecord, defaultShape: string | null = null): void {
+    const { shape, flat, flatLists, joiner } = options;
+    const shapeToUse = shape ?? defaultShape;
+    if (shapeToUse) params.shape = shapeToUse;
+    if (flat) {
+      params.flat = "true";
+      if (joiner) params.joiner = joiner;
+    }
+    if (flatLists) params.flat_lists = "true";
   }
 
   /**
@@ -3509,11 +3525,14 @@ export class TangoClient {
   /** List subawards for an entity (`/api/entities/{uei}/subawards/`). */
   async listEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    const { page = 1, limit = 25, shape, flat, flatLists, ordering, ...rest } = options;
+    const { page = 1, limit = 25, shape, flat, flatLists, joiner, ordering, ...rest } = options;
     const params: AnyRecord = { page, limit };
     if (shape) {
       params.shape = shape;
-      if (flat) params.flat = "true";
+      if (flat) {
+        params.flat = "true";
+        if (joiner) params.joiner = joiner;
+      }
       if (flatLists) params.flat_lists = "true";
     }
     if (ordering) params.ordering = ordering;
@@ -3699,15 +3718,16 @@ export class TangoClient {
   }
 
   // The API shapes only rows without a `domain` key; a row carrying one arrives in a fixed form that parsing against the shape would strip down to the few fields the two happen to share.
-  private materializeOpportunityRows(shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean): AnyRecord[] {
+  private materializeOpportunityRows(shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean, joiner = "."): AnyRecord[] {
     const hasDomain = (row: unknown): boolean => isRecord(row) && "domain" in row;
-    if (!rawItems.some(hasDomain)) return this.materializeList("Opportunity", shapeSpec, rawItems, flat);
+    if (!rawItems.some(hasDomain)) return this.materializeList("Opportunity", shapeSpec, rawItems, flat, joiner);
 
     const shaped = this.materializeList(
       "Opportunity",
       shapeSpec,
       rawItems.filter((row) => !hasDomain(row)),
       flat,
+      joiner,
     );
     let next = 0;
     return rawItems.map((row) => (hasDomain(row) ? row : shaped[next++]));
