@@ -150,10 +150,12 @@ describe("TangoClient — SLED revisions", () => {
     expect(p.has("shape")).toBe(false);
   });
 
-  it("never sends shaping params, since the route is not shaped", async () => {
+  it("sends page and limit, and rejects shaping params, since the route is not shaped", async () => {
     const { client, calls } = makeClient();
-    await client.listSledOpportunityRevisions("abc", { shape: "observed_at", flat: true, flatLists: true, joiner: "__", page: 2, limit: 50 });
+    await client.listSledOpportunityRevisions("abc", { page: 2, limit: 50 });
     expect(Object.fromEntries(params(calls))).toEqual({ page: "2", limit: "50" });
+    await expect(client.listSledOpportunityRevisions("abc", { flat: true } as never)).rejects.toThrow("is not shaped");
+    expect(calls).toHaveLength(1);
   });
 
   it("returns rows as the API sent them", async () => {

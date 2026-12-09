@@ -179,24 +179,10 @@ function buildPaginatedResponse<T = AnyRecord>(raw: AnyRecord): PaginatedRespons
   };
 }
 
-/**
- * Normalize contract filters:
- * - Map high-level parameter names to API query parameters.
- * - Convert sort + order -> ordering.
- * - Remove pagination / shape-related keys (handled separately).
- */
+/** Map a contract list's SDK-friendly filter names to the API's, and `sort` plus `order` to `ordering`. */
 function buildContractFilterParams(filterObj: AnyRecord): AnyRecord {
   const filterParams: AnyRecord = { ...(filterObj ?? {}) };
   const apiParams: AnyRecord = {};
-
-  // Remove shape-related + pagination params; handled separately
-  delete filterParams.shape;
-  delete filterParams.flat;
-  delete filterParams.flat_lists;
-  delete filterParams.flatLists;
-  delete filterParams.page;
-  delete filterParams.limit;
-  delete filterParams.joiner;
 
   const apiParamMapping: Record<string, string> = {
     naics_code: "naics",
@@ -226,15 +212,34 @@ function buildContractFilterParams(filterObj: AnyRecord): AnyRecord {
   return apiParams;
 }
 
+// What a `filters` bag key is set with instead: the bag is for filters, and paging or shaping in it would override the typed option.
+const FILTERS_BAG_OPTIONS: Readonly<Record<string, string>> = {
+  page: "cursor",
+  cursor: "cursor",
+  limit: "limit",
+  shape: "shape",
+  flat: "flat",
+  flat_lists: "flatLists",
+  flatLists: "flatLists",
+  joiner: "joiner",
+};
+
 /** A contract list's options with the `filters` bag merged in and the SDK-friendly aliases mapped to the API's names. */
 function contractListOptions(options: ListContractsOptions): AnyRecord {
-  const { page: _page, cursor, limit, shape, flat, flatLists, joiner, filters = {}, ...rest } = options;
-  void _page;
-  return { cursor, limit, shape, flat, flatLists, joiner, ...buildContractFilterParams({ ...(filters ?? {}), ...rest }) };
+  const { filters = {}, ...rest } = options;
+  for (const key of Object.keys(filters ?? {})) {
+    const option = FILTERS_BAG_OPTIONS[key];
+    if (option) throw new TangoValidationError(`filters.${key} is not a filter; pass the \`${option}\` option instead`);
+  }
+  const { page, cursor, limit, shape, flat, flatLists, joiner, ...filterOptions } = rest;
+  return { page, cursor, limit, shape, flat, flatLists, joiner, ...buildContractFilterParams({ ...(filters ?? {}), ...filterOptions }) };
 }
 
+/** Options shared by the page-numbered lists, which read `page` and never `cursor`. */
 export interface ListOptionsBase {
   page?: number;
+  /** Keyset lists only; a page-numbered list takes `page`. */
+  cursor?: never;
   limit?: number;
   shape?: string | null;
   flat?: boolean;
@@ -243,8 +248,26 @@ export interface ListOptionsBase {
   joiner?: string;
 }
 
+/** Options shared by the page-numbered lists that aren't shaped, which read no `shape`, `flat`, `flatLists`, or `joiner`. */
+export interface UnshapedListOptions {
+  page?: number;
+  /** Keyset lists only; a page-numbered list takes `page`. */
+  cursor?: never;
+  limit?: number;
+  /** Not shaped. */
+  shape?: never;
+  /** Not shaped. */
+  flat?: never;
+  /** Not shaped. */
+  flatLists?: never;
+  /** Not shaped. */
+  joiner?: never;
+}
+
 /** Options shared by the keyset (cursor-paginated) lists, which read `cursor` and never `page`. */
 export interface CursorListOptionsBase {
+  /** Page-numbered lists only; a keyset list takes `cursor`. */
+  page?: never;
   limit?: number;
   /** Keyset cursor from a previous page's `next` URL (exposed as `cursor` on the response). */
   cursor?: string | null;
@@ -267,13 +290,13 @@ export interface ShapeOptions {
 /** Options for a contract's or IDV's `/transactions/` list, which is page-numbered and reads nothing but `page` and `limit`. */
 export interface TransactionListOptions {
   page?: number;
+  /** Keyset lists only; this list takes `page`. */
+  cursor?: never;
   /** Page size. The API caps it at 500. */
   limit?: number;
 }
 
-export interface ListContractsOptions extends ListOptionsBase {
-  /** Cursor-based pagination. /api/contracts/ is cursor-only; `page` is ignored. */
-  cursor?: string | null;
+export interface ListContractsOptions extends CursorListOptionsBase {
   /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
   exact?: boolean;
   /** Bag of arbitrary filters (legacy passthrough). Prefer named kwargs below. */
@@ -378,6 +401,8 @@ export interface ListVehiclesOptions extends ListOptionsBase {
 }
 
 export interface ListIdvsOptions {
+  /** Page-numbered lists only; a keyset list takes `cursor`. */
+  page?: never;
   limit?: number;
   cursor?: string | null;
   shape?: string | null;
@@ -887,21 +912,14 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
-/**
- * SLED revision list options, for the nested `/revisions/` route.
- *
- * The route is not shaped: it reads no `shape`, `flat`, `flatLists`, or `joiner`, and the SDK drops them if passed.
- */
-export interface ListSledOpportunityRevisionsOptions {
-  page?: number;
-  limit?: number;
+/** SLED revision list options, for the nested `/revisions/` route, which is not shaped and reads only these. */
+export interface ListSledOpportunityRevisionsOptions extends UnshapedListOptions {
   /** Revision kind, plus `enrichment` — which the `revisions(*)` expand excludes and this route serves. Multi-value: use `|`. */
   kind?: string;
   /** Whether the portal's own amendment marker moved at this emission. True on about 5% of revisions; everything else is Tango inferring the change from the diff. */
   source_declared?: boolean;
   observed_after?: string;
   observed_before?: string;
-  [key: string]: unknown;
 }
 
 /**
@@ -1107,7 +1125,8 @@ export interface ListOtasOptions extends CursorListOptionsBase {
   [key: string]: unknown;
 }
 
-export interface ListAgenciesOptions extends ListOptionsBase {
+/** Options for `listAgencies()`. The list is not shaped, so it takes no `shape`, `flat`, `flatLists`, or `joiner`. */
+export interface ListAgenciesOptions extends UnshapedListOptions {
   search?: string;
   [key: string]: unknown;
 }
@@ -1376,6 +1395,8 @@ export interface ListEbuyRequestsOptions extends ListOptionsBase {
  * The lists are cursor-paginated (keyset): pass the `cursor` from a previous page's response, or use the matching `iterate*` method. Filters are sent under the API's own param names. An unknown param, or a one-character `search`, `awarding_agency` or `funding_agency`, returns 400. Requires Tango API 5.12.0.
  */
 export interface ListAssistanceAwardsOptions {
+  /** Page-numbered lists only; a keyset list takes `cursor`. */
+  page?: never;
   /** Page size. Defaults to 25; the API caps it at 100, or 1,000 on enterprise plans. */
   limit?: number;
   /** Keyset cursor from a previous page's `next` URL (exposed as `cursor` on the response). */
@@ -1647,11 +1668,9 @@ export class TangoClient {
   // Agencies
   // ---------------------------------------------------------------------------
 
-  /** List agencies (`/api/agencies/`). The list is unshaped, so `shape`, `flat`, `flatLists`, and `joiner` are not sent. */
+  /** List agencies (`/api/agencies/`). The list is not shaped. */
   async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<Agency>> {
-    const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
-    void [_shape, _flat, _flatLists, _joiner];
-    return this._list("/api/agencies/", rest, { paging: "page" });
+    return this._list("/api/agencies/", options, { paging: "page", shaped: false });
   }
 
   async getAgency(code: string, options: ShapeOptions = {}): Promise<Agency> {
@@ -1898,18 +1917,11 @@ export class TangoClient {
   }
 
   /** List an IDV's transactions (`/api/idvs/{key}/transactions/`), page-numbered like every other transactions route. */
-  async listIdvTransactions(
-    key: string,
-    options: TransactionListOptions & {
-      /** @deprecated The route is page-numbered and ignores `cursor`; the SDK no longer sends it. Pass `page`, or use `iterateIdvTransactions()`. */
-      cursor?: string | null;
-    } = {},
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listIdvTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-    const { page, limit } = options;
-    return this._list(`/api/idvs/${encodeURIComponent(key)}/transactions/`, { page, limit }, { paging: "page", shaped: false, defaultLimit: 100 });
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/transactions/`, options, { paging: "page", shaped: false, defaultLimit: 100 });
   }
 
   // ---------------------------------------------------------------------------
@@ -2518,15 +2530,26 @@ export class TangoClient {
 
   /**
    * Shared list flow: paging, the default limit, the shaping params, the remaining options as filters, and row materialization.
-   * A page-numbered route sends `page` (default 1) and passes `cursor` through as a filter; a keyset route sends `cursor` and never `page`.
+   * A page-numbered route sends `page` (default 1) and a keyset route `cursor`; the other paging key, or a shaping option on an unshaped route, throws rather than being dropped.
    */
   private async _list<T = AnyRecord>(path: string, options: object, route: ListRoute): Promise<PaginatedResponse<T>> {
     const { page, cursor, limit = route.defaultLimit ?? 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options as AnyRecord;
+    if (route.paging === "cursor" && page !== undefined) {
+      throw new TangoValidationError(`${path} is a keyset list: it reads \`cursor\`, not \`page\``);
+    }
+    if (route.paging === "page" && cursor !== undefined) {
+      throw new TangoValidationError(`${path} is a page-numbered list: it reads \`page\`, not \`cursor\``);
+    }
+    const shaped = route.shaped ?? true;
+    if (
+      !shaped &&
+      [shape, (options as AnyRecord).flat, (options as AnyRecord).flatLists, (options as AnyRecord).joiner].some((v) => v !== undefined)
+    ) {
+      throw new TangoValidationError(`${path} is not shaped: it reads no \`shape\`, \`flat\`, \`flatLists\`, or \`joiner\``);
+    }
     const params: AnyRecord = route.paging === "page" ? { page: page ?? 1, limit } : { limit };
     if (route.paging === "cursor" && cursor) params.cursor = cursor;
-    if (route.paging === "page" && cursor !== undefined) filters.cursor = cursor;
 
-    const shaped = route.shaped ?? true;
     const shapeToUse = shaped ? this.applyShapeParams(params, { shape, flat, flatLists, joiner }, route.defaultShape ?? null) : null;
     const shapeSpec = this.parseShape(shapeToUse, Boolean(flat), Boolean(flatLists));
 
@@ -3019,9 +3042,7 @@ export class TangoClient {
     options: ListSledOpportunityRevisionsOptions = {},
   ): Promise<PaginatedResponse<Record<string, unknown>>> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
-    const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
-    void [_shape, _flat, _flatLists, _joiner];
-    return this._list(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, rest, { paging: "page" });
+    return this._list(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, options, { paging: "page", shaped: false });
   }
 
   /**

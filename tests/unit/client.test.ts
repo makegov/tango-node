@@ -50,7 +50,6 @@ describe("TangoClient", () => {
       order: "desc",
       flat: true,
       limit: 5,
-      page: 2,
     });
 
     expect(resp.results).toHaveLength(1);
@@ -72,7 +71,6 @@ describe("TangoClient", () => {
     expect(parsed.searchParams.get("shape")).toBe(ShapeConfig.CONTRACTS_MINIMAL);
     expect(parsed.searchParams.get("flat")).toBe("true");
     expect(parsed.searchParams.get("limit")).toBe("5");
-    // /api/contracts/ is cursor-only: `page` is never forwarded.
     expect(parsed.searchParams.get("page")).toBeNull();
   });
 

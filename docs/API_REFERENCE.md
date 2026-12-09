@@ -52,7 +52,7 @@ const resp = await client.listAgencies({ search: "defense", page: 1, limit: 25 }
 | `page`   | `number` | Page number (default 1).                                   |
 | `limit`  | `number` | Max results per page (default 25; the API caps it at 100). |
 
-The agency list is unshaped, so it sends no `shape`, `flat`, `flatLists`, or `joiner`.
+The agency list is not shaped, so it takes no `shape`, `flat`, `flatLists`, or `joiner`; passing one throws `TangoValidationError`.
 
 #### Returns (Agencies)
 
@@ -142,12 +142,11 @@ Pagination + shaping options:
 shape: string,
 flat: boolean,
 flatLists: boolean,
-page: number,
 limit: number,
-cursor: string,  // mutually exclusive with `page` — if provided, `page` is ignored
+cursor: string,  // from the previous page's `cursor`
 ```
 
-Contracts support both **page-based** and **cursor-based** pagination. Use `cursor` for deep pagination (faster and more stable on large result sets); use `page` for small offsets or when you need to jump to a specific page. `page` and `cursor` are mutually exclusive — if you pass `cursor`, the SDK ignores `page`.
+The contract list is keyset-paginated: pass the previous page's `cursor`, or walk it with `iterateContracts()`. It reads no `page`, so `page` is a type error and throws `TangoValidationError` at runtime. The `filters` bag is for filters only: a `page`, `cursor`, `limit`, or shaping key in it throws, naming the option to pass instead.
 
 #### Returns (Contracts)
 
@@ -263,7 +262,7 @@ const children = await client.listIdvChildIdvs({ key: "SOME_IDV_KEY", limit: 25 
 const tx = await client.listIdvTransactions("SOME_IDV_KEY", { page: 2, limit: 100 });
 ```
 
-Page-numbered: takes `page` and `limit` (default 100; the API caps it at 500), and nothing else. The old `cursor` option is deprecated and ignored, since the route never read it.
+Page-numbered: takes `page` and `limit` (default 100; the API caps it at 500), and nothing else; a `cursor` throws `TangoValidationError`, since the route never read it.
 
 ---
 
@@ -548,7 +547,7 @@ for (const award of grants.results) {
 const next = await client.listAssistanceGrants({ cfda_number: "93.778", cursor: grants.cursor });
 ```
 
-The lists are cursor-paginated: pass the previous page's `cursor`, or walk them with `iterateAssistanceGrants()` / `iterateAssistanceLoans()` / `iterateAssistanceDirectPayments()` / `iterateAssistanceOther()`. `page` is not accepted. The API caps `limit` at 100. Every list defaults to `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`, the API's own default shape.
+The lists are cursor-paginated: pass the previous page's `cursor`, or walk them with `iterateAssistanceGrants()` / `iterateAssistanceLoans()` / `iterateAssistanceDirectPayments()` / `iterateAssistanceOther()`. `page` is a type error and throws `TangoValidationError`. The API caps `limit` at 100. Every list defaults to `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`, the API's own default shape.
 
 #### Parameters (financial-assistance awards)
 
@@ -1108,7 +1107,7 @@ const revisions = await client.listSledOpportunityRevisions(id, { kind: "deadlin
 
 Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`, plus `page` and `limit`.
 
-The route is not shaped: the SDK sends no `shape`, `flat`, `flatLists`, or `joiner` here (it drops them if passed), and each row comes back as the API sends it, with `observed_at` as an ISO string, `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
+The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, and passing one throws `TangoValidationError`; and each row comes back as the API sends it, with `observed_at` as an ISO string, `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
 
 `observed_at` is the scrape that saw the change, not the date the agency made it. No state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions, resolution is that state's crawl cadence, and history starts when Tango began reading the jurisdiction rather than when the solicitation was posted.
 

@@ -170,12 +170,13 @@ describe("TangoClient: assistance award lists", () => {
 
   it("forwards the cursor and never sends page, since the lists are keyset-only", async () => {
     const { client, calls } = makeClient();
-    await client.listAssistanceLoans({ cursor: "WyIyMDI2LTEwLTE2Il0", page: 3, limit: 500 });
+    await client.listAssistanceLoans({ cursor: "WyIyMDI2LTEwLTE2Il0", limit: 500 });
 
     const p = url(calls).searchParams;
     expect(p.get("cursor")).toBe("WyIyMDI2LTEwLTE2Il0");
     expect(p.has("page")).toBe(false);
     expect(p.get("limit")).toBe("500");
+    await expect(client.listAssistanceLoans({ page: 3 } as never)).rejects.toThrow("reads `cursor`, not `page`");
   });
 
   it("drops null and undefined filters instead of sending them", async () => {

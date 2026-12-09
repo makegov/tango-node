@@ -54,6 +54,41 @@ describe("array filters", () => {
   });
 });
 
+describe("paging keys belong to the typed options", () => {
+  it.each([
+    ["page", "cursor"],
+    ["cursor", "cursor"],
+    ["limit", "limit"],
+    ["shape", "shape"],
+    ["flat_lists", "flatLists"],
+  ])("listContracts rejects %s in the filters bag, naming the %s option", async (key, option) => {
+    const { client, urls } = makeClient();
+    await expect(client.listContracts({ filters: { [key]: "x" } })).rejects.toThrow(
+      `filters.${key} is not a filter; pass the \`${option}\` option instead`,
+    );
+    await expect(client.listIdvAwards("IDV1", { filters: { [key]: "x" } })).rejects.toThrow(`filters.${key} is not a filter`);
+    expect(urls).toHaveLength(0);
+  });
+
+  it("keeps an iterator from being looped by a cursor in the filters bag", async () => {
+    const { client, urls } = makeClient({
+      count: 2,
+      next: "http://localhost:8000/api/contracts/?cursor=C2",
+      previous: null,
+      results: [{ key: "K" }],
+    });
+    const walk = client.iterate("listContracts", { filters: { cursor: "C1" } });
+    await expect(walk.next()).rejects.toThrow("filters.cursor is not a filter");
+    expect(urls).toHaveLength(0);
+  });
+
+  it("rejects cursor on a page-numbered list", async () => {
+    const { client, urls } = makeClient();
+    await expect(client.listGrants({ cursor: "C1" } as never)).rejects.toThrow("/api/grants/ is a page-numbered list: it reads `page`, not `cursor`");
+    expect(urls).toHaveLength(0);
+  });
+});
+
 describe("resolve body", () => {
   it("posts only the five fields the API reads", async () => {
     const { client, bodies } = makeClient({ count: 0, candidates: [] });
@@ -168,26 +203,27 @@ describe("pagination mode per route", () => {
       (c: TangoClient) => c.listAgencyFundingContracts("9700", { cursor: "C1", page: 3, limit: 10 } as never),
       "/api/agencies/9700/contracts/funding/",
     ],
-  ])("%s sends cursor and limit, never page", async (_name, call, path) => {
+  ])("%s rejects page, which a keyset list never reads", async (_name, call, path) => {
     const { client, urls } = makeClient();
-    await call(client);
-    expect(urls[0].pathname).toBe(path);
-    expect(urls[0].searchParams.get("cursor")).toBe("C1");
-    expect(urls[0].searchParams.get("limit")).toBe("10");
-    expect(urls[0].searchParams.has("page")).toBe(false);
+    await expect(call(client)).rejects.toThrow(`${path} is a keyset list: it reads \`cursor\`, not \`page\``);
+    expect(urls).toHaveLength(0);
   });
 
-  it("listIdvTransactions sends page and never the deprecated cursor", async () => {
+  it("listIdvTransactions sends page and rejects cursor", async () => {
     const { client, urls } = makeClient();
-    await client.listIdvTransactions("IDV1", { page: 2, cursor: "C1" });
+    await client.listIdvTransactions("IDV1", { page: 2 });
     expect(urls[0].pathname).toBe("/api/idvs/IDV1/transactions/");
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "2", limit: "100" });
+    await expect(client.listIdvTransactions("IDV1", { cursor: "C1" } as never)).rejects.toThrow("reads `page`, not `cursor`");
+    expect(urls).toHaveLength(1);
   });
 
-  it("getContractTransactions sends only page and limit", async () => {
+  it("getContractTransactions sends only page and limit, and rejects a shape", async () => {
     const { client, urls } = makeClient();
-    await client.getContractTransactions("K1", { page: 2, limit: 50, shape: "key", flat: true } as never);
+    await client.getContractTransactions("K1", { page: 2, limit: 50 });
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "2", limit: "50" });
+    await expect(client.getContractTransactions("K1", { shape: "key" } as never)).rejects.toThrow("is not shaped");
+    expect(urls).toHaveLength(1);
   });
 
   it.each([
@@ -222,10 +258,12 @@ describe("pagination mode per route", () => {
 });
 
 describe("per-route params", () => {
-  it("listAgencies sends search and no shaping params", async () => {
+  it("listAgencies sends search and rejects shaping params", async () => {
     const { client, urls } = makeClient();
-    await client.listAgencies({ search: "defense", shape: "code", flat: true });
+    await client.listAgencies({ search: "defense" });
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25", search: "defense" });
+    await expect(client.listAgencies({ shape: "code" } as never)).rejects.toThrow("/api/agencies/ is not shaped");
+    expect(urls).toHaveLength(1);
   });
 
   const shaping = { shape: "code,name", flat: true, flatLists: true, joiner: "__" };

@@ -108,10 +108,10 @@ describe("listContracts cursor pagination", () => {
       fetchImpl: fakeFetch as unknown as typeof fetch,
       retries: 0,
     });
-    // `page` is ignored: /api/contracts/ is cursor-only.
-    await client.listContracts({ page: 3 });
+    await client.listContracts();
     expect(capturedUrl).not.toContain("page=");
     expect(capturedUrl).not.toContain("cursor=");
+    await expect(client.listContracts({ page: 3 } as never)).rejects.toThrow("reads `cursor`, not `page`");
   });
 
   it("extracts cursor from next URL into PaginatedResponse.cursor", async () => {
