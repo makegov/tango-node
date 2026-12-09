@@ -839,7 +839,6 @@ export const GENERATED_OVERLAY: Record<string, FieldSchemaMap> = {
   },
   Entity: {
     additional_website: f("additional_website", "str"),
-    business_types: f("business_types", "dict", false, "CodeDescription"),
     capabilities_link: f("capabilities_link", "str"),
     country_of_incorporation: f("country_of_incorporation", "dict", false, "CodeDescription"),
     county: f("county", "str"),

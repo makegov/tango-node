@@ -63,6 +63,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`getBudgetAccountQuarters()` and `getBudgetAccountRecipients()` take `page`**, so pages past the first are reachable.
 - **`getEntityBudgetFlows()` takes `fiscal_year`, `page`, and `limit`**; it sent no params at all.
 - **`listAgencies()` sends `search`.** The option was typed but dropped, along with every option except `page` and `limit`.
+- **`business_types(...)` expands on entities.** The shape schema took an entity's `business_types` for a single object, but the API sends a list of `{code, description}`, so `listEntities()` and `getEntity()` threw `ModelInstantiationError` on any `business_types(...)` expand.
 
 ## [1.5.0] - 2026-10-29
 

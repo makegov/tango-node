@@ -1029,8 +1029,8 @@ export const ENTITY_SCHEMA: FieldSchemaMap = {
     name: "business_types",
     type: "dict",
     isOptional: true,
-    isList: false,
-    nestedModel: null,
+    isList: true,
+    nestedModel: "CodeDescription",
   },
   cage_code: {
     name: "cage_code",

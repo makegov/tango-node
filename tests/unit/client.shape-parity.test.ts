@@ -202,3 +202,28 @@ describe("fields the API added in 5.11.0", () => {
     expect(resp.results[0].opportunity).toEqual(record.opportunity);
   });
 });
+
+describe("entity business_types is a list of {code, description}", () => {
+  const BUSINESS_TYPES = [
+    { code: "2X", description: "For Profit Organization" },
+    { code: "A6", description: "SBA Certified 8(a) Program Participant" },
+  ];
+
+  it("listEntities expands business_types(code,description) into a list", async () => {
+    const { client } = makeClient(page({ uei: "UEI123", business_types: BUSINESS_TYPES }));
+    const res = await client.listEntities({ shape: "uei,business_types(code,description)" });
+    expect(res.results[0].business_types).toEqual(BUSINESS_TYPES);
+  });
+
+  it("getEntity projects a single field out of each business type", async () => {
+    const { client } = makeClient({ uei: "UEI123", business_types: BUSINESS_TYPES });
+    const entity = await client.getEntity("UEI123", { shape: "uei,business_types(code)" });
+    expect(entity.business_types).toEqual([{ code: "2X" }, { code: "A6" }]);
+  });
+
+  it("still passes the bare field through as the API sent it", async () => {
+    const { client } = makeClient(page({ uei: "UEI123", business_types: BUSINESS_TYPES }));
+    const res = await client.listEntities({ shape: "uei,business_types" });
+    expect(res.results[0].business_types).toEqual(BUSINESS_TYPES);
+  });
+});
