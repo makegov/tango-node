@@ -187,9 +187,9 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 **Agencies / Offices / Organizations / Departments**
 
 - `listAgencies(options)` / `getAgency(code, options)`
-- `listOffices(options)` / `getOffice(code)`
+- `listOffices(options)` / `getOffice(code, options)`
 - `listOrganizations(options)` / `getOrganization(identifier, options)`
-- `listDepartments(options)` / `getDepartment(code)`
+- `listDepartments(options)` / `getDepartment(code, options)`
 
 **Contracts / IDVs / OTAs / OTIDVs / Subawards**
 

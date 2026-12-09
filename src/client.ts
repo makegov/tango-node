@@ -1215,7 +1215,7 @@ export interface ListOtasOptions extends CursorListOptionsBase {
 }
 
 /** Options for `listAgencies()`. The list is not shaped, so it takes no `shape`, `flat`, `flatLists`, or `joiner`. */
-export interface ListAgenciesOptions extends UnshapedListOptions {
+export interface ListAgenciesOptions extends ListOptionsBase {
   search?: string;
   [key: string]: unknown;
 }
@@ -1749,7 +1749,7 @@ export class TangoClient {
 
   /** List agencies (`/api/agencies/`). The list is not shaped. */
   async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<Agency>> {
-    return this._list("/api/agencies/", options, { paging: "page", shaped: false, model: "Agency" });
+    return this._list("/api/agencies/", options, { paging: "page", model: "Agency" });
   }
 
   async getAgency(code: string, options: ShapeOptions = {}): Promise<Agency> {
@@ -2761,9 +2761,9 @@ export class TangoClient {
   }
 
   /** Get a single office by code. */
-  async getOffice(code: string): Promise<Office> {
+  async getOffice(code: string, options: ShapeOptions = {}): Promise<Office> {
     if (!code) throw new TangoValidationError("Office code is required");
-    return this._get(`/api/offices/${encodeURIComponent(code)}/`, {}, { model: "Office" });
+    return this._get(`/api/offices/${encodeURIComponent(code)}/`, options, { model: "Office" });
   }
 
   /**
@@ -3692,9 +3692,9 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** Get a single department by code. */
-  async getDepartment(code: string): Promise<Department> {
+  async getDepartment(code: string, options: ShapeOptions = {}): Promise<Department> {
     if (!code) throw new TangoValidationError("Department code is required");
-    return this._get(`/api/departments/${encodeURIComponent(code)}/`, {}, { model: "Department" });
+    return this._get(`/api/departments/${encodeURIComponent(code)}/`, options, { model: "Department" });
   }
 
   /** Get a single business type by code. */

@@ -328,12 +328,10 @@ describe("pagination mode per route", () => {
 });
 
 describe("per-route params", () => {
-  it("listAgencies sends search and rejects shaping params", async () => {
+  it("listAgencies sends search and no default shape", async () => {
     const { client, urls } = makeClient();
     await client.listAgencies({ search: "defense" });
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25", search: "defense" });
-    await expect(client.listAgencies({ shape: "code" } as never)).rejects.toThrow("/api/agencies/ is not shaped");
-    expect(urls).toHaveLength(1);
   });
 
   const shaping = (shape: string) => ({ shape, flat: true, flatLists: true, joiner: "__" });
@@ -341,6 +339,8 @@ describe("per-route params", () => {
 
   it.each([
     ["getAgency", (c: TangoClient, s: string) => c.getAgency("4700", shaping(s)), "/api/agencies/4700/", "code,name"],
+    ["getOffice", (c: TangoClient, s: string) => c.getOffice("4732XX", shaping(s)), "/api/offices/4732XX/", "code,name"],
+    ["getDepartment", (c: TangoClient, s: string) => c.getDepartment("097", shaping(s)), "/api/departments/097/", "code,name"],
     [
       "getAssistanceListing",
       (c: TangoClient, s: string) => c.getAssistanceListing("10.001", shaping(s)),
@@ -366,6 +366,7 @@ describe("per-route params", () => {
   });
 
   it.each([
+    ["listAgencies", (c: TangoClient, s: string) => c.listAgencies(shaping(s)), "code,name,department(name)"],
     ["listBusinessTypes", (c: TangoClient, s: string) => c.listBusinessTypes(shaping(s)), "code,name"],
     ["listItDashboard", (c: TangoClient, s: string) => c.listItDashboard(shaping(s)), "uii,investment_title"],
     ["listProtests", (c: TangoClient, s: string) => c.listProtests(shaping(s)), "case_id,title"],

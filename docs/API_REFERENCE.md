@@ -60,7 +60,7 @@ const resp = await client.listAgencies({ search: "defense", page: 1, limit: 25 }
 | `page`   | `number` | Page number (default 1).                                   |
 | `limit`  | `number` | Max results per page (default 25; the API caps it at 100). |
 
-The agency list is not shaped, so it takes no `shape`, `flat`, `flatLists`, or `joiner`; passing one throws `TangoValidationError`.
+It also takes `shape`, `flat`, `flatLists`, and `joiner` (see [Shapes](SHAPES.md)). It sends no default shape, so with none the API returns its own default: `code`, `name`, `abbreviation`, and `department(name,code)`.
 
 #### Returns (Agencies)
 
@@ -402,11 +402,13 @@ const org = await client.getOrganization("ORG_KEY");
 const offices = await client.listOffices({ search: "acquisitions" });
 ```
 
-### `getOffice(code)`
+### `getOffice(code, options?)`
 
 ```ts
 const office = await client.getOffice("4732XX");
 ```
+
+Takes `shape`, `flat`, `flatLists`, and `joiner`; with no `shape`, the API returns its own default.
 
 ### `listDepartments(options?)`
 
@@ -416,11 +418,13 @@ const office = await client.getOffice("4732XX");
 const depts = await client.listDepartments({ page: 1, limit: 25 });
 ```
 
-### `getDepartment(code)`
+### `getDepartment(code, options?)`
 
 ```ts
 const dept = await client.getDepartment("097");
 ```
+
+Takes `shape`, `flat`, `flatLists`, and `joiner`; with no `shape`, the API returns its own default.
 
 ---
 

@@ -23,8 +23,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`TangoRateLimitError.waitInSeconds`**: the full wait the API asked for, from the body's `wait_in_seconds` or else `Retry-After`, never capped.
 - **`ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`, `CONTRACT_APPEALS_MINIMAL`, `CONTRACT_APPEALS_COMPREHENSIVE`, `EBUY_REQUESTS_MINIMAL`, `EBUY_REQUESTS_COMPREHENSIVE`, and `SUBGRANTS_MINIMAL`**, with tango-python's values; `BUDGET_ACCOUNTS_MINIMAL` equals the API's own budget-account default.
 - **`joiner` on `ListOptionsBase` and `getEntity()`**, so every shaped list types it; it is sent only alongside `flat`.
-- **`shape`, `flat`, `flatLists`, and `joiner` on twelve detail methods** that took none: `getAgency()`, `getNaics()`, `getPsc()`, `getMasSin()`, `getAssistanceListing()`, `getBusinessType()`, `getOrganization()`, `getOta()`, `getOtidv()`, `getSubaward()`, `getProtest()`, and `getItDashboard()`.
-- **Shaping options on `listBusinessTypes()`, `listItDashboard()`, `listProtests()`, and `listLcats()`**, which could not send `shape`, `flat`, `flatLists`, or `joiner` through typed options.
+- **`shape`, `flat`, `flatLists`, and `joiner` on fourteen detail methods** that took none: `getAgency()`, `getOffice()`, `getDepartment()`, `getNaics()`, `getPsc()`, `getMasSin()`, `getAssistanceListing()`, `getBusinessType()`, `getOrganization()`, `getOta()`, `getOtidv()`, `getSubaward()`, `getProtest()`, and `getItDashboard()`.
+- **Shaping options on `listAgencies()`, `listBusinessTypes()`, `listItDashboard()`, `listProtests()`, and `listLcats()`**, which could not send `shape`, `flat`, `flatLists`, or `joiner` through typed options.
 - **`exact` on `listContracts()`, `listIdvs()`, `listOpportunities()`, `listNotices()`, and the four assistance award lists**: `true` asks for an exact `count` instead of the query planner's estimate.
 - **`verbose` on `listSledOpportunities()`, `search` on `listVehicleAwardees()`, `joiner` on `getBudgetAccount()`**, and the subaward filters (`award_key`, `awarding_agency`, `funding_agency`, `fiscal_year` and its bounds, `prime_uei`, `sub_uei`, `recipient`) typed on `listEntitySubawards()`.
 - **An `iterate*` helper for every paginated list**: 51 new ones, each following `next` with its route's own `page` or `cursor`. `iterate()` accepts every list name, takes a sub-resource list's parent id first, as in `iterate("listEntityContracts", uei, options)`, and types its options and rows by the method named.
@@ -47,7 +47,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Breaking
 
-- **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one, and shaping options on `listAgencies()` and `listSledOpportunityRevisions()`.
+- **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one, and shaping options on `listSledOpportunityRevisions()`.
 - **Removed the deprecated `cursor` on `listIdvTransactions()`.** The route is page-numbered and never read it; pass `page`.
 - **`listContracts()` and `listIdvAwards()` reject `page`, `cursor`, `limit`, or a shaping key in the `filters` bag**, naming the option to pass instead. A `cursor` there overrode the typed one, so an iterator re-fetched the same page forever.
 - **A passthrough value that isn't a string, number, or boolean throws `TangoValidationError`**, such as a list, an object, or a `Date` in an index-signature filter or the `filters` bag. Wrap a list in the new `PipeParam`, `CommaParam`, or `RepeatedParam` (see `docs/API_REFERENCE.md`).
