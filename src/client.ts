@@ -887,9 +887,8 @@ export interface ListSledForecastsOptions extends ListOptionsBase {
 }
 
 /**
- * List methods on `TangoClient` that `iterate()` knows how to drive. Every
- * entry must accept an options object and return a `PaginatedResponse<T>`
- * with a `next` URL containing either `?page=` or `?cursor=`.
+ * List methods `iterate()` drives with an options object alone, e.g. `iterate("listContracts", { awarding_agency: "9700" })`.
+ * Each returns a page whose `next` URL carries either `?page=` or `?cursor=`.
  */
 export type IterableListMethod =
   | "listContracts"
@@ -911,7 +910,92 @@ export type IterableListMethod =
   | "listAssistanceGrants"
   | "listAssistanceLoans"
   | "listAssistanceDirectPayments"
-  | "listAssistanceOther";
+  | "listAssistanceOther"
+  | "listAgencies"
+  | "listAssistanceListings"
+  | "listBudgetAccounts"
+  | "listBusinessTypes"
+  | "listContractAppeals"
+  | "listDepartments"
+  | "listEbuyRequests"
+  | "listFederalRegisterDocuments"
+  | "listGsaElibraryContracts"
+  | "listIdvChildIdvs"
+  | "listItDashboard"
+  | "listMasSins"
+  | "listNaics"
+  | "listAwardAnnouncements"
+  | "listOffices"
+  | "listOrganizations"
+  | "listOtas"
+  | "listOtidvs"
+  | "listProtests"
+  | "listPsc"
+  | "listSubawards"
+  | "listWebhookAlerts"
+  | "listWebhookEndpoints";
+
+/** List methods `iterate()` drives with the parent id first, e.g. `iterate("listEntityContracts", uei, { limit: 50 })`. */
+export type IterableSubresourceMethod =
+  | "listAgencyAwardingContracts"
+  | "listAgencyFundingContracts"
+  | "listAssistanceGrantListings"
+  | "listAssistanceGrantTransactions"
+  | "listAssistanceLoanListings"
+  | "listAssistanceLoanTransactions"
+  | "listAssistanceDirectPaymentListings"
+  | "listAssistanceDirectPaymentTransactions"
+  | "listAssistanceOtherListings"
+  | "listAssistanceOtherTransactions"
+  | "getBudgetAccountQuarters"
+  | "getBudgetAccountRecipients"
+  | "getContractSubawards"
+  | "getContractTransactions"
+  | "getEntityBudgetFlows"
+  | "listEntityContracts"
+  | "listEntityIdvs"
+  | "listEntityOtas"
+  | "listEntityOtidvs"
+  | "listEntitySubawards"
+  | "listEntityLcats"
+  | "listIdvAwards"
+  | "listIdvLcats"
+  | "listIdvTransactions"
+  | "listOtidvAwards"
+  | "listSledOpportunityRevisions"
+  | "listVehicleAwardees"
+  | "listVehicleOrders";
+
+const ITERABLE_SUBRESOURCE_METHODS: ReadonlySet<string> = new Set<IterableSubresourceMethod>([
+  "listAgencyAwardingContracts",
+  "listAgencyFundingContracts",
+  "listAssistanceGrantListings",
+  "listAssistanceGrantTransactions",
+  "listAssistanceLoanListings",
+  "listAssistanceLoanTransactions",
+  "listAssistanceDirectPaymentListings",
+  "listAssistanceDirectPaymentTransactions",
+  "listAssistanceOtherListings",
+  "listAssistanceOtherTransactions",
+  "getBudgetAccountQuarters",
+  "getBudgetAccountRecipients",
+  "getContractSubawards",
+  "getContractTransactions",
+  "getEntityBudgetFlows",
+  "listEntityContracts",
+  "listEntityIdvs",
+  "listEntityOtas",
+  "listEntityOtidvs",
+  "listEntitySubawards",
+  "listEntityLcats",
+  "listIdvAwards",
+  "listIdvLcats",
+  "listIdvTransactions",
+  "listOtidvAwards",
+  "listSledOpportunityRevisions",
+  "listVehicleAwardees",
+  "listVehicleOrders",
+]);
 
 // ---------------------------------------------------------------------------
 // Read-method option interfaces (lookups + awards completeness + other)
@@ -2366,31 +2450,40 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /**
-   * Names of list methods that the generic iterator knows how to drive.
-   * Adding a method here is sufficient to enable `client.iterate(name, opts)`.
-   */
-  // (Type only — not a runtime export.)
-  // prettier-ignore
-
-  /**
    * Iterate through every result of a paginated list endpoint.
    *
-   * Walks pages serially (no concurrency) by following the API's `next` URL,
-   * extracting `page` (offset-based) or `cursor` (cursor-based) and re-calling
-   * the underlying method with the same caller options.
+   * Walks pages serially (no concurrency) by following the API's `next` URL, reading `page` (page-numbered routes) or `cursor` (keyset routes) from it and re-calling the underlying method with the caller's other options, `limit` included. Stops when `next` is null.
+   * A sub-resource list takes its parent id before the options, as the list method does.
    *
    * Example:
    * ```ts
    * for await (const contract of client.iterate("listContracts", { awarding_agency: "9700" })) {
    *   console.log(contract.piid);
    * }
+   * for await (const contract of client.iterate("listEntityContracts", "ABCDEF123456", { limit: 100 })) {
+   *   console.log(contract.piid);
+   * }
    * ```
    */
-  async *iterate<T = AnyRecord>(
-    method: IterableListMethod,
-    options: AnyRecord = {},
+  iterate<T = AnyRecord>(method: IterableListMethod, options?: object): AsyncIterableIterator<T>;
+  iterate<T = AnyRecord>(method: IterableSubresourceMethod, parentId: string | number, options?: object): AsyncIterableIterator<T>;
+  async *iterate<T = AnyRecord>(method: IterableListMethod | IterableSubresourceMethod, ...args: unknown[]): AsyncIterableIterator<T> {
+    type PageFn = (...fnArgs: unknown[]) => Promise<{ results?: unknown; next?: unknown }>;
+    const fn = (this as unknown as Record<string, unknown>)[method] as PageFn | undefined;
+    if (typeof fn !== "function") {
+      throw new TangoValidationError(`Unknown list method for iterate(): ${method}`);
+    }
+    const takesParent = ITERABLE_SUBRESOURCE_METHODS.has(method);
+    const parentId = takesParent ? args[0] : undefined;
+    const options = ((takesParent ? args[1] : args[0]) ?? {}) as AnyRecord;
+    yield* this._paginate<T>((pageOptions) => (takesParent ? fn.call(this, parentId, pageOptions) : fn.call(this, pageOptions)), options);
+  }
+
+  private async *_paginate<T>(
+    fetchPage: (options: AnyRecord) => Promise<{ results?: unknown; next?: unknown }>,
+    options: AnyRecord,
   ): AsyncIterableIterator<T> {
-    // Strip pagination cursors from the caller options — we manage them.
+    // The iterator owns the paging params; every other caller option rides along on each page.
     const callerOptions: AnyRecord = { ...options };
     delete callerOptions.page;
     delete callerOptions.cursor;
@@ -2403,26 +2496,19 @@ export class TangoClient {
       if (nextPage !== null) pageOptions.page = nextPage;
       if (nextCursor !== null) pageOptions.cursor = nextCursor;
 
-      type ListFn = (opts: AnyRecord) => Promise<PaginatedResponse<AnyRecord>>;
-      const fn = (this as unknown as Record<string, unknown>)[method] as ListFn | undefined;
-      if (typeof fn !== "function") {
-        throw new TangoValidationError(`Unknown list method for iterate(): ${method}`);
-      }
-      const response = await fn.call(this, pageOptions);
-
-      for (const item of response.results) {
-        yield item as T;
+      const response = await fetchPage(pageOptions);
+      const results = Array.isArray(response?.results) ? (response.results as T[]) : [];
+      for (const item of results) {
+        yield item;
       }
 
-      const next = response.next;
+      const next = typeof response?.next === "string" ? response.next : null;
       if (!next) return;
 
-      // Pull `page` and `cursor` out of the next URL to drive the next request.
-      // The API returns a fully qualified URL, but if anything weird comes back
-      // (relative path, malformed) we stop rather than loop forever.
+      // A malformed `next` stops the walk rather than looping on the same page.
       let parsed: URL;
       try {
-        parsed = new URL(next);
+        parsed = new URL(next, "http://_/");
       } catch {
         return;
       }
@@ -2438,7 +2524,6 @@ export class TangoClient {
         nextPage = asInt;
         nextCursor = null;
       } else {
-        // No page or cursor in the next URL — nothing we can do to advance.
         return;
       }
     }
@@ -2522,6 +2607,279 @@ export class TangoClient {
 
   iterateAssistanceOther(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
     return this.iterate<Record<string, unknown>>("listAssistanceOther", options);
+  }
+
+  /** Walk every page of `listAgencies()`, yielding each row. */
+  iterateAgencies(options: ListAgenciesOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAgencies", options);
+  }
+
+  /** Walk every page of `listAssistanceListings()`, yielding each row. */
+  iterateAssistanceListings(options: ListAssistanceListingsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAssistanceListings", options);
+  }
+
+  /** Walk every page of `listBudgetAccounts()`, yielding each row. */
+  iterateBudgetAccounts(options: ListBudgetAccountsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listBudgetAccounts", options);
+  }
+
+  /** Walk every page of `listBusinessTypes()`, yielding each row. */
+  iterateBusinessTypes(options: ListOptionsBase = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listBusinessTypes", options);
+  }
+
+  /** Walk every page of `listContractAppeals()`, yielding each row. */
+  iterateContractAppeals(options: ListContractAppealsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listContractAppeals", options);
+  }
+
+  /** @deprecated Use `iterateOrganizations({ level: 1 })`; the departments endpoint is retained only for backward compatibility. */
+  iterateDepartments(options: ListDepartmentsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listDepartments", options);
+  }
+
+  /** Walk every page of `listEbuyRequests()`, yielding each row. */
+  iterateEbuyRequests(options: ListEbuyRequestsOptions = {}): AsyncIterableIterator<EbuyRequestRecord> {
+    return this.iterate<EbuyRequestRecord>("listEbuyRequests", options);
+  }
+
+  /** Walk every page of `listFederalRegisterDocuments()`, yielding each row. */
+  iterateFederalRegisterDocuments(options: ListFederalRegisterDocumentsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listFederalRegisterDocuments", options);
+  }
+
+  /** Walk every page of `listGsaElibraryContracts()`, yielding each row. */
+  iterateGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listGsaElibraryContracts", options);
+  }
+
+  /** Walk every page of `listIdvChildIdvs()`, yielding each row. */
+  iterateIdvChildIdvs(options: { key: string } & ListIdvsOptions): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listIdvChildIdvs", options);
+  }
+
+  /** Walk every page of `listItDashboard()`, yielding each row. */
+  iterateItDashboard(options: ListItDashboardOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listItDashboard", options);
+  }
+
+  /** Walk every page of `listMasSins()`, yielding each row. */
+  iterateMasSins(options: ListMasSinsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listMasSins", options);
+  }
+
+  /** Walk every page of `listNaics()`, yielding each row. */
+  iterateNaics(options: ListNaicsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listNaics", options);
+  }
+
+  /** Walk every page of `listAwardAnnouncements()`, yielding each row. */
+  iterateAwardAnnouncements(options: ListAwardAnnouncementsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAwardAnnouncements", options);
+  }
+
+  /** Walk every page of `listOffices()`, yielding each row. */
+  iterateOffices(options: ListOfficesOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listOffices", options);
+  }
+
+  /** Walk every page of `listOrganizations()`, yielding each row. */
+  iterateOrganizations(options: ListOrganizationsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listOrganizations", options);
+  }
+
+  /** Walk every page of `listOtas()`, yielding each row. */
+  iterateOtas(options: ListOtasOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listOtas", options);
+  }
+
+  /** Walk every page of `listOtidvs()`, yielding each row. */
+  iterateOtidvs(options: ListOtidvsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listOtidvs", options);
+  }
+
+  /** Walk every page of `listProtests()`, yielding each row. */
+  iterateProtests(options: ListProtestsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listProtests", options);
+  }
+
+  /** Walk every page of `listPsc()`, yielding each row. */
+  iteratePsc(options: ListPscOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listPsc", options);
+  }
+
+  /** Walk every page of `listSubawards()`, yielding each row. */
+  iterateSubawards(options: ListSubawardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listSubawards", options);
+  }
+
+  /** Walk every page of `listWebhookAlerts()`, yielding each row. */
+  iterateWebhookAlerts(options: Parameters<TangoClient["listWebhookAlerts"]>[0] = {}): AsyncIterableIterator<WebhookAlert> {
+    return this.iterate<WebhookAlert>("listWebhookAlerts", options);
+  }
+
+  /** Walk every page of `listWebhookEndpoints()`, yielding each row. */
+  iterateWebhookEndpoints(options: Parameters<TangoClient["listWebhookEndpoints"]>[0] = {}): AsyncIterableIterator<WebhookEndpoint> {
+    return this.iterate<WebhookEndpoint>("listWebhookEndpoints", options);
+  }
+
+  /** Walk every page of `listAgencyAwardingContracts()`, yielding each row. */
+  iterateAgencyAwardingContracts(code: string, options: AgencyContractsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAgencyAwardingContracts", code, options);
+  }
+
+  /** Walk every page of `listAgencyFundingContracts()`, yielding each row. */
+  iterateAgencyFundingContracts(code: string, options: AgencyContractsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAgencyFundingContracts", code, options);
+  }
+
+  /** Walk every page of `listAssistanceGrantListings()`, yielding each row. */
+  iterateAssistanceGrantListings(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceAwardListing> {
+    return this.iterate<AssistanceAwardListing>("listAssistanceGrantListings", key, options);
+  }
+
+  /** Walk every page of `listAssistanceGrantTransactions()`, yielding each row. */
+  iterateAssistanceGrantTransactions(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceTransaction> {
+    return this.iterate<AssistanceTransaction>("listAssistanceGrantTransactions", key, options);
+  }
+
+  /** Walk every page of `listAssistanceLoanListings()`, yielding each row. */
+  iterateAssistanceLoanListings(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceAwardListing> {
+    return this.iterate<AssistanceAwardListing>("listAssistanceLoanListings", key, options);
+  }
+
+  /** Walk every page of `listAssistanceLoanTransactions()`, yielding each row. */
+  iterateAssistanceLoanTransactions(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceTransaction> {
+    return this.iterate<AssistanceTransaction>("listAssistanceLoanTransactions", key, options);
+  }
+
+  /** Walk every page of `listAssistanceDirectPaymentListings()`, yielding each row. */
+  iterateAssistanceDirectPaymentListings(
+    key: string,
+    options: AssistanceAwardSubresourceOptions = {},
+  ): AsyncIterableIterator<AssistanceAwardListing> {
+    return this.iterate<AssistanceAwardListing>("listAssistanceDirectPaymentListings", key, options);
+  }
+
+  /** Walk every page of `listAssistanceDirectPaymentTransactions()`, yielding each row. */
+  iterateAssistanceDirectPaymentTransactions(
+    key: string,
+    options: AssistanceAwardSubresourceOptions = {},
+  ): AsyncIterableIterator<AssistanceTransaction> {
+    return this.iterate<AssistanceTransaction>("listAssistanceDirectPaymentTransactions", key, options);
+  }
+
+  /** Walk every page of `listAssistanceOtherListings()`, yielding each row. */
+  iterateAssistanceOtherListings(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceAwardListing> {
+    return this.iterate<AssistanceAwardListing>("listAssistanceOtherListings", key, options);
+  }
+
+  /** Walk every page of `listAssistanceOtherTransactions()`, yielding each row. */
+  iterateAssistanceOtherTransactions(key: string, options: AssistanceAwardSubresourceOptions = {}): AsyncIterableIterator<AssistanceTransaction> {
+    return this.iterate<AssistanceTransaction>("listAssistanceOtherTransactions", key, options);
+  }
+
+  /** Walk every page of `getBudgetAccountQuarters()`, yielding each row. */
+  iterateBudgetAccountQuarters(
+    id: string | number,
+    options: Parameters<TangoClient["getBudgetAccountQuarters"]>[1] = {},
+  ): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("getBudgetAccountQuarters", id, options);
+  }
+
+  /** Walk every page of `getBudgetAccountRecipients()`, yielding each row. */
+  iterateBudgetAccountRecipients(
+    id: string | number,
+    options: Parameters<TangoClient["getBudgetAccountRecipients"]>[1] = {},
+  ): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("getBudgetAccountRecipients", id, options);
+  }
+
+  /** Walk every page of `getContractSubawards()`, yielding each row. */
+  iterateContractSubawards(key: string, options: ListSubawardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("getContractSubawards", key, options);
+  }
+
+  /** Walk every page of `getContractTransactions()`, yielding each row. */
+  iterateContractTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("getContractTransactions", key, options);
+  }
+
+  /** Walk every page of `getEntityBudgetFlows()`, yielding each row. */
+  iterateEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("getEntityBudgetFlows", uei, options);
+  }
+
+  /** Walk every page of `listEntityContracts()`, yielding each row. */
+  iterateEntityContracts(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntityContracts", uei, options);
+  }
+
+  /** Walk every page of `listEntityIdvs()`, yielding each row. */
+  iterateEntityIdvs(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntityIdvs", uei, options);
+  }
+
+  /** Walk every page of `listEntityOtas()`, yielding each row. */
+  iterateEntityOtas(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntityOtas", uei, options);
+  }
+
+  /** Walk every page of `listEntityOtidvs()`, yielding each row. */
+  iterateEntityOtidvs(uei: string, options: EntitySubresourceOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntityOtidvs", uei, options);
+  }
+
+  /** Walk every page of `listEntitySubawards()`, yielding each row. */
+  iterateEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntitySubawards", uei, options);
+  }
+
+  /** Walk every page of `listEntityLcats()`, yielding each row. */
+  iterateEntityLcats(uei: string, options: EntityLcatsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntityLcats", uei, options);
+  }
+
+  /** Walk every page of `listIdvAwards()`, yielding each row. */
+  iterateIdvAwards(key: string, options: Parameters<TangoClient["listIdvAwards"]>[1] = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listIdvAwards", key, options);
+  }
+
+  /** Walk every page of `listIdvLcats()`, yielding each row. */
+  iterateIdvLcats(key: string, options: EntityLcatsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listIdvLcats", key, options);
+  }
+
+  /** Walk every page of `listIdvTransactions()`, yielding each row. */
+  iterateIdvTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listIdvTransactions", key, options);
+  }
+
+  /** Walk every page of `listOtidvAwards()`, yielding each row. */
+  iterateOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listOtidvAwards", key, options);
+  }
+
+  /** Walk every page of `listSledOpportunityRevisions()`, yielding each row. */
+  iterateSledOpportunityRevisions(
+    opportunityId: string,
+    options: ListSledOpportunityRevisionsOptions = {},
+  ): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listSledOpportunityRevisions", opportunityId, options);
+  }
+
+  /** Walk every page of `listVehicleAwardees()`, yielding each row. */
+  iterateVehicleAwardees(
+    uuid: string,
+    options: Parameters<TangoClient["listVehicleAwardees"]>[1] = {},
+  ): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listVehicleAwardees", uuid, options);
+  }
+
+  /** Walk every page of `listVehicleOrders()`, yielding each row. */
+  iterateVehicleOrders(uuid: string, options: Parameters<TangoClient["listVehicleOrders"]>[1] = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listVehicleOrders", uuid, options);
   }
 
   // ---------------------------------------------------------------------------

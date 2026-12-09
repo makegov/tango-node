@@ -262,12 +262,8 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 **Async iteration helpers**
 
-- `iterate(method, options)` — generic async iterator over any supported list method
-- `iterateContracts` / `iterateEntities` / `iterateOpportunities` / `iterateNotices`
-- `iterateGrants` / `iterateForecasts` / `iterateIdvs` / `iterateVehicles`
-- `iterateDibbsRfqs` / `iterateDibbsRfps` / `iterateDibbsAwards`
-- `iterateExclusions` / `iterateSbirTopics` / `iterateSbirSolicitations`
-- `iterateAssistanceGrants` / `iterateAssistanceLoans` / `iterateAssistanceDirectPayments` / `iterateAssistanceOther`
+- `iterate(method, options)` / `iterate(method, parentId, options)` — generic async iterator over any paginated list method; a sub-resource list takes its parent id first
+- An `iterate*` wrapper beside every paginated list, called like the list: `iterateContracts(options)`, `iterateEntityContracts(uei, options)`, `iterateAssistanceGrantTransactions(key, options)`, `iterateWebhookAlerts(options)`, and so on (the full list is in `docs/API_REFERENCE.md`)
 
 **Utility**
 

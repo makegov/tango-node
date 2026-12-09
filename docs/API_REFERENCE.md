@@ -1346,17 +1346,32 @@ const results = await client.searchOpportunityAttachments({
 
 ## Async Iteration
 
-All list methods can be iterated page-by-page via the generic `iterate()` helper or the named convenience wrappers.
+Every paginated list method can be walked to the end, serially, through the generic `iterate()` helper or a named `iterate*` wrapper. Each follows the response's `next` URL, reading `page` on page-numbered routes and `cursor` on keyset routes, keeps every other option you passed (`limit` included) on each page, and stops when `next` is null.
 
-### `iterate(method, options?)`
+### `iterate(method, options?)` / `iterate(method, parentId, options?)`
 
 ```ts
 for await (const contract of client.iterate("listContracts", { awarding_agency: "9700" })) {
   console.log(contract.piid);
 }
+
+// A sub-resource list takes its parent id first, as the list method does.
+for await (const contract of client.iterate("listEntityContracts", "ABCDEF123456", { limit: 100 })) {
+  console.log(contract.piid);
+}
 ```
 
-Named wrappers: `iterateContracts`, `iterateEntities`, `iterateOpportunities`, `iterateNotices`, `iterateGrants`, `iterateForecasts`, `iterateIdvs`, `iterateVehicles`, `iterateDibbsRfqs`, `iterateDibbsRfps`, `iterateDibbsAwards`, `iterateExclusions`, `iterateSbirTopics`, `iterateSbirSolicitations`, `iterateSledOpportunities`, `iterateSledForecasts`.
+`method` is any name in `IterableListMethod` (lists called with options alone) or `IterableSubresourceMethod` (lists called with a parent id first).
+
+Named wrappers, called like their list methods:
+
+- Awards: `iterateContracts`, `iterateIdvs`, `iterateIdvAwards`, `iterateIdvChildIdvs`, `iterateIdvTransactions`, `iterateIdvLcats`, `iterateContractSubawards`, `iterateContractTransactions`, `iterateOtas`, `iterateOtidvs`, `iterateOtidvAwards`, `iterateSubawards`, `iterateVehicles`, `iterateVehicleAwardees`, `iterateVehicleOrders`, `iterateGsaElibraryContracts`.
+- Financial assistance: `iterateAssistanceGrants`, `iterateAssistanceLoans`, `iterateAssistanceDirectPayments`, `iterateAssistanceOther`, and for each group its `…Transactions` and `…Listings` (e.g. `iterateAssistanceGrantTransactions`, `iterateAssistanceGrantListings`).
+- Entities and agencies: `iterateEntities`, `iterateEntityContracts`, `iterateEntityIdvs`, `iterateEntityOtas`, `iterateEntityOtidvs`, `iterateEntitySubawards`, `iterateEntityLcats`, `iterateEntityBudgetFlows`, `iterateAgencies`, `iterateAgencyAwardingContracts`, `iterateAgencyFundingContracts`, `iterateOrganizations`, `iterateOffices`, `iterateDepartments` (deprecated).
+- Opportunities and other sources: `iterateOpportunities`, `iterateNotices`, `iterateGrants`, `iterateForecasts`, `iterateProtests`, `iterateContractAppeals`, `iterateFederalRegisterDocuments`, `iterateAwardAnnouncements`, `iterateEbuyRequests`, `iterateItDashboard`, `iterateDibbsRfqs`, `iterateDibbsRfps`, `iterateDibbsAwards`, `iterateExclusions`, `iterateSbirTopics`, `iterateSbirSolicitations`, `iterateSledOpportunities`, `iterateSledOpportunityRevisions`, `iterateSledForecasts`.
+- Budget: `iterateBudgetAccounts`, `iterateBudgetAccountQuarters`, `iterateBudgetAccountRecipients`.
+- Reference data: `iterateNaics`, `iteratePsc`, `iterateMasSins`, `iterateAssistanceListings`, `iterateBusinessTypes`.
+- Webhooks: `iterateWebhookEndpoints`, `iterateWebhookAlerts`.
 
 ---
 
