@@ -16,6 +16,7 @@ MakeGov team members: additional local tooling notes are in `.claude/mg-tools-in
 - **The conformance gates stay green.** `npm run check-conformance`, `npm run check-shape-coverage`, `npm run check-model-contract`, and `npm run check-or-filters` are hard CI gates against the vendored contract and OR list in `contracts/`. Shrink the baselines as gaps close; never grow them to silence a legitimate failure.
 - **Never edit `src/shapes/generatedOverlay.ts` by hand** — regenerate it with `npm run generate-shape-overlay`.
 - **Never edit `src/shapes/generatedModelKeys.ts` by hand** — regenerate it with `npm run generate-model-keys` after changing a model interface.
+- **Never edit `src/version.ts` by hand** — `npm run generate-version` writes it from `package.json`, and `npm run build` runs it first; it sets the `tango-node/<version>` User-Agent.
 - **Never `git commit` / `push` / `merge` without the user's explicit permission.**
 - Use the `gh` CLI for GitHub operations.
 
@@ -53,6 +54,7 @@ npm run check-or-filters       # typed filters' list types and wire encoding <->
 npm run generate-shape-overlay # regenerate src/shapes/generatedOverlay.ts
 npm run observe-shape-types   # derive contracts/observed_shape_types.json from the pinned contracts/observed_types.json (`-- --pin PATH` re-pins first)
 npm run generate-model-keys    # regenerate src/shapes/generatedModelKeys.ts from the model interfaces
+npm run generate-version       # regenerate src/version.ts from package.json (the build runs it too)
 npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (projected to what the SDK consumes)
 ```
 
@@ -66,7 +68,7 @@ npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (
 
 ### Release flow
 
-1. Bump `version` in `package.json`.
+1. Bump `version` in `package.json`, then `npm run generate-version`.
 2. Promote `## [Unreleased]` → a dated version section in `CHANGELOG.md`.
 3. Open a PR to `main` and merge it.
 4. Create a GitHub Release (tag + notes) — the publish workflow (`.github/workflows/publish.yml`) lints, tests, builds, and publishes to npm with provenance.

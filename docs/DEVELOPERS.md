@@ -557,7 +557,7 @@ Releases are triggered by creating a GitHub Release (tag + notes). The [publish 
 1. Installs dependencies from the committed lockfile (`npm ci --ignore-scripts`)
 2. Lints (`npm run lint`)
 3. Tests (`npm test`)
-4. Builds (`npm run build`)
+4. Builds (`npm run build`, which first rewrites `src/version.ts` from `package.json`, the version the `tango-node/<version>` User-Agent names)
 5. Publishes to npm with provenance (`npm publish --access public --provenance`)
 
 The `TANGO_NPM_TOKEN` secret must be configured in the repository's GitHub Actions secrets.

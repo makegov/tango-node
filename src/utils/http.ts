@@ -1,11 +1,17 @@
 import { TangoAPIError, TangoAuthError, TangoNotFoundError, TangoRateLimitError, TangoTimeoutError, TangoValidationError } from "../errors.js";
 import { DEFAULT_BASE_URL } from "../config.js";
 import type { RateLimitInfo } from "../types.js";
+import { SDK_VERSION } from "../version.js";
 import { isRecord } from "./guards.js";
+
+/** The `User-Agent` the SDK sends unless the caller names another, so the API can tell this SDK's traffic apart. */
+export const DEFAULT_USER_AGENT = `tango-node/${SDK_VERSION}`;
 
 export interface HttpClientOptions {
   baseUrl?: string;
   apiKey?: string | null;
+  /** The `User-Agent` every request sends. Default: `tango-node/<version>`. */
+  userAgent?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
   /** Number of retries of a GET after a retryable failure. Default: 3. */
@@ -188,6 +194,7 @@ function headersToRecord(headers: Headers | Record<string, string> | null | unde
 export class HttpClient {
   readonly baseUrl: string;
   readonly apiKey: string | null;
+  readonly userAgent: string;
   readonly timeoutMs: number;
   readonly retries: number;
   readonly retryBackoffMs: number;
@@ -199,12 +206,21 @@ export class HttpClient {
   rateLimitInfo: RateLimitInfo | null = null;
 
   constructor(options: HttpClientOptions = {}) {
-    const { baseUrl = DEFAULT_BASE_URL, apiKey = null, timeoutMs = 30000, fetchImpl, retries = 3, retryBackoffMs = 250 } = options;
+    const {
+      baseUrl = DEFAULT_BASE_URL,
+      apiKey = null,
+      userAgent = DEFAULT_USER_AGENT,
+      timeoutMs = 30000,
+      fetchImpl,
+      retries = 3,
+      retryBackoffMs = 250,
+    } = options;
 
     let trimmedBaseUrl = baseUrl;
     while (trimmedBaseUrl.endsWith("/")) trimmedBaseUrl = trimmedBaseUrl.slice(0, -1);
     this.baseUrl = trimmedBaseUrl;
     this.apiKey = apiKey;
+    this.userAgent = userAgent;
     this.timeoutMs = timeoutMs;
     this.retries = Math.max(0, retries);
     this.retryBackoffMs = Math.max(0, retryBackoffMs);
@@ -235,6 +251,7 @@ export class HttpClient {
 
     const headers: Record<string, string> = {
       Accept: "application/json",
+      "User-Agent": this.userAgent,
     };
 
     let jsonBody: string | undefined;

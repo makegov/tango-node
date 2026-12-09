@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The client identifies itself as `tango-node/<version>`** in the `User-Agent` of every request, the version read from `package.json` at build time, so the API can tell this SDK's traffic apart; Node's own `node` user agent went out before. The new `userAgent` client option replaces it, like tango-go's `WithUserAgent` and tango-python's `user_agent`.
 - **`defaultShapeMode` client option** (`new TangoClient({ defaultShapeMode })`, typed `DefaultShapeMode`). `"minimal"`, the default, keeps sending each method's `ShapeConfig` preset when a call passes no `shape`; `"api_default"` sends none, so the API applies its own default fields. A call's own `shape` still wins, and `shape: ""` still sends none, in either mode; any other mode throws a `RangeError`.
 - **`domain` option on `listOpportunities()`.** Picks which listing to search; the API defaults to `"sam"` and returns a 400 for a value it doesn't accept. Unset by default, so existing calls send the same request.
 - **`EbuyOpportunityRecord` and `isEbuyOpportunity(row)`** for `listOpportunities()` rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`), whose declared return type is now `Opportunity | EbuyOpportunityRecord`. The record types the fixed keys the API sends for every eBuy row, with `posted_at` and `closes_at` parsed to `Date` and a key the API adds later in `extra`; the guard narrows a row to it.

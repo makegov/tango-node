@@ -48,6 +48,11 @@ export interface TangoClientOptions {
    * A call's own `shape` always wins, and `shape: ""` asks for the API's default in either mode. Any other value throws a `RangeError` from the constructor.
    */
   defaultShapeMode?: DefaultShapeMode;
+
+  /**
+   * The `User-Agent` header every request sends. Defaults to `tango-node/<version>`, which lets Tango tell this SDK's traffic apart; pass your own, such as `"my-app/1.2 tango-node/2.0.0"`, to name your application. An empty string throws a `RangeError` from the constructor.
+   */
+  userAgent?: string;
 }
 
 /** What a shaped method sends when the call passes no `shape`: its `ShapeConfig` preset (`"minimal"`) or nothing, leaving the API's default (`"api_default"`). */

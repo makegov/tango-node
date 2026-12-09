@@ -1802,12 +1802,15 @@ export class TangoClient {
   private readonly defaultShapeMode: DefaultShapeMode;
 
   constructor(options: TangoClientOptions = {}) {
-    const { apiKey, baseUrl, timeoutMs, timeout, fetchImpl, retries = 3, retryBackoffMs = 250, defaultShapeMode = "minimal" } = options;
+    const { apiKey, baseUrl, timeoutMs, timeout, fetchImpl, retries = 3, retryBackoffMs = 250, defaultShapeMode = "minimal", userAgent } = options;
 
     if (defaultShapeMode !== "minimal" && defaultShapeMode !== "api_default") {
       throw new RangeError(`defaultShapeMode must be "minimal" or "api_default", got ${JSON.stringify(defaultShapeMode)}`);
     }
     this.defaultShapeMode = defaultShapeMode;
+    if (userAgent !== undefined && (typeof userAgent !== "string" || !userAgent.trim())) {
+      throw new RangeError(`userAgent must be a non-empty string, got ${JSON.stringify(userAgent)}`);
+    }
 
     let envKey: string | null = null;
     let envBaseUrl: string | null = null;
@@ -1836,6 +1839,7 @@ export class TangoClient {
       fetchImpl,
       retries,
       retryBackoffMs,
+      userAgent,
     });
 
     this.shapeParser = new ShapeParser();
