@@ -116,6 +116,26 @@ describe("keyset iterators", () => {
   });
 });
 
+describe("iterators resume where the caller says", () => {
+  it("starts a keyset walk at the caller's cursor, then follows next", async () => {
+    const { client, urls } = makeClient("cursor");
+    expect(await drain(client.iterateContracts({ cursor: "CUR1", limit: 7 }))).toBe(2);
+    expect(urls.map((u) => u.searchParams.get("cursor"))).toEqual(["CUR1", "CUR2"]);
+  });
+
+  it("starts a page-numbered walk at the caller's page, then follows next", async () => {
+    const { client, urls } = makeClient("page");
+    expect(await drain(client.iterateGrants({ page: 5, limit: 7 }))).toBe(2);
+    expect(urls.map((u) => u.searchParams.get("page"))).toEqual(["5", "2"]);
+  });
+
+  it("starts a sub-resource walk at the caller's page", async () => {
+    const { client, urls } = makeClient("page");
+    expect(await drain(client.iterate("listAssistanceGrantTransactions", "K", { page: 3 }))).toBe(2);
+    expect(urls.map((u) => u.searchParams.get("page"))).toEqual(["3", "2"]);
+  });
+});
+
 describe("iterate() with a sub-resource list", () => {
   it("takes the parent id before the options", async () => {
     const { client, urls } = makeClient("cursor");

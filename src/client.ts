@@ -2361,7 +2361,7 @@ export class TangoClient {
   /**
    * Iterate through every result of a paginated list endpoint.
    *
-   * Walks pages serially (no concurrency) by following the API's `next` URL, reading `page` (page-numbered routes) or `cursor` (keyset routes) from it and re-calling the underlying method with the caller's other options, `limit` included. Stops when `next` is null.
+   * Walks pages serially (no concurrency), starting at the caller's `page` or `cursor` when given, then following the API's `next` URL: it reads `page` (page-numbered routes) or `cursor` (keyset routes) from it and re-calls the underlying method with the caller's other options, `limit` included. Stops when `next` is null.
    * A sub-resource list takes its parent id before the options, as the list method does.
    *
    * Example:
@@ -2392,19 +2392,14 @@ export class TangoClient {
     fetchPage: (options: AnyRecord) => Promise<{ results?: unknown; next?: unknown }>,
     options: AnyRecord,
   ): AsyncIterableIterator<T> {
-    // The iterator owns the paging params; every other caller option rides along on each page.
+    // The first page starts where the caller's `page` or `cursor` says; after that the iterator owns the paging param and every other option rides along.
     const callerOptions: AnyRecord = { ...options };
     delete callerOptions.page;
     delete callerOptions.cursor;
 
-    let nextPage: number | null = null;
-    let nextCursor: string | null = null;
+    let pageOptions: AnyRecord = { ...options };
 
     while (true) {
-      const pageOptions: AnyRecord = { ...callerOptions };
-      if (nextPage !== null) pageOptions.page = nextPage;
-      if (nextCursor !== null) pageOptions.cursor = nextCursor;
-
       const response = await fetchPage(pageOptions);
       const results = Array.isArray(response?.results) ? (response.results as T[]) : [];
       for (const item of results) {
@@ -2425,13 +2420,11 @@ export class TangoClient {
       const cursorParam = parsed.searchParams.get("cursor");
 
       if (cursorParam) {
-        nextCursor = cursorParam;
-        nextPage = null;
+        pageOptions = { ...callerOptions, cursor: cursorParam };
       } else if (pageParam) {
         const asInt = Number.parseInt(pageParam, 10);
         if (!Number.isFinite(asInt)) return;
-        nextPage = asInt;
-        nextCursor = null;
+        pageOptions = { ...callerOptions, page: asInt };
       } else {
         return;
       }
