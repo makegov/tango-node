@@ -19,6 +19,8 @@ When you pass no `shape`, a shaped method sends its `ShapeConfig` default (`docs
 
 A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A filter given as an array is joined the way the API splits it: with `|` (OR) by default, with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters, and as repeated keys for `listOrganizations()`'s `type`.
 
+Every list and get method of a shaped resource returns that resource's model from `@makegov/tango-node/models` (`Contract`, `Entity`, `Opportunity`, and so on), wrapped in `PaginatedResponse` for lists. See [Typed models](#typed-models).
+
 ---
 
 ## Agencies
@@ -43,7 +45,7 @@ The agency list is unshaped, so it sends no `shape`, `flat`, `flatLists`, or `jo
 
 #### Returns (Agencies)
 
-`PaginatedResponse<AgencyLike>`
+`PaginatedResponse<Agency>`
 
 ---
 
@@ -321,7 +323,7 @@ The API ignores `shape` for them and always sends the same keys: `domain` (alway
 Every one except `domain` can be `null`, `posted_at` and `closes_at` stay ISO 8601 strings as on `EbuyRequestRecord`, and a key the API adds later stays on the row under its own name.
 When the combined listing returns SAM rows, the API doesn't apply `shape` to them either, so they come back as the plain object the API sent, with `domain: "sam"` and fields outside the shape, such as `notice_id`, intact.
 A row with no `domain` key is shaped exactly as before.
-The declared row type stays `Record<string, unknown>`; `isEbuyOpportunity(row)` narrows a row to `EbuyOpportunityRecord`.
+The declared row type is `Opportunity | EbuyOpportunityRecord`; `isEbuyOpportunity(row)` narrows a row to `EbuyOpportunityRecord`, and the other branch to `Opportunity`.
 `upstreamWarnings` on the page lists the parts of a combined listing the API couldn't include in it (see [Pagination](#pagination)).
 `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
 
@@ -1673,4 +1675,24 @@ for (const entry of filters.awarding_agency ?? []) {
     console.warn(`${entry.token} loosely matched ${entry.resolved?.name}`);
   }
 }
+```
+
+## Typed models
+
+Each shaped resource has a model in `@makegov/tango-node/models`, and its list, get, and iterate methods return it. A model's fields are the API's shape tree for that resource, nested expands included.
+
+- **Every field is optional.** The shape decides which fields the API returns, so read each one as possibly absent or `null`.
+- **Dates and decimals follow the method.** A method that parses the shaped response returns dates as `Date` and decimals as strings. A method that returns the API's JSON as sent (the OTA, OT IDV, subaward, protest, contract-appeal, eBuy, budget-account, IT Dashboard, organization, and lookup methods, and the entity and agency sub-resource lists) returns ISO strings and JSON numbers, and its model types them that way.
+- **`Contract`, `IDV`, and `GsaElibraryContract` come both ways.** They take a `ValueMode` parameter: `Contract` (that is, `Contract<ParsedValues>`) from `listContracts()`, and `Contract<WireValues>` from `listEntityContracts()`, `listAgencyAwardingContracts()`, and `listAgencyFundingContracts()`.
+- **Nothing is dropped from the type.** Every model has a `[key: string]: unknown` index signature, so an aliased field (`recipient::vendor(...)`) or a field the API adds later is still readable, as `unknown`.
+
+```ts
+const page = await client.listContracts({ shape: "key,award_date,obligated,recipient(display_name)" });
+const c = page.results[0];
+c.award_date; // Date | null | undefined
+c.obligated; // string | null | undefined
+c.recipient?.display_name; // string | null | undefined
+
+const held = await client.listEntityContracts("ABCDEF123456");
+held.results[0].award_date; // string | null | undefined (Contract<WireValues>)
 ```

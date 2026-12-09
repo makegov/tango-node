@@ -1,20 +1,174 @@
-import { Location } from "./Location.js";
+import type { CodeDescription } from "./Contract.js";
 
-/**
- * Minimal entity reference returned in nested contexts (e.g. a contract's
- * `recipient`). Mirrors the API `EntityBasic` schema.
- */
+/** A minimal entity reference in nested contexts, such as an award's `recipient`. */
 export interface EntityBasic {
-  uei?: string;
-  display_name?: string;
+  cage?: string | null;
+  cage_code?: string | null;
+  display_name?: string | null;
+  legal_business_name?: string | null;
+  uei?: string | null;
+  [key: string]: unknown;
 }
 
+/**
+ * An entity registered in SAM.gov, from `listEntities()` and `getEntity()`.
+ *
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
+ */
 export interface Entity {
-  key: string;
-  display_name: string;
+  additional_website?: string | null;
+  business_types?: CodeDescription[] | null;
+  cage_code?: string | null;
+  capabilities?: string | null;
+  capabilities_link?: string | null;
+  congressional_district?: string | null;
+  country_of_incorporation?: CodeDescription | null;
+  county?: string | null;
+  current_principals?: string | null;
+  dba_name?: string | null;
+  description?: string | null;
+  display_name?: string | null;
+  dodaac?: string | null;
+  email_address?: string | null;
+  entity_division_name?: string | null;
+  entity_division_number?: string | null;
+  entity_start_date?: string | null;
+  entity_structure?: CodeDescription | null;
+  entity_type?: CodeDescription | null;
+  entity_url?: string | null;
+  evs_source?: string | null;
+  exclusion_status_flag?: string | null;
+  exclusion_url?: string | null;
+  federal_obligations?: FederalObligations | null;
+  fiscal_year_end_close_date?: string | null;
+  g2x_about?: string | null;
+  g2x_ai_summary?: string | null;
+  g2x_employee_count?: string | null;
+  highest_owner?: EntityOwner | null;
+  immediate_owner?: EntityOwner | null;
+  keywords?: string | null;
+  last_update_date?: Date | null;
+  legal_business_name?: string | null;
+  mailing_address?: EntityMailingAddress | null;
+  naics_codes?: EntityNaicsCode[] | null;
+  naics_small_codes?: number[] | null;
+  non_fed_govt_certifications?: string | null;
+  organization_structure?: CodeDescription | null;
+  past_performance?: EntityPastPerformance | null;
+  physical_address?: EntityPhysicalAddress | null;
+  primary_naics?: string | null;
+  profit_structure?: CodeDescription | null;
+  psc_codes?: Record<string, unknown> | null;
+  public_display_flag?: string | null;
+  purpose_of_registration?: CodeDescription | null;
+  registered?: string | null;
+  registration_status?: string | null;
+  relationships?: EntityRelationship[] | null;
+  sam_activation_date?: Date | null;
+  sam_expiration_date?: Date | null;
+  sam_registration_date?: Date | null;
+  sba_business_types?: EntitySbaBusinessType[] | null;
+  special_equip_material?: string | null;
+  state_of_incorporation?: CodeDescription | null;
+  submission_date?: Date | null;
   uei?: string | null;
+  uei_creation_date?: Date | null;
+  uei_expiration_date?: Date | null;
+  uei_status?: string | null;
+  uuid?: string | null;
+  workforce?: EntityWorkforce | null;
+  /** @deprecated The API's entity shape has no `key`; entities are keyed by `uei`. */
+  key?: string;
+  [key: string]: unknown;
+}
+
+/** The payload of `Entity.federal_obligations` and `Naics.federal_obligations`. */
+export interface FederalObligations {
+  active?: string | null;
+  total?: string | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `Entity.highest_owner` and `Entity.immediate_owner`. */
+export interface EntityOwner {
   cage_code?: string | null;
   legal_business_name?: string | null;
-  business_types?: string[] | null;
-  physical_address?: Location | null;
+  uei?: string | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `Entity.mailing_address`. */
+export interface EntityMailingAddress {
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  country_code?: string | null;
+  country_name?: string | null;
+  county?: string | null;
+  county_code?: string | null;
+  fips_code?: string | null;
+  state_or_province_code?: string | null;
+  zip_code?: string | null;
+  zip_code_plus4?: string | null;
+  [key: string]: unknown;
+}
+
+/** One entry of `Entity.naics_codes`. */
+export interface EntityNaicsCode {
+  code?: number | null;
+  sba_small_business?: string | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `Entity.past_performance`. */
+export interface EntityPastPerformance {
+  summary?: string | null;
+  top_agencies?: string | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `Entity.physical_address`. */
+export interface EntityPhysicalAddress {
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  country_code?: string | null;
+  country_name?: string | null;
+  county?: string | null;
+  county_code?: string | null;
+  fips_code?: string | null;
+  state_or_province_code?: string | null;
+  zip_code?: string | null;
+  zip_code_plus4?: string | null;
+  [key: string]: unknown;
+}
+
+/** One entry of `Entity.relationships`. */
+export interface EntityRelationship {
+  confidence?: string | null;
+  display_name?: string | null;
+  relation?: string | null;
+  source?: string | null;
+  type?: string | null;
+  uei?: string | null;
+  verification_method?: string | null;
+  [key: string]: unknown;
+}
+
+/** One entry of `Entity.sba_business_types`. */
+export interface EntitySbaBusinessType {
+  code?: string | null;
+  description?: string | null;
+  entry_date?: Date | null;
+  exit_date?: Date | null;
+  [key: string]: unknown;
+}
+
+/** The payload of `Entity.workforce`. */
+export interface EntityWorkforce {
+  last_verified?: string | null;
+  location_count?: number | null;
+  locations?: string | null;
+  number_of_employees?: number | null;
+  [key: string]: unknown;
 }

@@ -13,41 +13,113 @@ export type {
   AssistanceTransaction,
 } from "./AssistanceAward.js";
 export type { AwardAnnouncement, AwardAnnouncementAwardee } from "./AwardAnnouncement.js";
-export type { BudgetAccount, BudgetSourceAnomaly, BudgetSourceAnomalyRow, BudgetSourceAnomalySource } from "./BudgetAccount.js";
 export type {
+  BudgetAccount,
+  BudgetAccountAppendix,
+  BudgetAccountNarrative,
+  BudgetSourceAnomaly,
+  BudgetSourceAnomalyRow,
+  BudgetSourceAnomalySource,
+} from "./BudgetAccount.js";
+export type {
+  AwardOfficers,
+  AwardPeriodOfPerformance,
+  CodeDescription,
+  Competition,
   Contract,
+  ContractTransaction,
+  ContractVehicle,
   FiscalYearObligation,
+  LegislativeMandates,
   OrganizationOfficePayload,
+  ParentAwardReference,
   PlaceOfPerformance,
   SubawardsSummary,
-  LegislativeMandates,
-  ParentAwardReference,
 } from "./Contract.js";
 export type { Department } from "./Department.js";
-export type { DibbsRfq, DibbsRfp, DibbsAward, DibbsOrganizationPayload, DibbsAwardeePayload } from "./Dibbs.js";
-export type { Entity, EntityBasic } from "./Entity.js";
+export type { DibbsAward, DibbsAwardeePayload, DibbsOrganizationPayload, DibbsRfp, DibbsRfq } from "./Dibbs.js";
+export type {
+  Entity,
+  EntityBasic,
+  EntityMailingAddress,
+  EntityNaicsCode,
+  EntityOwner,
+  EntityPastPerformance,
+  EntityPhysicalAddress,
+  EntityRelationship,
+  EntitySbaBusinessType,
+  EntityWorkforce,
+  FederalObligations,
+} from "./Entity.js";
 export type { Exclusion } from "./Exclusion.js";
 export type { FederalRegisterDocument } from "./FederalRegister.js";
-export type { Forecast } from "./Forecast.js";
-export type { Grant } from "./Grant.js";
+export type { AgencyOfficePayload, Forecast, ForecastDisplay } from "./Forecast.js";
+export type { Grant, GrantAdditionalInfo, GrantAttachment, GrantContact, GrantFundingDetails, GrantImportantDates } from "./Grant.js";
+export type { GsaElibraryContract, GsaElibraryContractIdv } from "./GsaElibraryContract.js";
+export type { IDV, IDVAward, IDVGsaElibrary, IDVPeriodOfPerformance, IDVTransaction } from "./IDV.js";
+export type { ITDashboardInvestment, ITDashboardInvestmentDetails, ITDashboardInvestmentFunding } from "./ITDashboard.js";
+export type { Lcat, LcatIdv } from "./Lcat.js";
 export type { Location } from "./Location.js";
-export type { Notice } from "./Notice.js";
-export type { AttachmentDocRole, Opportunity, OpportunityAttachment, OpportunityMeta } from "./Opportunity.js";
-export type { RecipientProfile } from "./RecipientProfile.js";
-export type { SbirTopic, SbirSolicitation } from "./Sbir.js";
+export type { Notice, NoticeAddress, NoticeArchive, NoticeAttachment, NoticeMeta, NoticeOpportunity } from "./Notice.js";
+export type { OTA, OTATransaction } from "./OTA.js";
+export type { OTIDV } from "./OTIDV.js";
+export type { Office } from "./Office.js";
 export type {
+  AttachmentDocRole,
+  NoticeType,
+  Opportunity,
+  OpportunityAgency,
+  OpportunityAttachment,
+  OpportunityAward,
+  OpportunityContact,
+  OpportunityDepartment,
+  OpportunityLatestNotice,
+  OpportunityMeta,
+  OpportunityNoticeHistoryEntry,
+  OpportunityPlaceOfPerformance,
+} from "./Opportunity.js";
+export type {
+  AgencyRef,
+  Organization,
+  OrganizationAncestor,
+  OrganizationBudgetAppropriation,
+  OrganizationBudgetSpending,
+  OrganizationRef,
+} from "./Organization.js";
+export type { RecipientProfile } from "./RecipientProfile.js";
+export type { AssistanceListing, BusinessType, MasSin, Naics, NaicsSizeStandards, Psc, PscCurrent, PscHistorical } from "./Reference.js";
+export type {
+  SbirSolicitation,
+  SbirSolicitationDocument,
+  SbirSolicitationTopicRef,
+  SbirTopic,
+  SbirTopicGrantRef,
+  SbirTopicOpportunityRef,
+  SbirTopicSolicitationRef,
+} from "./Sbir.js";
+export type {
+  SledAttachmentPayload,
+  SledContactPayload,
+  SledEstimatedValuePayload,
+  SledForecast,
+  SledMetaPayload,
   SledOpportunity,
   SledOpportunityRevision,
-  SledForecast,
   SledOrganizationPayload,
-  SledContactPayload,
-  SledMetaPayload,
-  SledAttachmentPayload,
   SledRevisionPayload,
-  SledEstimatedValuePayload,
 } from "./Sled.js";
-export type { Vehicle } from "./Vehicle.js";
-export type { IDV } from "./IDV.js";
+export type {
+  EntityRef,
+  Subaward,
+  SubawardDetails,
+  SubawardFsrsDetails,
+  SubawardOffice,
+  SubawardOfficer,
+  SubawardPlaceOfPerformance,
+  SubawardRecipient,
+} from "./Subaward.js";
+export type { Subgrant, SubgrantDetails, SubgrantFsrsDetails, SubgrantOfficer } from "./Subgrant.js";
+export type { Vehicle, VehicleAwardee, VehicleAwardeeOrder, VehicleOpportunity, VehicleOpportunityAttachment } from "./Vehicle.js";
 export type {
   WebhookAlert,
   WebhookAlertCreateInput,
@@ -56,8 +128,10 @@ export type {
   WebhookEndpointUpdateInput,
   WebhookEventType,
   WebhookEventTypesResponse,
+  WebhookSampleDelivery,
   WebhookSamplePayloadAllResponse,
   WebhookSamplePayloadResponse,
   WebhookSamplePayloadSingleResponse,
   WebhookTestDeliveryResult,
 } from "./Webhooks.js";
+export type { ParsedValues, ValueMode, WireValues } from "./values.js";

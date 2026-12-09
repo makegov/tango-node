@@ -7,10 +7,10 @@ import { isRecord } from "./utils/guards.js";
 import { COUNT_TYPE_KEY, HttpClient, RepeatedParam } from "./utils/http.js";
 import { unflattenResponse } from "./utils/unflatten.js";
 import {
-  AgencyRecord,
   ApiKeyRecord,
   ContractAppealRecord,
   EbuyAccess,
+  EbuyOpportunityRecord,
   EbuyRequestRecord,
   PaginatedResponse,
   ProtestRecord,
@@ -19,6 +19,34 @@ import {
   TangoClientOptions,
   ValidateResult,
 } from "./types.js";
+import type { Agency } from "./models/Agency.js";
+import type { AssistanceAward } from "./models/AssistanceAward.js";
+import type { AwardAnnouncement } from "./models/AwardAnnouncement.js";
+import type { BudgetAccount } from "./models/BudgetAccount.js";
+import type { Contract } from "./models/Contract.js";
+import type { Department } from "./models/Department.js";
+import type { DibbsAward, DibbsRfp, DibbsRfq } from "./models/Dibbs.js";
+import type { Entity } from "./models/Entity.js";
+import type { Exclusion } from "./models/Exclusion.js";
+import type { FederalRegisterDocument } from "./models/FederalRegister.js";
+import type { Forecast } from "./models/Forecast.js";
+import type { Grant } from "./models/Grant.js";
+import type { GsaElibraryContract } from "./models/GsaElibraryContract.js";
+import type { IDV } from "./models/IDV.js";
+import type { ITDashboardInvestment } from "./models/ITDashboard.js";
+import type { Lcat } from "./models/Lcat.js";
+import type { Notice } from "./models/Notice.js";
+import type { Office } from "./models/Office.js";
+import type { Opportunity } from "./models/Opportunity.js";
+import type { Organization } from "./models/Organization.js";
+import type { OTA } from "./models/OTA.js";
+import type { OTIDV } from "./models/OTIDV.js";
+import type { AssistanceListing, BusinessType, MasSin, Naics, Psc } from "./models/Reference.js";
+import type { SbirSolicitation, SbirTopic } from "./models/Sbir.js";
+import type { SledForecast, SledOpportunity } from "./models/Sled.js";
+import type { Subaward } from "./models/Subaward.js";
+import type { Vehicle } from "./models/Vehicle.js";
+import type { WireValues } from "./models/values.js";
 import type { AssistanceAwardGroup, AssistanceAwardListing, AssistanceTransaction } from "./models/AssistanceAward.js";
 import type {
   WebhookAlert,
@@ -1620,13 +1648,13 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** List agencies (`/api/agencies/`). The list is unshaped, so `shape`, `flat`, `flatLists`, and `joiner` are not sent. */
-  async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<Agency>> {
     const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
     void [_shape, _flat, _flatLists, _joiner];
     return this._genericPaginatedList("/api/agencies/", rest);
   }
 
-  async getAgency(code: string, options: ShapeOptions = {}): Promise<AgencyRecord> {
+  async getAgency(code: string, options: ShapeOptions = {}): Promise<Agency> {
     if (!code) {
       throw new TangoValidationError("Agency code is required");
     }
@@ -1641,7 +1669,7 @@ export class TangoClient {
     return data;
   }
 
-  async listBusinessTypes(options: ListOptionsBase = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listBusinessTypes(options: ListOptionsBase = {}): Promise<PaginatedResponse<BusinessType>> {
     return this._genericPaginatedList("/api/business_types/", options as AnyRecord);
   }
 
@@ -1649,7 +1677,7 @@ export class TangoClient {
   // Contracts
   // ---------------------------------------------------------------------------
 
-  async listContracts(options: ListContractsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listContracts(options: ListContractsOptions = {}): Promise<PaginatedResponse<Contract>> {
     // `page` is destructured out and intentionally discarded: /api/contracts/ is
     // cursor-only (KeysetPagination) and does not honor page-based pagination.
     const { page: _page, cursor, limit = 25, shape, flat = false, flatLists = false, joiner = ".", filters = {}, ...restFilters } = options;
@@ -1693,10 +1721,7 @@ export class TangoClient {
   }
 
   /** Get a single contract by its key (`/api/contracts/{key}/`). */
-  async getContract(
-    key: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getContract(key: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Contract> {
     if (!key) throw new TangoValidationError("Contract key is required");
 
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
@@ -1718,7 +1743,7 @@ export class TangoClient {
   }
 
   /** List subawards under a contract (`/api/contracts/{key}/subawards/`). */
-  async getContractSubawards(key: string, options: ListSubawardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async getContractSubawards(key: string, options: ListSubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
     if (!key) throw new TangoValidationError("Contract key is required");
     return this._genericPaginatedList(`/api/contracts/${encodeURIComponent(key)}/subawards/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
   }
@@ -1733,7 +1758,7 @@ export class TangoClient {
   // Entities
   // ---------------------------------------------------------------------------
 
-  async listEntities(options: ListEntitiesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listEntities(options: ListEntitiesOptions = {}): Promise<PaginatedResponse<Entity>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search, ...filters } = options;
 
     const params: AnyRecord = {
@@ -1773,7 +1798,7 @@ export class TangoClient {
   async getEntity(
     key: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<Entity> {
     if (!key) {
       throw new TangoValidationError("Entity key (UEI or CAGE) is required");
     }
@@ -1784,7 +1809,7 @@ export class TangoClient {
   // Forecasts
   // ---------------------------------------------------------------------------
 
-  async listForecasts(options: ListForecastsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listForecasts(options: ListForecastsOptions = {}): Promise<PaginatedResponse<Forecast>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
@@ -1816,10 +1841,7 @@ export class TangoClient {
   }
 
   /** Get a single forecast by id (`/api/forecasts/{id}/`). */
-  async getForecast(
-    id: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getForecast(id: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Forecast> {
     if (!id) throw new TangoValidationError("Forecast id is required");
 
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
@@ -1853,7 +1875,7 @@ export class TangoClient {
    * Every other row is shaped exactly as before.
    * `upstreamWarnings` on the page lists the parts of a combined listing the API could not include, such as `ebuy: unavailable`.
    */
-  async listOpportunities(options: ListOpportunitiesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listOpportunities(options: ListOpportunitiesOptions = {}): Promise<PaginatedResponse<Opportunity | EbuyOpportunityRecord>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
@@ -1888,7 +1910,7 @@ export class TangoClient {
   async getOpportunity(
     opportunityId: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<Opportunity> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
 
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
@@ -1913,7 +1935,7 @@ export class TangoClient {
   // Notices
   // ---------------------------------------------------------------------------
 
-  async listNotices(options: ListNoticesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listNotices(options: ListNoticesOptions = {}): Promise<PaginatedResponse<Notice>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
@@ -1945,10 +1967,7 @@ export class TangoClient {
   }
 
   /** Get a single notice by id (`/api/notices/{notice_id}/`). */
-  async getNotice(
-    noticeId: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getNotice(noticeId: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Notice> {
     if (!noticeId) throw new TangoValidationError("notice_id is required");
 
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
@@ -1973,7 +1992,7 @@ export class TangoClient {
   // Grants
   // ---------------------------------------------------------------------------
 
-  async listGrants(options: ListGrantsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listGrants(options: ListGrantsOptions = {}): Promise<PaginatedResponse<Grant>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", grantId, ...filters } = options;
 
     const params: AnyRecord = {
@@ -2010,10 +2029,7 @@ export class TangoClient {
   }
 
   /** Get a single grant by its grant id (`/api/grants/{grant_id}/`). */
-  async getGrant(
-    grantId: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getGrant(grantId: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<Grant> {
     if (!grantId) throw new TangoValidationError("grant_id is required");
 
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
@@ -2038,7 +2054,7 @@ export class TangoClient {
   // Vehicles (Awards)
   // ---------------------------------------------------------------------------
 
-  async listVehicles(options: ListVehiclesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listVehicles(options: ListVehiclesOptions = {}): Promise<PaginatedResponse<Vehicle>> {
     const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search, ...filters } = options;
 
     const params: AnyRecord = {
@@ -2075,7 +2091,7 @@ export class TangoClient {
   async getVehicle(
     uuid: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string; search?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<Vehicle> {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
@@ -2117,7 +2133,7 @@ export class TangoClient {
       /** Full-text search over the vehicle's awardees. */
       search?: string;
     } = {},
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
+  ): Promise<PaginatedResponse<IDV>> {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
@@ -2166,7 +2182,7 @@ export class TangoClient {
       joiner?: string;
       ordering?: string;
     } = {},
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
+  ): Promise<PaginatedResponse<Contract>> {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
@@ -2203,7 +2219,7 @@ export class TangoClient {
   // IDVs (Awards)
   // ---------------------------------------------------------------------------
 
-  async listIdvs(options: ListIdvsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listIdvs(options: ListIdvsOptions = {}): Promise<PaginatedResponse<IDV>> {
     const { limit = 25, cursor = null, shape, flat = false, flatLists = false, joiner = ".", ...filters } = options;
 
     const params: AnyRecord = {
@@ -2231,10 +2247,7 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>({ ...data, results });
   }
 
-  async getIdv(
-    key: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getIdv(key: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<IDV> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
@@ -2262,7 +2275,7 @@ export class TangoClient {
   async listIdvAwards(
     key: string,
     options: ListContractsOptions & { cursor?: string | null; joiner?: string } = {},
-  ): Promise<PaginatedResponse<Record<string, unknown>>> {
+  ): Promise<PaginatedResponse<Contract>> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
@@ -2296,7 +2309,7 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>({ ...data, results });
   }
 
-  async listIdvChildIdvs(options: { key: string } & ListIdvsOptions): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listIdvChildIdvs(options: { key: string } & ListIdvsOptions): Promise<PaginatedResponse<IDV>> {
     const { key, ...rest } = options;
     if (!key) {
       throw new TangoValidationError("IDV key is required");
@@ -2576,84 +2589,84 @@ export class TangoClient {
     }
   }
 
-  iterateContracts(options: ListContractsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listContracts", options);
+  iterateContracts(options: ListContractsOptions = {}): AsyncIterableIterator<Contract> {
+    return this.iterate<Contract>("listContracts", options);
   }
 
-  iterateEntities(options: ListEntitiesOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listEntities", options);
+  iterateEntities(options: ListEntitiesOptions = {}): AsyncIterableIterator<Entity> {
+    return this.iterate<Entity>("listEntities", options);
   }
 
-  iterateOpportunities(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listOpportunities", options);
+  iterateOpportunities(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Opportunity | EbuyOpportunityRecord> {
+    return this.iterate<Opportunity | EbuyOpportunityRecord>("listOpportunities", options);
   }
 
-  iterateNotices(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listNotices", options);
+  iterateNotices(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Notice> {
+    return this.iterate<Notice>("listNotices", options);
   }
 
-  iterateGrants(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listGrants", options);
+  iterateGrants(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Grant> {
+    return this.iterate<Grant>("listGrants", options);
   }
 
-  iterateForecasts(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listForecasts", options);
+  iterateForecasts(options: ListOptionsBase & Record<string, unknown> = {}): AsyncIterableIterator<Forecast> {
+    return this.iterate<Forecast>("listForecasts", options);
   }
 
-  iterateIdvs(options: ListIdvsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listIdvs", options);
+  iterateIdvs(options: ListIdvsOptions = {}): AsyncIterableIterator<IDV> {
+    return this.iterate<IDV>("listIdvs", options);
   }
 
-  iterateVehicles(options: ListVehiclesOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listVehicles", options);
+  iterateVehicles(options: ListVehiclesOptions = {}): AsyncIterableIterator<Vehicle> {
+    return this.iterate<Vehicle>("listVehicles", options);
   }
 
-  iterateDibbsRfqs(options: ListDibbsRfqsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listDibbsRfqs", options);
+  iterateDibbsRfqs(options: ListDibbsRfqsOptions = {}): AsyncIterableIterator<DibbsRfq> {
+    return this.iterate<DibbsRfq>("listDibbsRfqs", options);
   }
 
-  iterateDibbsRfps(options: ListDibbsRfpsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listDibbsRfps", options);
+  iterateDibbsRfps(options: ListDibbsRfpsOptions = {}): AsyncIterableIterator<DibbsRfp> {
+    return this.iterate<DibbsRfp>("listDibbsRfps", options);
   }
 
-  iterateDibbsAwards(options: ListDibbsAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listDibbsAwards", options);
+  iterateDibbsAwards(options: ListDibbsAwardsOptions = {}): AsyncIterableIterator<DibbsAward> {
+    return this.iterate<DibbsAward>("listDibbsAwards", options);
   }
 
-  iterateExclusions(options: ListExclusionsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listExclusions", options);
+  iterateExclusions(options: ListExclusionsOptions = {}): AsyncIterableIterator<Exclusion> {
+    return this.iterate<Exclusion>("listExclusions", options);
   }
 
-  iterateSbirTopics(options: ListSbirTopicsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listSbirTopics", options);
+  iterateSbirTopics(options: ListSbirTopicsOptions = {}): AsyncIterableIterator<SbirTopic> {
+    return this.iterate<SbirTopic>("listSbirTopics", options);
   }
 
-  iterateSbirSolicitations(options: ListSbirSolicitationsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listSbirSolicitations", options);
+  iterateSbirSolicitations(options: ListSbirSolicitationsOptions = {}): AsyncIterableIterator<SbirSolicitation> {
+    return this.iterate<SbirSolicitation>("listSbirSolicitations", options);
   }
 
-  iterateSledOpportunities(options: ListSledOpportunitiesOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listSledOpportunities", options);
+  iterateSledOpportunities(options: ListSledOpportunitiesOptions = {}): AsyncIterableIterator<SledOpportunity> {
+    return this.iterate<SledOpportunity>("listSledOpportunities", options);
   }
 
-  iterateSledForecasts(options: ListSledForecastsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listSledForecasts", options);
+  iterateSledForecasts(options: ListSledForecastsOptions = {}): AsyncIterableIterator<SledForecast> {
+    return this.iterate<SledForecast>("listSledForecasts", options);
   }
 
-  iterateAssistanceGrants(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listAssistanceGrants", options);
+  iterateAssistanceGrants(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
+    return this.iterate<AssistanceAward>("listAssistanceGrants", options);
   }
 
-  iterateAssistanceLoans(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listAssistanceLoans", options);
+  iterateAssistanceLoans(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
+    return this.iterate<AssistanceAward>("listAssistanceLoans", options);
   }
 
-  iterateAssistanceDirectPayments(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listAssistanceDirectPayments", options);
+  iterateAssistanceDirectPayments(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
+    return this.iterate<AssistanceAward>("listAssistanceDirectPayments", options);
   }
 
-  iterateAssistanceOther(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
-    return this.iterate<Record<string, unknown>>("listAssistanceOther", options);
+  iterateAssistanceOther(options: ListAssistanceAwardsOptions = {}): AsyncIterableIterator<AssistanceAward> {
+    return this.iterate<AssistanceAward>("listAssistanceOther", options);
   }
 
   /** Walk every page of `listAgencies()`, yielding each row. */
@@ -3079,51 +3092,51 @@ export class TangoClient {
   }
 
   /** List NAICS codes. */
-  async listNaics(options: ListNaicsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listNaics(options: ListNaicsOptions = {}): Promise<PaginatedResponse<Naics>> {
     return this._genericPaginatedList("/api/naics/", options);
   }
 
   /** Get a single NAICS code by its 6-digit code. */
-  async getNaics(code: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getNaics(code: string, options: ShapeOptions = {}): Promise<Naics> {
     if (!code) throw new TangoValidationError("NAICS code is required");
     return this._rawGet(`/api/naics/${encodeURIComponent(code)}/`, options);
   }
 
   /** List PSC (Product/Service) codes. */
-  async listPsc(options: ListPscOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listPsc(options: ListPscOptions = {}): Promise<PaginatedResponse<Psc>> {
     return this._genericPaginatedList("/api/psc/", options);
   }
 
   /** Get a single PSC code. */
-  async getPsc(code: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getPsc(code: string, options: ShapeOptions = {}): Promise<Psc> {
     if (!code) throw new TangoValidationError("PSC code is required");
     return this._rawGet(`/api/psc/${encodeURIComponent(code)}/`, options);
   }
 
   /** List GSA MAS SINs. */
-  async listMasSins(options: ListMasSinsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listMasSins(options: ListMasSinsOptions = {}): Promise<PaginatedResponse<MasSin>> {
     return this._genericPaginatedList("/api/mas_sins/", options);
   }
 
   /** Get a single MAS SIN by its identifier. */
-  async getMasSin(sin: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getMasSin(sin: string, options: ShapeOptions = {}): Promise<MasSin> {
     if (!sin) throw new TangoValidationError("MAS SIN is required");
     return this._rawGet(`/api/mas_sins/${encodeURIComponent(sin)}/`, options);
   }
 
   /** List CFDA / Assistance Listings. */
-  async listAssistanceListings(options: ListAssistanceListingsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listAssistanceListings(options: ListAssistanceListingsOptions = {}): Promise<PaginatedResponse<AssistanceListing>> {
     return this._genericPaginatedList("/api/assistance_listings/", options);
   }
 
   /** Get a single Assistance Listing by CFDA number. */
-  async getAssistanceListing(number: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getAssistanceListing(number: string, options: ShapeOptions = {}): Promise<AssistanceListing> {
     if (!number) throw new TangoValidationError("Assistance listing number is required");
     return this._rawGet(`/api/assistance_listings/${encodeURIComponent(number)}/`, options);
   }
 
   /** List organizations (the canonical agency/dept/office hierarchy). */
-  async listOrganizations(options: ListOrganizationsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listOrganizations(options: ListOrganizationsOptions = {}): Promise<PaginatedResponse<Organization>> {
     const { type, ...rest } = options;
     return this._genericPaginatedList(
       "/api/organizations/",
@@ -3136,18 +3149,18 @@ export class TangoClient {
    * Get a single organization by identifier. The API accepts multiple identifier
    * shapes (CGAC, FPDS, short code, slug, etc.).
    */
-  async getOrganization(identifier: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getOrganization(identifier: string, options: ShapeOptions = {}): Promise<Organization> {
     if (!identifier) throw new TangoValidationError("Organization identifier is required");
     return this._rawGet(`/api/organizations/${encodeURIComponent(identifier)}/`, options, ShapeConfig.ORGANIZATIONS_MINIMAL);
   }
 
   /** List offices. */
-  async listOffices(options: ListOfficesOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listOffices(options: ListOfficesOptions = {}): Promise<PaginatedResponse<Office>> {
     return this._genericPaginatedList("/api/offices/", options);
   }
 
   /** Get a single office by code. */
-  async getOffice(code: string): Promise<AnyRecord> {
+  async getOffice(code: string): Promise<Office> {
     if (!code) throw new TangoValidationError("Office code is required");
     return await this.http.get<AnyRecord>(`/api/offices/${encodeURIComponent(code)}/`);
   }
@@ -3159,7 +3172,7 @@ export class TangoClient {
    * departments endpoint is retained for backward compatibility and will be
    * removed in a future API version. See #1461 (legacy agency tables retirement).
    */
-  async listDepartments(options: ListDepartmentsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listDepartments(options: ListDepartmentsOptions = {}): Promise<PaginatedResponse<Department>> {
     return this._genericPaginatedList("/api/departments/", options);
   }
 
@@ -3168,40 +3181,40 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** List OTA (Other Transaction Authority) award actions. */
-  async listOtas(options: ListOtasOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listOtas(options: ListOtasOptions = {}): Promise<PaginatedResponse<OTA>> {
     return this._cursorPaginatedList("/api/otas/", options, ShapeConfig.OTAS_MINIMAL);
   }
 
   /** Get a single OTA by its key. */
-  async getOta(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getOta(key: string, options: ShapeOptions = {}): Promise<OTA> {
     if (!key) throw new TangoValidationError("OTA key is required");
     return this._rawGet(`/api/otas/${encodeURIComponent(key)}/`, options, ShapeConfig.OTAS_MINIMAL);
   }
 
   /** List OTIDV (Other Transaction IDV) parents. */
-  async listOtidvs(options: ListOtidvsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listOtidvs(options: ListOtidvsOptions = {}): Promise<PaginatedResponse<OTIDV>> {
     return this._cursorPaginatedList("/api/otidvs/", options, ShapeConfig.OTIDVS_MINIMAL);
   }
 
   /** Get a single OTIDV by its key. */
-  async getOtidv(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getOtidv(key: string, options: ShapeOptions = {}): Promise<OTIDV> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
     return this._rawGet(`/api/otidvs/${encodeURIComponent(key)}/`, options, ShapeConfig.OTIDVS_MINIMAL);
   }
 
   /** List child awards under an OTIDV. */
-  async listOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): Promise<PaginatedResponse<OTA>> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
     return this._cursorPaginatedList(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options, ShapeConfig.CONTRACTS_MINIMAL);
   }
 
   /** List subawards (FSRS / USAspending-derived). */
-  async listSubawards(options: ListSubawardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listSubawards(options: ListSubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
     return this._genericPaginatedList("/api/subawards/", options, ShapeConfig.SUBAWARDS_MINIMAL);
   }
 
   /** Get a single subaward by its key (`/api/subawards/{key}/`). */
-  async getSubaward(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getSubaward(key: string, options: ShapeOptions = {}): Promise<Subaward> {
     if (!key) throw new TangoValidationError("Subaward key is required");
     return this._rawGet(`/api/subawards/${encodeURIComponent(key)}/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
   }
@@ -3261,7 +3274,7 @@ export class TangoClient {
   }
 
   /** List GSA eLibrary contracts. */
-  async listGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): Promise<PaginatedResponse<GsaElibraryContract<WireValues>>> {
     return this._genericPaginatedList("/api/gsa_elibrary_contracts/", options, ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL);
   }
 
@@ -3269,7 +3282,7 @@ export class TangoClient {
   async getGsaElibraryContract(
     uuid: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<GsaElibraryContract> {
     if (!uuid) throw new TangoValidationError("GSA eLibrary contract uuid is required");
     return this._shapedGet(
       `/api/gsa_elibrary_contracts/${encodeURIComponent(uuid)}/`,
@@ -3290,7 +3303,7 @@ export class TangoClient {
    *   await client.listLcats({ uei: "ABCDEF123456" });
    *   await client.listLcats({ idvKey: "GS-00F-XXXX" });
    */
-  async listLcats(options: ListLcatsOptions & { uei?: string; idvKey?: string }): Promise<PaginatedResponse<AnyRecord>> {
+  async listLcats(options: ListLcatsOptions & { uei?: string; idvKey?: string }): Promise<PaginatedResponse<Lcat>> {
     const { uei, idvKey, ...rest } = options ?? {};
     if (!uei && !idvKey) {
       throw new TangoValidationError("listLcats requires either { uei } or { idvKey }");
@@ -3304,7 +3317,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** List budget accounts (`/api/budget/accounts/`). One row per federal account x fiscal year. */
-  async listBudgetAccounts(options: ListBudgetAccountsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listBudgetAccounts(options: ListBudgetAccountsOptions = {}): Promise<PaginatedResponse<BudgetAccount>> {
     const { fiscal_year_gte, fiscal_year_lte, account_title, ...rest } = options;
     const params: AnyRecord = { ...rest };
     // Legacy aliases predate the explicit dunder surface; the API only understands the dunder forms.
@@ -3315,7 +3328,7 @@ export class TangoClient {
   }
 
   /** Get a single budget account by id (`/api/budget/accounts/{id}/`). */
-  async getBudgetAccount(id: string | number, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getBudgetAccount(id: string | number, options: ShapeOptions = {}): Promise<BudgetAccount> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
@@ -3371,15 +3384,12 @@ export class TangoClient {
    *
    * `is_open` is derived at query time from `return_by_date`, so filter with the `open` option rather than shaping on `is_open`.
    */
-  async listDibbsRfqs(options: ListDibbsRfqsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listDibbsRfqs(options: ListDibbsRfqsOptions = {}): Promise<PaginatedResponse<DibbsRfq>> {
     return this._shapedPaginatedList("/api/dibbs/rfqs/", "DibbsRfq", ShapeConfig.DIBBS_RFQS_MINIMAL, options);
   }
 
   /** Get a single DIBBS RFQ by uuid (`/api/dibbs/rfqs/{uuid}/`). */
-  async getDibbsRfq(
-    uuid: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getDibbsRfq(uuid: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<DibbsRfq> {
     if (!uuid) throw new TangoValidationError("DIBBS RFQ uuid is required");
     return this._shapedGet(`/api/dibbs/rfqs/${encodeURIComponent(uuid)}/`, "DibbsRfq", ShapeConfig.DIBBS_RFQS_MINIMAL, options);
   }
@@ -3389,15 +3399,12 @@ export class TangoClient {
    *
    * `is_open` is derived at query time from `closes_date`, so filter with the `open` option rather than shaping on `is_open`.
    */
-  async listDibbsRfps(options: ListDibbsRfpsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listDibbsRfps(options: ListDibbsRfpsOptions = {}): Promise<PaginatedResponse<DibbsRfp>> {
     return this._shapedPaginatedList("/api/dibbs/rfps/", "DibbsRfp", ShapeConfig.DIBBS_RFPS_MINIMAL, options);
   }
 
   /** Get a single DIBBS RFP by uuid (`/api/dibbs/rfps/{uuid}/`). */
-  async getDibbsRfp(
-    uuid: string,
-    options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  async getDibbsRfp(uuid: string, options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {}): Promise<DibbsRfp> {
     if (!uuid) throw new TangoValidationError("DIBBS RFP uuid is required");
     return this._shapedGet(`/api/dibbs/rfps/${encodeURIComponent(uuid)}/`, "DibbsRfp", ShapeConfig.DIBBS_RFPS_MINIMAL, options);
   }
@@ -3409,7 +3416,7 @@ export class TangoClient {
    * Never sum it across rows — doing so multiplies the value by the line-item count.
    * Deduplicate on `award_number` + `delivery_order_number` first.
    */
-  async listDibbsAwards(options: ListDibbsAwardsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listDibbsAwards(options: ListDibbsAwardsOptions = {}): Promise<PaginatedResponse<DibbsAward>> {
     return this._shapedPaginatedList("/api/dibbs/awards/", "DibbsAward", ShapeConfig.DIBBS_AWARDS_MINIMAL, options);
   }
 
@@ -3417,7 +3424,7 @@ export class TangoClient {
   async getDibbsAward(
     uuid: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<DibbsAward> {
     if (!uuid) throw new TangoValidationError("DIBBS award uuid is required");
     return this._shapedGet(`/api/dibbs/awards/${encodeURIComponent(uuid)}/`, "DibbsAward", ShapeConfig.DIBBS_AWARDS_MINIMAL, options);
   }
@@ -3431,7 +3438,7 @@ export class TangoClient {
    *
    * `is_currently_excluded` is derived at query time from the activate/termination dates, so filter with the `active` option rather than shaping on `is_currently_excluded`.
    */
-  async listExclusions(options: ListExclusionsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listExclusions(options: ListExclusionsOptions = {}): Promise<PaginatedResponse<Exclusion>> {
     return this._shapedPaginatedList("/api/exclusions/", "Exclusion", ShapeConfig.EXCLUSIONS_MINIMAL, options);
   }
 
@@ -3439,7 +3446,7 @@ export class TangoClient {
   async getExclusion(
     exclusionKey: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<Exclusion> {
     if (!exclusionKey) throw new TangoValidationError("exclusion_key is required");
     return this._shapedGet(`/api/exclusions/${encodeURIComponent(exclusionKey)}/`, "Exclusion", ShapeConfig.EXCLUSIONS_MINIMAL, options);
   }
@@ -3449,7 +3456,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** List SBIR/STTR topics (`/api/sbir/topics/`). */
-  async listSbirTopics(options: ListSbirTopicsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listSbirTopics(options: ListSbirTopicsOptions = {}): Promise<PaginatedResponse<SbirTopic>> {
     return this._shapedPaginatedList("/api/sbir/topics/", "SbirTopic", ShapeConfig.SBIR_TOPICS_MINIMAL, options);
   }
 
@@ -3457,13 +3464,13 @@ export class TangoClient {
   async getSbirTopic(
     topicId: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<SbirTopic> {
     if (!topicId) throw new TangoValidationError("topic_id is required");
     return this._shapedGet(`/api/sbir/topics/${encodeURIComponent(topicId)}/`, "SbirTopic", ShapeConfig.SBIR_TOPICS_MINIMAL, options);
   }
 
   /** List DoD DSIP SBIR/STTR solicitations (`/api/sbir/solicitations/`). */
-  async listSbirSolicitations(options: ListSbirSolicitationsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listSbirSolicitations(options: ListSbirSolicitationsOptions = {}): Promise<PaginatedResponse<SbirSolicitation>> {
     return this._shapedPaginatedList("/api/sbir/solicitations/", "SbirSolicitation", ShapeConfig.SBIR_SOLICITATIONS_MINIMAL, options);
   }
 
@@ -3471,7 +3478,7 @@ export class TangoClient {
   async getSbirSolicitation(
     solicitationId: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<SbirSolicitation> {
     if (!solicitationId) throw new TangoValidationError("solicitation_id is required");
     return this._shapedGet(
       `/api/sbir/solicitations/${encodeURIComponent(solicitationId)}/`,
@@ -3492,7 +3499,7 @@ export class TangoClient {
    *
    * Passing neither `status` nor `active` returns open solicitations only; that default is the API's, and this method deliberately does not synthesize one, since doing so would make `active: false` unreachable.
    */
-  async listSledOpportunities(options: ListSledOpportunitiesOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listSledOpportunities(options: ListSledOpportunitiesOptions = {}): Promise<PaginatedResponse<SledOpportunity>> {
     return this._shapedPaginatedList("/api/sled/opportunities/", "SledOpportunity", ShapeConfig.SLED_OPPORTUNITIES_MINIMAL, options);
   }
 
@@ -3504,7 +3511,7 @@ export class TangoClient {
   async getSledOpportunity(
     opportunityId: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<SledOpportunity> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
     return this._shapedGet(
       `/api/sled/opportunities/${encodeURIComponent(opportunityId)}/`,
@@ -3549,7 +3556,7 @@ export class TangoClient {
    *
    * Forecasts carry no liveness at all — there is no deadline to have passed, so there is no `status` option and no open-only default. Currency is the caller's call from `estimated_advertisement_date`, which is the START of the published quarter rather than a posting date.
    */
-  async listSledForecasts(options: ListSledForecastsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listSledForecasts(options: ListSledForecastsOptions = {}): Promise<PaginatedResponse<SledForecast>> {
     return this._shapedPaginatedList("/api/sled/forecasts/", "SledForecast", ShapeConfig.SLED_FORECASTS_MINIMAL, options);
   }
 
@@ -3557,7 +3564,7 @@ export class TangoClient {
   async getSledForecast(
     forecastId: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<SledForecast> {
     if (!forecastId) throw new TangoValidationError("forecast_id is required");
     return this._shapedGet(
       `/api/sled/forecasts/${encodeURIComponent(forecastId)}/`,
@@ -3572,7 +3579,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** List bid protests from GAO, the Court of Federal Claims (COFC) and SBA OHA. */
-  async listProtests(options: ListProtestsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listProtests(options: ListProtestsOptions = {}): Promise<PaginatedResponse<ProtestRecord>> {
     return this._genericPaginatedList("/api/protests/", options, ShapeConfig.PROTESTS_MINIMAL);
   }
 
@@ -3593,7 +3600,7 @@ export class TangoClient {
    *
    * Without a `shape` the API returns a core subset of the decision, so shape explicitly for the rest. `decision_text` is Enterprise-only and its key is absent, not null, below that tier.
    */
-  async listContractAppeals(options: ListContractAppealsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listContractAppeals(options: ListContractAppealsOptions = {}): Promise<PaginatedResponse<ContractAppealRecord>> {
     return this._genericPaginatedList("/api/contract_appeals/", options, ShapeConfig.CONTRACT_APPEALS_MINIMAL);
   }
 
@@ -3613,7 +3620,7 @@ export class TangoClient {
    *
    * `document_number` is not unique on its own: the Federal Register reused some numbers before 2016, so `document_number` can match more than one document.
    */
-  async listFederalRegisterDocuments(options: ListFederalRegisterDocumentsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listFederalRegisterDocuments(options: ListFederalRegisterDocumentsOptions = {}): Promise<PaginatedResponse<FederalRegisterDocument>> {
     return this._shapedPaginatedList("/api/federal_register/", "FederalRegisterDocument", ShapeConfig.FEDERAL_REGISTER_MINIMAL, options);
   }
 
@@ -3627,7 +3634,7 @@ export class TangoClient {
   async getFederalRegisterDocument(
     uuid: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<FederalRegisterDocument> {
     if (!uuid) throw new TangoValidationError("Federal Register document uuid is required");
     return this._shapedGet(
       `/api/federal_register/${encodeURIComponent(uuid)}/`,
@@ -3650,7 +3657,7 @@ export class TangoClient {
    *
    * These are awards an agency has already obligated, from USAspending. Grant opportunities you can apply for are `listGrants()`; an award's `funding_opportunity_number` names the opportunity it was made under.
    */
-  async listAssistanceGrants(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listAssistanceGrants(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<AssistanceAward>> {
     return this._assistanceAwardList("grants", options);
   }
 
@@ -3658,7 +3665,7 @@ export class TangoClient {
   async getAssistanceGrant(
     key: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<AssistanceAward> {
     return this._assistanceAwardGet("grants", key, options);
   }
 
@@ -3683,7 +3690,7 @@ export class TangoClient {
    *
    * On a loan, `pragmatic_obligations` is the subsidy cost, the figure comparable with the other groups; `face_value_of_loan` is the loan's face value.
    */
-  async listAssistanceLoans(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listAssistanceLoans(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<AssistanceAward>> {
     return this._assistanceAwardList("loans", options);
   }
 
@@ -3691,7 +3698,7 @@ export class TangoClient {
   async getAssistanceLoan(
     key: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<AssistanceAward> {
     return this._assistanceAwardGet("loans", key, options);
   }
 
@@ -3709,7 +3716,7 @@ export class TangoClient {
   }
 
   /** List direct-payment awards (`/api/assistance/direct_payments/`; direct payments for specified or unrestricted use, `F006`, `F007`). Requires Tango API 5.12.0. */
-  async listAssistanceDirectPayments(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listAssistanceDirectPayments(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<AssistanceAward>> {
     return this._assistanceAwardList("direct_payments", options);
   }
 
@@ -3717,7 +3724,7 @@ export class TangoClient {
   async getAssistanceDirectPayment(
     key: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<AssistanceAward> {
     return this._assistanceAwardGet("direct_payments", key, options);
   }
 
@@ -3738,7 +3745,7 @@ export class TangoClient {
   }
 
   /** List other assistance awards (`/api/assistance/other/`; insurance, asset forfeiture, property sales and other financial assistance, `F005`, `F008`-`F010`). Requires Tango API 5.12.0. */
-  async listAssistanceOther(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listAssistanceOther(options: ListAssistanceAwardsOptions = {}): Promise<PaginatedResponse<AssistanceAward>> {
     return this._assistanceAwardList("other", options);
   }
 
@@ -3746,7 +3753,7 @@ export class TangoClient {
   async getAssistanceOther(
     key: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<AssistanceAward> {
     return this._assistanceAwardGet("other", key, options);
   }
 
@@ -3839,7 +3846,7 @@ export class TangoClient {
    *
    * A generated announcement is dropped when an official release covers the same award. Announcements DoD later withdrew are hidden unless `include_withdrawn` is `true`.
    */
-  async listAwardAnnouncements(options: ListAwardAnnouncementsOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listAwardAnnouncements(options: ListAwardAnnouncementsOptions = {}): Promise<PaginatedResponse<AwardAnnouncement>> {
     return this._shapedPaginatedList("/api/news/award_announcements/", "AwardAnnouncement", ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL, options);
   }
 
@@ -3851,7 +3858,7 @@ export class TangoClient {
   async getAwardAnnouncement(
     uuid: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<AwardAnnouncement> {
     if (!uuid) throw new TangoValidationError("Award announcement uuid is required");
     return this._shapedGet(
       `/api/news/award_announcements/${encodeURIComponent(uuid)}/`,
@@ -3919,12 +3926,12 @@ export class TangoClient {
   }
 
   /** List IT Dashboard investments. */
-  async listItDashboard(options: ListItDashboardOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listItDashboard(options: ListItDashboardOptions = {}): Promise<PaginatedResponse<ITDashboardInvestment>> {
     return this._genericPaginatedList("/api/itdashboard/", options, ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL);
   }
 
   /** Get a single IT Dashboard investment by UII. */
-  async getItDashboard(uii: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getItDashboard(uii: string, options: ShapeOptions = {}): Promise<ITDashboardInvestment> {
     if (!uii) throw new TangoValidationError("IT Dashboard UII is required");
     return this._rawGet(`/api/itdashboard/${encodeURIComponent(uii)}/`, options, ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE);
   }
@@ -4008,13 +4015,13 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** Get a single department by code. */
-  async getDepartment(code: string): Promise<AnyRecord> {
+  async getDepartment(code: string): Promise<Department> {
     if (!code) throw new TangoValidationError("Department code is required");
     return await this.http.get<AnyRecord>(`/api/departments/${encodeURIComponent(code)}/`);
   }
 
   /** Get a single business type by code. */
-  async getBusinessType(code: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+  async getBusinessType(code: string, options: ShapeOptions = {}): Promise<BusinessType> {
     if (!code) throw new TangoValidationError("Business type code is required");
     return this._rawGet(`/api/business_types/${encodeURIComponent(code)}/`, options);
   }
@@ -4034,33 +4041,33 @@ export class TangoClient {
   }
 
   /** List contracts awarded to an entity (`/api/entities/{uei}/contracts/`). */
-  async listEntityContracts(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listEntityContracts(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<Contract<WireValues>>> {
     return this._entitySubresource(uei, "contracts", options, ShapeConfig.CONTRACTS_MINIMAL);
   }
 
   /** List IDVs held by an entity (`/api/entities/{uei}/idvs/`). */
-  async listEntityIdvs(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listEntityIdvs(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<IDV<WireValues>>> {
     return this._entitySubresource(uei, "idvs", options, ShapeConfig.IDVS_MINIMAL);
   }
 
   /** List OTAs held by an entity (`/api/entities/{uei}/otas/`). */
-  async listEntityOtas(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listEntityOtas(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<OTA>> {
     return this._entitySubresource(uei, "otas", options, ShapeConfig.OTAS_MINIMAL);
   }
 
   /** List OTIDVs held by an entity (`/api/entities/{uei}/otidvs/`). */
-  async listEntityOtidvs(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listEntityOtidvs(uei: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<OTIDV>> {
     return this._entitySubresource(uei, "otidvs", options, ShapeConfig.OTIDVS_MINIMAL);
   }
 
   /** List subawards for an entity (`/api/entities/{uei}/subawards/`). */
-  async listEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
     if (!uei) throw new TangoValidationError("UEI is required");
     return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/subawards/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
   }
 
   /** List Labor Categories (LCATs) for an entity (`/api/entities/{uei}/lcats/`). */
-  async listEntityLcats(uei: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listEntityLcats(uei: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<Lcat>> {
     if (!uei) throw new TangoValidationError("UEI is required");
     return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/lcats/`, options);
   }
@@ -4089,7 +4096,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** List Labor Categories under an IDV (`/api/idvs/{key}/lcats/`). */
-  async listIdvLcats(key: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listIdvLcats(key: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<Lcat>> {
     if (!key) throw new TangoValidationError("IDV key is required");
     return this._genericPaginatedList(`/api/idvs/${encodeURIComponent(key)}/lcats/`, options);
   }
@@ -4108,12 +4115,12 @@ export class TangoClient {
   }
 
   /** List contracts where this agency is the awarding agency. */
-  async listAgencyAwardingContracts(code: string, options: AgencyContractsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listAgencyAwardingContracts(code: string, options: AgencyContractsOptions = {}): Promise<PaginatedResponse<Contract<WireValues>>> {
     return this._agencyContracts(code, "awarding", options);
   }
 
   /** List contracts where this agency is the funding agency. */
-  async listAgencyFundingContracts(code: string, options: AgencyContractsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async listAgencyFundingContracts(code: string, options: AgencyContractsOptions = {}): Promise<PaginatedResponse<Contract<WireValues>>> {
     return this._agencyContracts(code, "funding", options);
   }
 

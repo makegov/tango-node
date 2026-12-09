@@ -107,7 +107,7 @@ const shaped = factory.createOne("Contract", spec, {
 
 ## Type Safety
 
-Node SDK enforces shape correctness at runtime and guarantees nested structures. The client materializes responses through ModelFactory, so the shape schema is applied automatically. TypeScript interfaces are not codegenerated per shape at build time; the SDK exports lightweight model interfaces in `@makegov/tango-node/models` for convenience.
+Node SDK enforces shape correctness at runtime and guarantees nested structures. The client materializes responses through ModelFactory, so the shape schema is applied automatically. TypeScript interfaces are not generated per shape; each list and get method returns its resource's model from `@makegov/tango-node/models`, with every field optional and dates and decimals typed the way the factory returns them.
 
 ---
 

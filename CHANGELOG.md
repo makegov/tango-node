@@ -28,6 +28,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`verbose` on `listSledOpportunities()`, `search` on `listVehicleAwardees()`, `joiner` on `getBudgetAccount()`**, and the subaward filters (`award_key`, `awarding_agency`, `funding_agency`, `fiscal_year` and its bounds, `prime_uei`, `sub_uei`, `recipient`) typed on `listEntitySubawards()`.
 - **An `iterate*` helper for every paginated list**: 51 new ones, each following `next` with its route's own `page` or `cursor`. `iterate()` accepts every list name and takes a sub-resource list's parent id first, as in `iterate("listEntityContracts", uei, options)`.
 - **Subgrants**: `listSubgrants()`, `getSubgrant()`, `listAssistance{Grant,Loan,DirectPayment,Other}Subgrants()`, and `listEntitySubgrants()`, with `iterate*` twins and typed `ListSubgrantsOptions`. Subgrants are subawards under grants; the API serves them only where enabled.
+- **Models for every shaped resource**, adding `OTA`, `OTIDV`, `Subaward`, `Subgrant`, `GsaElibraryContract`, `Lcat`, `Organization`, `Office`, `ITDashboardInvestment`, and one per lookup resource, plus `CodeDescription`, `ParsedValues`, `WireValues`, and `ValueMode`.
 
 ### Changed
 
@@ -39,6 +40,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ShapeConfig.SLED_OPPORTUNITIES_MINIMAL` and `SLED_OPPORTUNITIES_COMPREHENSIVE` include `delisted_at`**, matching tango-python, so the SLED defaults say when a portal stopped listing a solicitation.
 - **Behavior change: 28 more methods send a default shape**, as tango-python does, so a call with no `shape` returns that preset's fields rather than the API's wider default; `docs/SHAPES.md` lists each method's preset. Pass `shape: ""` for the API's default.
 - **Behavior change: default `limit` matches tango-python.** The four assistance `…Listings()` methods page at 10 (was 25) and `getContractTransactions()` at 100 (was 25).
+- **List, get, and iterate methods return typed models, not `Record<string, unknown>`.** Fields follow the API's shape tree, all optional, and an index signature keeps aliased or new keys readable (see `docs/API_REFERENCE.md#typed-models`).
+- **Model dates and decimals match what each method returns.** Methods that parse the shaped response type them as `Date` and decimal strings, methods that return the API's JSON as sent as ISO strings and numbers, and `Contract`, `IDV`, and `GsaElibraryContract` take a `ValueMode` for both.
+- **Breaking for type-checked callers: the existing model interfaces changed shape.** Formerly required fields such as `IDV.key` and `Opportunity.title` are optional and most fields admit `null`, so code reading them as always present may need a check; `getAgency()` returns `Agency`, not `AgencyRecord`.
 
 ### Deprecated
 
@@ -46,9 +50,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`AgencyRecord.agency_id`.** The API's agency payload has no such field, so it was never set; use `code`.
 - **`listIdvTransactions()`'s `cursor` option.** The route is page-numbered and never read it; the SDK no longer sends it. Pass `page`.
 - **`searchOpportunityAttachments()`.** The API retired attachment search and answers 404 for every query; the method now sends only `q`, warns once, and will be removed in the next major version.
+- **`AssistanceCodeDescription`, `AssistanceOfficers`, and `DibbsOrganizationPayload`** — use the shared `CodeDescription`, `AwardOfficers`, and `OrganizationOfficePayload`; `Entity.key` is deprecated too, since the API's entity shape has no such field.
 
 ### Fixed
 
+- **Aliased shape fields come back.** A `name::alias` field was dropped from parsed responses because the client looked it up by name; it now reads the alias the API returns it under.
 - **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK still parsed every row against it, so an eBuy row came back with little more than `title`, and a combined listing's SAM row lost `domain`, `notice_id`, and every other field outside the shape. Those rows now come back as the API sent them (eBuy rows as `EbuyOpportunityRecord`), in the API's order, and `iterateOpportunities()` inherits the fix. A row with no `domain` key is shaped exactly as before.
 - **Array filters go out the way the API reads them.** An array value was sent as repeated keys, which most filters read as only the last value; it is now joined with `|`, or with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters.
 - **`listOrganizations()` takes several `type` values.** `type` accepts an array, sent as repeated keys, the one form that filter reads.

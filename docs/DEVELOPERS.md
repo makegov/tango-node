@@ -307,29 +307,16 @@ for (const c of contracts.results) {
 
 ## Type Safety and IDE Support
 
-The SDK exports TypeScript interfaces for all models in `@makegov/tango-node/models`. These are fixed interfaces for the full model shape — they are not per-shape generated types. For type annotations on shaped results, use your own `interface` or type the result directly.
+Every list, get, and iterate method of a shaped resource returns that resource's model from `@makegov/tango-node/models`, so `client.listContracts()` resolves to `PaginatedResponse<Contract>`. A model's fields are the API's shape tree for the resource, all optional, because the shape decides which ones come back. Dates arrive as `Date` and decimals as strings from methods that parse the shaped response; methods that return the API's JSON as sent use the `WireValues` form of the model (ISO strings and numbers). The API reference's [Typed models](API_REFERENCE.md#typed-models) section lists which is which.
 
-### Using model interfaces
+### Narrowing to the fields you asked for
+
+TypeScript can't infer which fields a shape string requests, so every field reads as possibly absent. When you want the compiler to hold you to a shape, narrow the model with `Pick` and `Required`:
 
 ```ts
 import type { Contract } from "@makegov/tango-node/models";
 
-// Full Contract interface — useful as a reference for field names
-const c: Contract = contracts.results[0] as Contract;
-```
-
-### Typing shaped results manually
-
-Because TypeScript cannot statically infer which fields a shape string requests, shaped objects are typed as `Record<string, unknown>` at the result level. Narrow explicitly when you care about type checking:
-
-```ts
-interface MinimalContract {
-  key: string;
-  piid: string | null;
-  award_date: Date | null;
-  total_contract_value: string | null;
-  recipient: { display_name: string } | null;
-}
+type MinimalContract = Required<Pick<Contract, "key" | "piid" | "award_date" | "total_contract_value">>;
 
 const contracts = await client.listContracts({
   shape: "key,piid,award_date,total_contract_value,recipient(display_name)",
@@ -337,9 +324,11 @@ const contracts = await client.listContracts({
 
 for (const raw of contracts.results) {
   const c = raw as MinimalContract;
-  console.log(c.piid, c.recipient?.display_name);
+  console.log(c.piid, c.award_date?.toISOString(), raw.recipient?.display_name);
 }
 ```
+
+Aliased fields and keys the model doesn't name are still on the object: every model has a `[key: string]: unknown` index signature, so `c.vendor_name` reads as `unknown`.
 
 ### Runtime validation catches bad shapes early
 
