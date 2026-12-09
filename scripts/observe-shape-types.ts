@@ -1,7 +1,7 @@
 /**
  * Derive contracts/observed_shape_types.json, the SDK type of every shape path, from contracts/observed_types.json, the JSON types prod sent there.
  *
- * contracts/observed_types.json is the cross-SDK record of prod's JSON types per resource and path (every sampled row, old and new), pinned here without its example values; the other three SDKs derive their type maps from the same file.
+ * contracts/observed_types.json is the cross-SDK record of prod's JSON types per resource and path (every sampled row, old and new), without example values; the other three SDKs pin the same bytes and derive their type maps from them.
  * This script applies one rule set to it, so each concept gets one type however prod sends it:
  *   - a code or identifier (`code`, `*_code`, NAICS, PSC, UEI, `*_number`, `*_identifier`) is `str`, though prod sends some as integers;
  *   - a count, rank, year, or index is `int`, though prod sends some as digit strings;
@@ -17,7 +17,7 @@
  * Its readers: scripts/generate-shape-overlay.ts (rerun it after this) and tests/unit/models.typed.test.ts, which also reads the pinned file to send each path in every JSON form prod used.
  *
  * Run: npm run observe-shape-types                     # rewrite the type map from the pinned file
- *      npm run observe-shape-types -- --pin PATH       # re-pin from a fresh cross-SDK observed-types.json, then rewrite
+ *      npm run observe-shape-types -- --pin PATH       # pin a new copy of the shared file, byte for byte, then rewrite
  */
 
 import * as fs from "node:fs";
@@ -189,15 +189,6 @@ export function derive(pinned: PinnedFile): Observed {
   return out;
 }
 
-/** The cross-SDK observed-types file with its example values dropped: types only, nothing prod sent. */
-export function pin(canonical: PinnedFile & { resources: Record<string, Record<string, PinnedPath & { examples?: unknown }>> }): PinnedFile {
-  const resources: PinnedFile["resources"] = {};
-  for (const [resource, entries] of Object.entries(canonical.resources)) {
-    resources[resource] = Object.fromEntries(Object.entries(entries).map(([at, { examples: _examples, ...entry }]) => [at, entry]));
-  }
-  return { source: canonical.source, generated: canonical.generated, resources };
-}
-
 export function readPinned(file = PINNED_PATH): PinnedFile {
   return JSON.parse(fs.readFileSync(file, "utf8")) as PinnedFile;
 }
@@ -227,7 +218,16 @@ function main(): number {
       process.stderr.write("usage: npm run observe-shape-types -- [--pin PATH]\n");
       return 2;
     }
-    fs.writeFileSync(PINNED_PATH, sortedJson(pin(JSON.parse(fs.readFileSync(path.resolve(source), "utf8")))));
+    const bytes = fs.readFileSync(path.resolve(source));
+    // The repo is public: the pinned copy carries types only, never a value prod sent.
+    const withValues = Object.values((JSON.parse(bytes.toString("utf8")) as PinnedFile).resources).some((entries) =>
+      Object.values(entries).some((entry) => "examples" in entry),
+    );
+    if (withValues) {
+      process.stderr.write(`${source} carries example values; pin the copy with them stripped\n`);
+      return 1;
+    }
+    fs.writeFileSync(PINNED_PATH, bytes);
     process.stderr.write(`pinned ${path.relative(REPO_ROOT, PINNED_PATH)}\n`);
   }
   const observed = derive(readPinned());
