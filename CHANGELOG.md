@@ -43,7 +43,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: default `limit` matches tango-python.** The four assistance `…Listings()` methods page at 10 (was 25) and `getContractTransactions()` at 100 (was 25).
 - **List, get, and iterate methods return typed models, not `Record<string, unknown>`.** Fields follow the API's shape tree, all optional (see `docs/API_REFERENCE.md#typed-models`).
 - **Breaking for type-checked callers: the existing model interfaces changed shape.** Formerly required fields such as `IDV.key` and `Opportunity.title` are optional and most fields admit `null`, so code reading them as always present may need a check; `getAgency()` returns `Agency`, not `AgencyRecord`.
-- **Typed OR filters take an array.** About 70 filters the API reads as OR, such as `naics`, `uei`, `awarding_agency`, and `state`, are typed `string | string[]`, and every `ordering` takes an array of fields.
+- **Every typed filter the API reads as several values takes an array**, per `contracts/or_filters.json`: OR filters such as `naics`, `uei`, `state`, and most full-text `search` options are typed `string | string[]`, and every `ordering` and `listOpportunities()`'s `domain` take an array.
 
 ### Breaking
 
@@ -62,6 +62,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`listOpportunities()` sends an `awardee_uei` or `ordering` array.** Both were typed to take one, but the method threw `TangoValidationError` on it.
 - **Numbers go out in plain decimal.** A number from 1e21 up or below 1e-6 went out in exponent form, such as `1e+21`, which the API's number filters don't read; `NaN` and `Infinity` now throw `TangoValidationError` instead of going out as text.
 - **`getEntityBudgetFlows()` returns a `PaginatedResponse`**, like its sibling paged lists `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`; it returned the raw page body.
 - **Choice fields on `Competition` and `Vehicle` are typed `CodeDescription`.** `Competition.contract_type`, `extent_competed`, `solicitation_procedures`, and `other_than_full_and_open_competition`, and `Vehicle.contract_type`, `type_of_idc`, `vehicle_type`, and `who_can_use` were `Record<string, unknown>`, though the API sends each as `{code, description}`.
@@ -94,6 +95,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Internal / Infra
 
+- **`npm run check-or-filters` checks every typed filter against `contracts/or_filters.json`**, the pinned record of which params tango reads as a `|` list, a comma list, or repeated keys. CI fails when an option's type or wire encoding disagrees with it (see `docs/DEVELOPERS.md`).
 - **`scripts/smoke-parity.ts` expects the retired attachment search to answer 404**, so the live smoke no longer reports a guaranteed FAIL, and it stops sending the deprecated `topK`.
 - **`npm run check-model-contract` ties the models to the contract.** A CI gate diffs every model interface's keys against its routes' shape trees, and the typed-model decode test now builds rows from those trees with sampled value types and checks them against the real interfaces (see `docs/DEVELOPERS.md`).
 - **Every list and get method runs through one list helper and one detail helper**, which own paging, the default limit, the shaping params, and row parsing; `iterate()` derives its method names from one list and rejects a name outside it.

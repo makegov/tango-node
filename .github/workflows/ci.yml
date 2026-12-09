@@ -88,6 +88,10 @@ jobs:
         # Diffs each model interface's keys against the contract's shape tree for its routes, and checks the registry parses every declared key and every model carries `extra`.
         run: npx tsx scripts/model-contract.ts
 
+      - name: Check typed filters against the OR list
+        # Each typed filter must take a list exactly when contracts/or_filters.json says the API reads one, and send it joined with `|`, joined with `,`, or as repeated keys, as the list says.
+        run: npx tsx scripts/check-or-filters.ts
+
       - name: Check generated overlay is current
         # Regenerates the overlay and fails on drift, so a contract or curated-schema change that alters generator output can't land without `npm run generate-shape-overlay`.
         run: |

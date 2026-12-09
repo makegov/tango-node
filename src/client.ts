@@ -92,9 +92,70 @@ function encodeList(key: string, values: unknown[], lists: ListEncoding = {}): u
 }
 
 const ORDERING: ListEncoding = { comma: ["ordering"] };
-const AGENCY_LISTS: ListEncoding = { pipe: ["agency"], comma: ["ordering"] };
-const FSC_LISTS: ListEncoding = { pipe: ["fsc"], comma: ["ordering"] };
-const SUBGRANT_LISTS: ListEncoding = { pipe: ["key", "prime_assistance_group"], comma: ["ordering"] };
+const SEARCH_LISTS: ListEncoding = { pipe: ["search"] };
+const SUBAWARD_LISTS: ListEncoding = { pipe: ["awarding_agency", "funding_agency", "recipient"], comma: ["ordering"] };
+const SUBGRANT_LISTS: ListEncoding = { pipe: ["key", "prime_assistance_group", "recipient"], comma: ["ordering"] };
+const DIBBS_RFQ_LISTS: ListEncoding = {
+  pipe: ["fsc", "nsn", "part_number", "solicitation", "purchase_request", "organization", "status_code", "set_aside", "search"],
+  comma: ["ordering"],
+};
+const DIBBS_RFP_LISTS: ListEncoding = {
+  pipe: ["fsc", "nsn", "part_number", "solicitation", "organization", "buyer_code", "search"],
+  comma: ["ordering"],
+};
+const DIBBS_AWARD_LISTS: ListEncoding = {
+  pipe: [
+    "fsc",
+    "award_number",
+    "delivery_order_number",
+    "solicitation",
+    "purchase_request",
+    "nsn",
+    "part_number",
+    "awardee_cage",
+    "entity",
+    "organization",
+    "search",
+  ],
+  comma: ["ordering"],
+};
+const EXCLUSION_LISTS: ListEncoding = {
+  pipe: [
+    "agency",
+    "uei",
+    "entity_uei",
+    "cage_code",
+    "npi",
+    "classification_type",
+    "exclusion_type",
+    "exclusion_program",
+    "excluding_agency_code",
+    "excluding_agency_name",
+    "search",
+  ],
+  comma: ["ordering"],
+};
+const SLED_OPPORTUNITY_LISTS: ListEncoding = {
+  pipe: [
+    "state",
+    "status",
+    "jurisdiction",
+    "agency",
+    "solicitation_number",
+    "solicitation_type",
+    "revision_kind",
+    "naics",
+    "nigp",
+    "unspsc",
+    "category",
+    "category_code",
+    "platform",
+    "native_id",
+    "external_id",
+    "search",
+  ],
+  comma: ["ordering"],
+};
 const AWARD_PIPE = [
   "uei",
   "naics",
@@ -125,6 +186,7 @@ const ASSISTANCE_AWARD_LISTS: ListEncoding = {
     "pop_state",
     "pop_country",
     "pop_zip",
+    "business_funds_indicator",
   ],
   comma: ["ordering"],
 };
@@ -430,15 +492,15 @@ export interface ListContractsOptions extends CursorListOptionsBase {
 }
 
 export interface ListEntitiesOptions extends ListOptionsBase {
-  search?: string;
+  search?: string | string[];
   /** CAGE code (API alias of `cage_code`). */
   cage?: string;
   cage_code?: string;
-  naics?: string;
+  naics?: string | string[];
   name?: string;
-  psc?: string;
+  psc?: string | string[];
   purpose_of_registration_code?: string;
-  socioeconomic?: string;
+  socioeconomic?: string | string[];
   state?: string;
   total_awards_obligated_gte?: number | string;
   total_awards_obligated_lte?: number | string;
@@ -450,15 +512,15 @@ export interface ListEntitiesOptions extends ListOptionsBase {
 export interface ListVehiclesOptions extends ListOptionsBase {
   joiner?: string;
   search?: string;
-  vehicle_type?: string;
-  type_of_idc?: string;
-  contract_type?: string;
-  set_aside?: string;
+  vehicle_type?: string | string[];
+  type_of_idc?: string | string[];
+  contract_type?: string | string[];
+  set_aside?: string | string[];
   who_can_use?: string;
   naics_code?: number | string;
   psc_code?: string;
   program_acronym?: string;
-  agency?: string;
+  agency?: string | string[];
   organization_id?: string;
   total_obligated_min?: number | string;
   total_obligated_max?: number | string;
@@ -531,22 +593,22 @@ export interface ListIdvsOptions {
  * Forecasts list options — matches `tango_python.TangoClient.list_forecasts`.
  */
 export interface ListForecastsOptions extends ListOptionsBase {
-  agency?: string;
+  agency?: string | string[];
   award_date_after?: string;
   award_date_before?: string;
   fiscal_year?: number | string;
   fiscal_year_gte?: number | string;
   fiscal_year_lte?: number | string;
   /** Filter by forecast id (the detail-endpoint identifier). */
-  id?: string | number;
+  id?: string | number | Array<string | number>;
   modified_after?: string;
   modified_before?: string;
-  naics_code?: string;
-  naics_starts_with?: string;
+  naics_code?: string | string[];
+  naics_starts_with?: string | string[];
   ordering?: string | string[];
-  search?: string;
-  source_system?: string;
-  status?: string;
+  search?: string | string[];
+  source_system?: string | string[];
+  status?: string | string[];
   [key: string]: unknown;
 }
 
@@ -557,29 +619,29 @@ export interface ListOpportunitiesOptions extends ListOptionsBase {
   /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
   exact?: boolean;
   active?: boolean;
-  agency?: string;
+  agency?: string | string[];
   first_notice_date_after?: string;
   first_notice_date_before?: string;
   last_notice_date_after?: string;
   last_notice_date_before?: string;
-  naics?: string;
-  notice_type?: string;
+  naics?: string | string[];
+  notice_type?: string | string[];
   /** Filter by opportunity id (the detail-endpoint identifier). */
-  opportunity_id?: string;
+  opportunity_id?: string | string[];
   /** Whether the opportunity has an award, either posted on it or linked to it from a separate award notice. Searches every opportunity rather than only active ones. Requires Tango API 5.5.0. */
   awarded?: boolean;
   /** The awardee's UEI (case-insensitive). Searches every opportunity rather than only active ones. Requires Tango API 5.5.0. Several values OR together: pass an array, or join them with `|`. */
   awardee_uei?: string | string[];
   /** Which listing to search; the API defaults to `"sam"` and returns 400 for a value it doesn't accept. */
-  domain?: string;
+  domain?: string | string[];
   ordering?: string | string[];
-  place_of_performance?: string;
-  psc?: string;
+  place_of_performance?: string | string[];
+  psc?: string | string[];
   response_deadline_after?: string;
   response_deadline_before?: string;
   search?: string;
-  set_aside?: string;
-  solicitation_number?: string;
+  set_aside?: string | string[];
+  solicitation_number?: string | string[];
   [key: string]: unknown;
 }
 
@@ -593,17 +655,17 @@ export interface ListNoticesOptions extends ListOptionsBase {
   /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
   exact?: boolean;
   active?: boolean;
-  agency?: string;
-  naics?: string;
-  notice_type?: string;
+  agency?: string | string[];
+  naics?: string | string[];
+  notice_type?: string | string[];
   posted_date_after?: string;
   posted_date_before?: string;
-  psc?: string;
+  psc?: string | string[];
   response_deadline_after?: string;
   response_deadline_before?: string;
   search?: string;
-  set_aside?: string;
-  solicitation_number?: string;
+  set_aside?: string | string[];
+  solicitation_number?: string | string[];
   [key: string]: unknown;
 }
 
@@ -611,7 +673,7 @@ export interface ListNoticesOptions extends ListOptionsBase {
  * Grants list options — matches `tango_python.TangoClient.list_grants`.
  */
 export interface ListGrantsOptions extends ListOptionsBase {
-  agency?: string;
+  agency?: string | string[];
   applicant_types?: string;
   cfda_number?: string;
   funding_categories?: string;
@@ -626,7 +688,7 @@ export interface ListGrantsOptions extends ListOptionsBase {
   posted_date_before?: string;
   response_date_after?: string;
   response_date_before?: string;
-  search?: string;
+  search?: string | string[];
   status?: string;
   [key: string]: unknown;
 }
@@ -780,15 +842,15 @@ export interface ListBudgetAccountsOptions extends ListOptionsBase {
  */
 export interface ListDibbsRfqsOptions extends ListOptionsBase {
   joiner?: string;
-  nsn?: string;
-  part_number?: string;
+  nsn?: string | string[];
+  part_number?: string | string[];
   /** Federal Supply Class: the first four digits of the NSN. Exactly four digits. Several values OR together: pass an array, or join them with `|`. */
   fsc?: string | string[];
-  solicitation?: string;
-  purchase_request?: string;
-  organization?: string;
-  status_code?: string;
-  set_aside?: string;
+  solicitation?: string | string[];
+  purchase_request?: string | string[];
+  organization?: string | string[];
+  status_code?: string | string[];
+  set_aside?: string | string[];
   /** True returns only RFQs whose return_by_date has not passed. `is_open` is derived at query time, so filter with this rather than shaping on `is_open`. */
   open?: boolean;
   quantity_min?: number;
@@ -797,7 +859,7 @@ export interface ListDibbsRfqsOptions extends ListOptionsBase {
   issue_date_before?: string;
   return_by_date_after?: string;
   return_by_date_before?: string;
-  search?: string;
+  search?: string | string[];
   /** Sort field (issue_date, return_by_date, quantity, rank, modified). */
   ordering?: string | string[];
   [key: string]: unknown;
@@ -808,20 +870,20 @@ export interface ListDibbsRfqsOptions extends ListOptionsBase {
  */
 export interface ListDibbsRfpsOptions extends ListOptionsBase {
   joiner?: string;
-  nsn?: string;
-  part_number?: string;
+  nsn?: string | string[];
+  part_number?: string | string[];
   /** Federal Supply Class: the first four digits of the NSN. Exactly four digits. Several values OR together: pass an array, or join them with `|`. */
   fsc?: string | string[];
-  solicitation?: string;
-  organization?: string;
-  buyer_code?: string;
+  solicitation?: string | string[];
+  organization?: string | string[];
+  buyer_code?: string | string[];
   /** True returns only RFPs whose closes_date has not passed. `is_open` is derived at query time, so filter with this rather than shaping on `is_open`. */
   open?: boolean;
   issued_date_after?: string;
   issued_date_before?: string;
   closes_date_after?: string;
   closes_date_before?: string;
-  search?: string;
+  search?: string | string[];
   /** Sort field (issued_date, closes_date, rank, modified). */
   ordering?: string | string[];
   [key: string]: unknown;
@@ -832,24 +894,24 @@ export interface ListDibbsRfpsOptions extends ListOptionsBase {
  */
 export interface ListDibbsAwardsOptions extends ListOptionsBase {
   joiner?: string;
-  award_number?: string;
-  delivery_order_number?: string;
-  solicitation?: string;
-  purchase_request?: string;
-  nsn?: string;
-  part_number?: string;
+  award_number?: string | string[];
+  delivery_order_number?: string | string[];
+  solicitation?: string | string[];
+  purchase_request?: string | string[];
+  nsn?: string | string[];
+  part_number?: string | string[];
   /** Federal Supply Class: the first four digits of the NSN. Exactly four digits. Several values OR together: pass an array, or join them with `|`. */
   fsc?: string | string[];
-  awardee_cage?: string;
-  entity?: string;
-  organization?: string;
+  awardee_cage?: string | string[];
+  entity?: string | string[];
+  organization?: string | string[];
   total_contract_price_min?: number;
   total_contract_price_max?: number;
   award_date_after?: string;
   award_date_before?: string;
   posted_date_after?: string;
   posted_date_before?: string;
-  search?: string;
+  search?: string | string[];
   /** Sort field (award_date, posted_date, total_contract_price, rank, modified). */
   ordering?: string | string[];
   [key: string]: unknown;
@@ -860,15 +922,15 @@ export interface ListDibbsAwardsOptions extends ListOptionsBase {
  */
 export interface ListExclusionsOptions extends ListOptionsBase {
   joiner?: string;
-  uei?: string;
-  entity_uei?: string;
-  cage_code?: string;
-  npi?: string;
-  classification_type?: string;
-  exclusion_type?: string;
-  exclusion_program?: string;
-  excluding_agency_code?: string;
-  excluding_agency_name?: string;
+  uei?: string | string[];
+  entity_uei?: string | string[];
+  cage_code?: string | string[];
+  npi?: string | string[];
+  classification_type?: string | string[];
+  exclusion_type?: string | string[];
+  exclusion_program?: string | string[];
+  excluding_agency_code?: string | string[];
+  excluding_agency_name?: string | string[];
   /** The excluding agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Requires Tango API 5.3.0. Several values OR together: pass an array, or join them with `|`. */
   agency?: string | string[];
   /** True returns only records currently in effect. `is_currently_excluded` is derived at query time, so filter with this rather than shaping on it. */
@@ -880,7 +942,7 @@ export interface ListExclusionsOptions extends ListOptionsBase {
   termination_date_before?: string;
   update_date_after?: string;
   update_date_before?: string;
-  search?: string;
+  search?: string | string[];
   /** Sort field (activate_date, termination_date, create_date, update_date, rank, modified). */
   ordering?: string | string[];
   [key: string]: unknown;
@@ -893,7 +955,7 @@ export interface ListSbirTopicsOptions extends ListOptionsBase {
   joiner?: string;
   topic_number?: string;
   solicitation_number?: string;
-  agency?: string;
+  agency?: string | string[];
   activity?: string;
   year?: number;
   doc_source?: string;
@@ -947,27 +1009,27 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   /** Two-letter state or territory code. Several values OR together: pass an array, or join them with `|`. */
   state?: string | string[];
   /** `state`, `local`, `education`, or `unknown` for aggregator rows that cannot tell state from local. */
-  jurisdiction?: string;
+  jurisdiction?: string | string[];
   /** `open`, `closed`, `awarded`, `cancelled` or `unknown`. Absent (with `active` also absent) the API returns open only; `unknown` is hidden by that default and reachable with `"open|unknown"`. Several values OR together: pass an array, or join them with `|`. */
   status?: string | string[];
   /** Sugar for federal-shaped callers: true is `status=open`, false is its complement (so it includes `unknown`). */
   active?: boolean;
   /** Substring match on the buyer's published text (min 2 characters). No code resolution behind it — state agencies have no entry in the federal organization tree. */
-  agency?: string;
-  solicitation_number?: string;
+  agency?: string | string[];
+  solicitation_number?: string | string[];
   /** `rfp`, `ifb`, `rfq`, `rfi`, `itb`, `sole_source`, `grant` or `other`. `"null"` (the portal states no type) is a distinct answer from `"other"`. */
-  solicitation_type?: string;
+  solicitation_type?: string | string[];
   has_documents?: boolean;
   /** Kind of the most recent substantive revision. */
-  revision_kind?: string;
+  revision_kind?: string | string[];
   /** Exact match within the `naics` category scheme. Thin on purpose: scheme tagging is mid-migration, so only a small share of entries are tagged NAICS. Prefer `category_code` unless you need scheme precision. */
-  naics?: string;
-  nigp?: string;
-  unspsc?: string;
+  naics?: string | string[];
+  nigp?: string | string[];
+  unspsc?: string | string[];
   /** Exact match within the `text` scheme, where the code is the portal's own human label. */
-  category?: string;
+  category?: string | string[];
   /** Match a code under ANY scheme, including the untagged pre-migration strings. The escape hatch when a scheme-specific filter returns less than you expected. */
-  category_code?: string;
+  category_code?: string | string[];
   posted_after?: string;
   posted_before?: string;
   response_deadline_after?: string;
@@ -980,13 +1042,13 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   modified_after?: string;
   modified_before?: string;
   /** Support filter identifying the source portal's platform family. Not in any response shape, and not a stable value. */
-  platform?: string;
+  platform?: string | string[];
   /** Support filter — the portal's own identifier. */
-  native_id?: string;
+  native_id?: string | string[];
   /** Support filter — Tango's opaque lake key. At most 500 values. */
-  external_id?: string;
+  external_id?: string | string[];
   /** Ranked full-text search over title, agency, identifiers, category labels and description, widened by the solicitations whose ATTACHMENT text matched (min 2 characters). Adds a `snippet` to rows that matched on their description. */
-  search?: string;
+  search?: string | string[];
   /** Sort field (rank, response_deadline, posted_date, first_seen_at, last_seen_at, last_change_seen_at, modified). `rank` requires a non-empty `search`. */
   ordering?: string | string[];
   /** `true` returns the API's wider verbose default fields. The API applies it only when no shape is sent, so the SDK sends no default shape with it, and passing a `shape` too throws. */
@@ -1014,14 +1076,14 @@ export interface ListSledForecastsOptions extends ListOptionsBase {
   /** Two-letter state code. Several values OR together: pass an array, or join them with `|`. */
   state?: string | string[];
   /** Substring match on the buyer's published text (min 2 characters). */
-  agency?: string;
+  agency?: string | string[];
   /** The portal's own category word, verbatim. */
-  procurement_category?: string;
+  procurement_category?: string | string[];
   /** The portal's own method word, verbatim. */
-  procurement_method?: string;
-  contract_number?: string;
+  procurement_method?: string | string[];
+  contract_number?: string | string[];
   /** Substring match on the incumbent vendor's name as published. NOT resolved to a Tango entity. */
-  incumbent_name?: string;
+  incumbent_name?: string | string[];
   /** Estimated advertisement date range. Remember the date is a QUARTER START, not a posting date. */
   advertisement_after?: string;
   advertisement_before?: string;
@@ -1029,7 +1091,7 @@ export interface ListSledForecastsOptions extends ListOptionsBase {
   first_seen_before?: string;
   modified_after?: string;
   modified_before?: string;
-  search?: string;
+  search?: string | string[];
   /** Sort field (rank, estimated_advertisement_date, first_seen_at, last_seen_at, modified). `rank` requires a non-empty `search`. */
   ordering?: string | string[];
   [key: string]: unknown;
@@ -1165,7 +1227,7 @@ export interface ListAssistanceListingsOptions extends ListOptionsBase {
 }
 
 export interface ListOrganizationsOptions extends ListOptionsBase {
-  search?: string;
+  search?: string | string[];
   /** Organization type, e.g. `DEPARTMENT`, `AGENCY`, or `OFFICE`. Pass an array for several; they go out as repeated `type` keys, the only form this filter reads (`"A|B"` matches nothing). */
   type?: string | string[];
   level?: string | number;
@@ -1176,7 +1238,7 @@ export interface ListOrganizationsOptions extends ListOptionsBase {
 }
 
 export interface ListOfficesOptions extends ListOptionsBase {
-  search?: string;
+  search?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1216,7 +1278,7 @@ export interface ListOtasOptions extends CursorListOptionsBase {
 
 /** Options for `listAgencies()`. The list is not shaped, so it takes no `shape`, `flat`, `flatLists`, or `joiner`. */
 export interface ListAgenciesOptions extends ListOptionsBase {
-  search?: string;
+  search?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1228,21 +1290,24 @@ export interface ListOtidvAwardsOptions extends ListOtasOptions {
   [key: string]: unknown;
 }
 
+/** The one field the subaward and subgrant lists sort by; the API answers any other with a 400. */
+type LastModifiedOrdering = "last_modified_date" | "-last_modified_date";
+
 export interface ListSubawardsOptions extends ListOptionsBase {
   award_key?: string;
   prime_uei?: string;
   sub_uei?: string;
-  awarding_agency?: string;
-  funding_agency?: string;
+  awarding_agency?: string | string[];
+  funding_agency?: string | string[];
   fiscal_year?: number | string;
   fiscal_year_gte?: number | string;
   fiscal_year_lte?: number | string;
-  recipient?: string;
+  recipient?: string | string[];
   /**
    * Ordering for /api/subawards/. Server enforces this enum (tango#2254);
    * other values 400. Default is `last_modified_date`.
    */
-  ordering?: "last_modified_date" | "-last_modified_date";
+  ordering?: LastModifiedOrdering | LastModifiedOrdering[];
   [key: string]: unknown;
 }
 
@@ -1270,10 +1335,10 @@ export interface ListSubgrantsOptions extends ListOptionsBase {
   /** The prime awardee's UEI. */
   prime_uei?: string;
   /** Search by recipient, at least 2 characters. */
-  recipient?: string;
+  recipient?: string | string[];
   /** The subgrantee's UEI. */
   sub_uei?: string;
-  ordering?: "last_modified_date" | "-last_modified_date";
+  ordering?: LastModifiedOrdering | LastModifiedOrdering[];
 }
 
 export interface ListGsaElibraryContractsOptions extends ListOptionsBase {
@@ -1281,9 +1346,9 @@ export interface ListGsaElibraryContractsOptions extends ListOptionsBase {
   contract_number?: string;
   key?: string;
   piid?: string;
-  uei?: string;
-  sin?: string;
-  search?: string;
+  uei?: string | string[];
+  sin?: string | string[];
+  search?: string | string[];
   ordering?: string | string[];
   [key: string]: unknown;
 }
@@ -1293,16 +1358,16 @@ export interface ListLcatsOptions extends ListOptionsBase {
 }
 
 export interface ListProtestsOptions extends ListOptionsBase {
-  source_system?: string;
-  outcome?: string;
-  case_type?: string;
-  agency?: string;
-  case_number?: string;
-  solicitation_number?: string;
+  source_system?: string | string[];
+  outcome?: string | string[];
+  case_type?: string | string[];
+  agency?: string | string[];
+  case_number?: string | string[];
+  solicitation_number?: string | string[];
   /** NAICS code of the protested procurement (sent verbatim as `naics_code`). */
   naics_code?: string;
-  protester?: string;
-  search?: string;
+  protester?: string | string[];
+  search?: string | string[];
   filed_date_after?: string;
   filed_date_before?: string;
   decision_date_after?: string;
@@ -1321,12 +1386,12 @@ export interface ListContractAppealsOptions extends ListOptionsBase {
   /** Ranked full-text search across the decision. */
   search?: string;
   /** Deciding board — `cbca` (civilian) or `asbca` (defense). */
-  board?: string;
+  board?: string | string[];
   /** Docket number, as the board publishes it. */
-  docket?: string;
-  appellant?: string;
-  judge?: string;
-  decision_type?: string;
+  docket?: string | string[];
+  appellant?: string | string[];
+  judge?: string | string[];
+  decision_type?: string | string[];
   decision_date_after?: string;
   decision_date_before?: string;
   /** Whether the decision is currently on the board's published listing. */
@@ -1448,7 +1513,7 @@ export interface ListEbuyRequestsOptions extends ListOptionsBase {
   /** Separator for flattened keys. Only meaningful alongside `flat`. */
   joiner?: string;
   /** Full-text search over title, description, reference number, request id and attachment text. Results rank by relevance unless `ordering` is given. */
-  search?: string;
+  search?: string | string[];
   /** eBuy request id, exact (e.g. `RFQ1835158`). Several values OR together: pass an array, or join them with `|`. */
   rfq_id?: string | string[];
   /** The buyer's own solicitation number; matches dashed and undashed spellings. Several values OR together: pass an array, or join them with `|`. */
@@ -1466,7 +1531,7 @@ export interface ListEbuyRequestsOptions extends ListOptionsBase {
   /** Agency name, abbreviation or code, including every sub-agency and office beneath it. Several values OR together: pass an array, or join them with `|`. */
   agency?: string | string[];
   /** Narrow to one of your own linked contracts; a contract you do not hold returns nothing rather than an error. */
-  contract_number?: string;
+  contract_number?: string | string[];
   /** YYYY-MM-DD, inclusive. */
   issue_date_after?: string;
   /** YYYY-MM-DD, inclusive. */
@@ -1526,7 +1591,7 @@ export interface ListAssistanceAwardsOptions {
   /** Record type: `1` aggregate, `2` non-aggregate, `3` individual recipient (PII-redacted). Several values OR together: pass an array, or join them with `|`. */
   record_type?: string | string[];
   /** Business funds indicator: `NON` (not Recovery Act) or `REC` (Recovery Act), case-insensitive. */
-  business_funds_indicator?: string;
+  business_funds_indicator?: string | string[];
   /** Disaster Emergency Fund Code, e.g. `L`, case-insensitive; matches the code as a whole within the award's list. Several values OR together: pass an array, or join them with `|`. */
   disaster_emergency_fund_code?: string | string[];
 
@@ -1577,11 +1642,11 @@ export interface AssistanceAwardSubresourceOptions {
 }
 
 export interface ListItDashboardOptions extends ListOptionsBase {
-  search?: string;
+  search?: string | string[];
   /** Agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Available at every plan. Requires Tango API 5.3.0. Several values OR together: pass an array, or join them with `|`. */
   agency?: string | string[];
   agency_code?: string;
-  agency_name?: string;
+  agency_name?: string | string[];
   type_of_investment?: string;
   updated_time_after?: string;
   updated_time_before?: string;
@@ -1644,12 +1709,12 @@ export interface EntitySubawardsOptions extends ListOptionsBase {
   award_key?: string;
   prime_uei?: string;
   sub_uei?: string;
-  awarding_agency?: string;
-  funding_agency?: string;
+  awarding_agency?: string | string[];
+  funding_agency?: string | string[];
   fiscal_year?: number | string;
   fiscal_year_gte?: number | string;
   fiscal_year_lte?: number | string;
-  recipient?: string;
+  recipient?: string | string[];
   /** `last_modified_date` or `-last_modified_date`. */
   ordering?: string | string[];
   [key: string]: unknown;
@@ -1749,7 +1814,7 @@ export class TangoClient {
 
   /** List agencies (`/api/agencies/`). The list is not shaped. */
   async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<Agency>> {
-    return this._list("/api/agencies/", options, { paging: "page", model: "Agency" });
+    return this._list("/api/agencies/", options, { paging: "page", model: "Agency", lists: SEARCH_LISTS });
   }
 
   async getAgency(code: string, options: ShapeOptions = {}): Promise<Agency> {
@@ -1789,7 +1854,7 @@ export class TangoClient {
     return this._list(`/api/contracts/${encodeURIComponent(key)}/subawards/`, options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
-      lists: ORDERING,
+      lists: SUBAWARD_LISTS,
       model: "Subaward",
     });
   }
@@ -1805,7 +1870,12 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listEntities(options: ListEntitiesOptions = {}): Promise<PaginatedResponse<Entity>> {
-    return this._list("/api/entities/", options, { paging: "page", model: "Entity", defaultShape: ShapeConfig.ENTITIES_MINIMAL });
+    return this._list("/api/entities/", options, {
+      paging: "page",
+      model: "Entity",
+      defaultShape: ShapeConfig.ENTITIES_MINIMAL,
+      lists: { pipe: ["naics", "psc", "search", "socioeconomic"] },
+    });
   }
 
   async getEntity(key: string, options: ShapeOptions = {}): Promise<Entity> {
@@ -1824,7 +1894,7 @@ export class TangoClient {
       paging: "page",
       model: "Forecast",
       defaultShape: ShapeConfig.FORECASTS_MINIMAL,
-      lists: ORDERING,
+      lists: { pipe: ["agency", "id", "naics_code", "naics_starts_with", "search", "source_system", "status"], comma: ["ordering"] },
     });
   }
 
@@ -1851,6 +1921,10 @@ export class TangoClient {
     return this._list("/api/opportunities/", options, {
       paging: "page",
       defaultShape: ShapeConfig.OPPORTUNITIES_MINIMAL,
+      lists: {
+        pipe: ["agency", "awardee_uei", "naics", "notice_type", "opportunity_id", "place_of_performance", "psc", "set_aside", "solicitation_number"],
+        comma: ["domain", "ordering"],
+      },
       rows: (shapeSpec, rawItems, flat, joiner) => this.materializeOpportunityRows(shapeSpec, rawItems, flat, joiner),
     });
   }
@@ -1869,7 +1943,12 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listNotices(options: ListNoticesOptions = {}): Promise<PaginatedResponse<Notice>> {
-    return this._list("/api/notices/", options, { paging: "page", model: "Notice", defaultShape: ShapeConfig.NOTICES_MINIMAL });
+    return this._list("/api/notices/", options, {
+      paging: "page",
+      model: "Notice",
+      defaultShape: ShapeConfig.NOTICES_MINIMAL,
+      lists: { pipe: ["agency", "naics", "notice_type", "psc", "set_aside", "solicitation_number"] },
+    });
   }
 
   /** Get a single notice by id (`/api/notices/{notice_id}/`). */
@@ -1890,7 +1969,7 @@ export class TangoClient {
       paging: "page",
       model: "Grant",
       defaultShape: ShapeConfig.GRANTS_MINIMAL,
-      lists: { pipe: ["grant_id"], comma: ["ordering"] },
+      lists: { pipe: ["grant_id", "agency", "search"], comma: ["ordering"] },
     });
   }
 
@@ -1905,7 +1984,12 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listVehicles(options: ListVehiclesOptions = {}): Promise<PaginatedResponse<Vehicle>> {
-    return this._list("/api/vehicles/", options, { paging: "page", model: "Vehicle", defaultShape: ShapeConfig.VEHICLES_MINIMAL, lists: ORDERING });
+    return this._list("/api/vehicles/", options, {
+      paging: "page",
+      model: "Vehicle",
+      defaultShape: ShapeConfig.VEHICLES_MINIMAL,
+      lists: { pipe: ["vehicle_type", "type_of_idc", "contract_type", "set_aside", "agency"], comma: ["ordering"] },
+    });
   }
 
   async getVehicle(uuid: string, options: ShapeOptions & { search?: string } = {}): Promise<Vehicle> {
@@ -2739,7 +2823,7 @@ export class TangoClient {
     return this._list(
       "/api/organizations/",
       { ...rest, type },
-      { paging: "page", defaultShape: ShapeConfig.ORGANIZATIONS_MINIMAL, lists: { repeated: ["type"] }, model: "Organization" },
+      { paging: "page", defaultShape: ShapeConfig.ORGANIZATIONS_MINIMAL, lists: { pipe: ["search"], repeated: ["type"] }, model: "Organization" },
     );
   }
 
@@ -2757,7 +2841,7 @@ export class TangoClient {
 
   /** List offices. */
   async listOffices(options: ListOfficesOptions = {}): Promise<PaginatedResponse<Office>> {
-    return this._list("/api/offices/", options, { paging: "page", model: "Office" });
+    return this._list("/api/offices/", options, { paging: "page", model: "Office", lists: SEARCH_LISTS });
   }
 
   /** Get a single office by code. */
@@ -2819,7 +2903,7 @@ export class TangoClient {
     return this._list("/api/subawards/", options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
-      lists: ORDERING,
+      lists: SUBAWARD_LISTS,
       model: "Subaward",
     });
   }
@@ -2903,7 +2987,7 @@ export class TangoClient {
     return this._list("/api/gsa_elibrary_contracts/", options, {
       paging: "page",
       defaultShape: ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL,
-      lists: ORDERING,
+      lists: { pipe: ["uei", "sin", "search"], comma: ["ordering"] },
       model: "GsaElibraryContract",
     });
   }
@@ -3017,7 +3101,7 @@ export class TangoClient {
       paging: "page",
       model: "DibbsRfq",
       defaultShape: ShapeConfig.DIBBS_RFQS_MINIMAL,
-      lists: FSC_LISTS,
+      lists: DIBBS_RFQ_LISTS,
     });
   }
 
@@ -3037,7 +3121,7 @@ export class TangoClient {
       paging: "page",
       model: "DibbsRfp",
       defaultShape: ShapeConfig.DIBBS_RFPS_MINIMAL,
-      lists: FSC_LISTS,
+      lists: DIBBS_RFP_LISTS,
     });
   }
 
@@ -3059,7 +3143,7 @@ export class TangoClient {
       paging: "page",
       model: "DibbsAward",
       defaultShape: ShapeConfig.DIBBS_AWARDS_MINIMAL,
-      lists: FSC_LISTS,
+      lists: DIBBS_AWARD_LISTS,
     });
   }
 
@@ -3089,7 +3173,7 @@ export class TangoClient {
       paging: "page",
       model: "Exclusion",
       defaultShape: ShapeConfig.EXCLUSIONS_MINIMAL,
-      lists: AGENCY_LISTS,
+      lists: EXCLUSION_LISTS,
     });
   }
 
@@ -3115,7 +3199,7 @@ export class TangoClient {
       paging: "page",
       model: "SbirTopic",
       defaultShape: ShapeConfig.SBIR_TOPICS_MINIMAL,
-      lists: ORDERING,
+      lists: { pipe: ["agency"], comma: ["ordering"] },
     });
   }
 
@@ -3173,7 +3257,7 @@ export class TangoClient {
       paging: "page",
       model: "SledOpportunity",
       defaultShape: verbose ? null : ShapeConfig.SLED_OPPORTUNITIES_MINIMAL,
-      lists: { pipe: ["state", "status"], comma: ["ordering"] },
+      lists: SLED_OPPORTUNITY_LISTS,
     });
   }
 
@@ -3236,7 +3320,10 @@ export class TangoClient {
       paging: "page",
       model: "SledForecast",
       defaultShape: ShapeConfig.SLED_FORECASTS_MINIMAL,
-      lists: { pipe: ["state"], comma: ["ordering"] },
+      lists: {
+        pipe: ["state", "agency", "procurement_category", "procurement_method", "contract_number", "incumbent_name", "search"],
+        comma: ["ordering"],
+      },
     });
   }
 
@@ -3258,7 +3345,12 @@ export class TangoClient {
 
   /** List bid protests from GAO, the Court of Federal Claims (COFC) and SBA OHA. */
   async listProtests(options: ListProtestsOptions = {}): Promise<PaginatedResponse<ProtestRecord>> {
-    return this._list("/api/protests/", options, { paging: "page", defaultShape: ShapeConfig.PROTESTS_MINIMAL, model: "Protest" });
+    return this._list("/api/protests/", options, {
+      paging: "page",
+      defaultShape: ShapeConfig.PROTESTS_MINIMAL,
+      model: "Protest",
+      lists: { pipe: ["source_system", "outcome", "case_type", "agency", "case_number", "solicitation_number", "protester", "search"] },
+    });
   }
 
   /**
@@ -3282,7 +3374,7 @@ export class TangoClient {
     return this._list("/api/contract_appeals/", options, {
       paging: "page",
       defaultShape: ShapeConfig.CONTRACT_APPEALS_MINIMAL,
-      lists: ORDERING,
+      lists: { pipe: ["board", "docket", "appellant", "judge", "decision_type"], comma: ["ordering"] },
       model: "ContractAppeal",
     });
   }
@@ -3539,7 +3631,10 @@ export class TangoClient {
     return this._list("/api/ebuy/requests/", options, {
       paging: "page",
       defaultShape: ShapeConfig.EBUY_REQUESTS_MINIMAL,
-      lists: { pipe: ["rfq_id", "reference_number", "request_type", "status", "sin", "schedule", "buyer_agency", "agency"], comma: ["ordering"] },
+      lists: {
+        pipe: ["rfq_id", "reference_number", "request_type", "status", "sin", "schedule", "buyer_agency", "agency", "contract_number", "search"],
+        comma: ["ordering"],
+      },
       model: "EbuyRequest",
     });
   }
@@ -3598,7 +3693,7 @@ export class TangoClient {
     return this._list("/api/itdashboard/", options, {
       paging: "page",
       defaultShape: ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL,
-      lists: AGENCY_LISTS,
+      lists: { pipe: ["agency", "agency_name", "search"], comma: ["ordering"] },
       model: "ITDashboardInvestment",
     });
   }
@@ -3744,7 +3839,7 @@ export class TangoClient {
     return this._list(`/api/entities/${encodeURIComponent(uei)}/subawards/`, options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
-      lists: ORDERING,
+      lists: SUBAWARD_LISTS,
       model: "Subaward",
     });
   }

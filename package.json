@@ -45,6 +45,7 @@
     "generate-shape-overlay": "tsx scripts/generate-shape-overlay.ts",
     "generate-model-keys": "tsx scripts/generate-model-keys.ts",
     "check-model-contract": "tsx scripts/model-contract.ts",
+    "check-or-filters": "tsx scripts/check-or-filters.ts",
     "vendor-contract": "tsx scripts/vendor-contract.ts",
     "prepare": "npm run build",
     "prepublishOnly": "npm run lint && npm run test && npm run build"
