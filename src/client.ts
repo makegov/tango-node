@@ -1298,18 +1298,27 @@ export interface ListItDashboardOptions {
   [key: string]: unknown;
 }
 
+/** The query params every metrics route reads; nothing else is sent. */
+export interface MetricsQueryOptions {
+  /** Fields to group by, e.g. `"agency"`, or several as an array the SDK joins with commas. The API skips rolling averages when this is set. */
+  group_by?: string | string[];
+  /** `true` buckets periods by federal fiscal year rather than calendar year. */
+  fiscal_year?: boolean;
+  /** `true` adds rolling averages; ignored when `group_by` is set. */
+  rolling?: boolean;
+}
+
 /**
  * Metrics live under several owner types in the API:
  * `/api/naics/{code}/metrics/{months}/{period_grouping}/`
  * `/api/psc/{code}/metrics/{months}/{period_grouping}/`
  * `/api/entities/{uei}/metrics/{months}/{period_grouping}/`
  */
-export interface ListMetricsOptions {
+export interface ListMetricsOptions extends MetricsQueryOptions {
   ownerType: "naics" | "psc" | "entity";
   ownerId: string;
   months: number | string;
   periodGrouping: string;
-  [key: string]: unknown;
 }
 
 /** The body of `resolve()`. These five fields are all the API reads; the SDK sends nothing else. */
@@ -3375,19 +3384,30 @@ export class TangoClient {
    *   });
    */
   async listMetrics(options: ListMetricsOptions): Promise<AnyRecord> {
-    const { ownerType, ownerId, months, periodGrouping, ...rest } = options ?? ({} as ListMetricsOptions);
+    const { ownerType, ownerId, months, periodGrouping, ...query } = options ?? ({} as ListMetricsOptions);
     if (!ownerType) throw new TangoValidationError("ownerType is required (naics | psc | entity)");
     if (!ownerId) throw new TangoValidationError("ownerId is required");
-    if (months === undefined || months === null) throw new TangoValidationError("months is required");
-    if (!periodGrouping) throw new TangoValidationError("periodGrouping is required");
 
     const ownerPath = ownerType === "entity" ? "entities" : ownerType;
+    return this._metrics(ownerPath, ownerId, months, periodGrouping, query);
+  }
+
+  private async _metrics(
+    ownerPath: string,
+    ownerId: string,
+    months: number | string,
+    periodGrouping: string,
+    options: MetricsQueryOptions,
+  ): Promise<AnyRecord> {
+    if (months === undefined || months === null) throw new TangoValidationError("months is required");
+    if (!periodGrouping) throw new TangoValidationError("periodGrouping is required");
     const path = `/api/${ownerPath}/${encodeURIComponent(ownerId)}/metrics/${encodeURIComponent(String(months))}/${encodeURIComponent(periodGrouping)}/`;
 
+    const { group_by, fiscal_year, rolling } = options ?? {};
     const params: AnyRecord = {};
-    for (const [k, v] of Object.entries(rest)) {
-      if (v !== undefined && v !== null) params[k] = v;
-    }
+    if (group_by !== undefined && group_by !== null && group_by !== "") params.group_by = group_by;
+    if (fiscal_year !== undefined && fiscal_year !== null) params.fiscal_year = fiscal_year;
+    if (rolling !== undefined && rolling !== null) params.rolling = rolling;
     return await this.http.get<AnyRecord>(path, params);
   }
 
@@ -3516,13 +3536,9 @@ export class TangoClient {
   }
 
   /** Get rolling metrics for an entity (`/api/entities/{uei}/metrics/{months}/{periodGrouping}/`). */
-  async getEntityMetrics(uei: string, months: number | string, periodGrouping: string): Promise<AnyRecord> {
+  async getEntityMetrics(uei: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<AnyRecord> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    if (months === undefined || months === null) throw new TangoValidationError("months is required");
-    if (!periodGrouping) throw new TangoValidationError("periodGrouping is required");
-    return await this.http.get<AnyRecord>(
-      `/api/entities/${encodeURIComponent(uei)}/metrics/${encodeURIComponent(String(months))}/${encodeURIComponent(periodGrouping)}/`,
-    );
+    return this._metrics("entities", uei, months, periodGrouping, options);
   }
 
   // ---------------------------------------------------------------------------
@@ -3580,23 +3596,15 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** Get rolling NAICS metrics (`/api/naics/{code}/metrics/{months}/{periodGrouping}/`). */
-  async getNaicsMetrics(code: string, months: number | string, periodGrouping: string): Promise<AnyRecord> {
+  async getNaicsMetrics(code: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<AnyRecord> {
     if (!code) throw new TangoValidationError("NAICS code is required");
-    if (months === undefined || months === null) throw new TangoValidationError("months is required");
-    if (!periodGrouping) throw new TangoValidationError("periodGrouping is required");
-    return await this.http.get<AnyRecord>(
-      `/api/naics/${encodeURIComponent(code)}/metrics/${encodeURIComponent(String(months))}/${encodeURIComponent(periodGrouping)}/`,
-    );
+    return this._metrics("naics", code, months, periodGrouping, options);
   }
 
   /** Get rolling PSC metrics (`/api/psc/{code}/metrics/{months}/{periodGrouping}/`). */
-  async getPscMetrics(code: string, months: number | string, periodGrouping: string): Promise<AnyRecord> {
+  async getPscMetrics(code: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<AnyRecord> {
     if (!code) throw new TangoValidationError("PSC code is required");
-    if (months === undefined || months === null) throw new TangoValidationError("months is required");
-    if (!periodGrouping) throw new TangoValidationError("periodGrouping is required");
-    return await this.http.get<AnyRecord>(
-      `/api/psc/${encodeURIComponent(code)}/metrics/${encodeURIComponent(String(months))}/${encodeURIComponent(periodGrouping)}/`,
-    );
+    return this._metrics("psc", code, months, periodGrouping, options);
   }
 
   // ---------------------------------------------------------------------------

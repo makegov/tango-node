@@ -1138,7 +1138,7 @@ const lcats = await client.listIdvLcats("GS-00F-XXXX", { limit: 25 });
 
 ### `listMetrics(options)`
 
-List metrics for a NAICS code, PSC code, or entity. `ownerType`, `ownerId`, `months`, and `periodGrouping` are all required.
+List metrics for a NAICS code, PSC code, or entity. `ownerType`, `ownerId`, `months`, and `periodGrouping` (`year`, `quarter`, or `month`) are all required.
 
 ```ts
 const metrics = await client.listMetrics({
@@ -1146,25 +1146,35 @@ const metrics = await client.listMetrics({
   ownerId: "541511",
   months: 12,
   periodGrouping: "month",
+  group_by: ["agency"],
+  fiscal_year: true,
 });
 ```
 
-### `getNaicsMetrics(code, months, periodGrouping)`
+Every metrics method takes the same three query options (`MetricsQueryOptions`), and sends nothing else:
+
+| Name          | Type                 | Description                                                                                            |
+| ------------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `group_by`    | `string \| string[]` | Fields to group by; an array goes out comma-separated. The API skips rolling averages when this is set. |
+| `fiscal_year` | `boolean`            | `true` buckets periods by federal fiscal year rather than calendar year.                               |
+| `rolling`     | `boolean`            | `true` adds rolling averages.                                                                          |
+
+### `getNaicsMetrics(code, months, periodGrouping, options?)`
 
 ```ts
-const m = await client.getNaicsMetrics("541511", 12, "month");
+const m = await client.getNaicsMetrics("541511", 12, "month", { rolling: true });
 ```
 
-### `getPscMetrics(code, months, periodGrouping)`
+### `getPscMetrics(code, months, periodGrouping, options?)`
 
 ```ts
-const m = await client.getPscMetrics("D302", 12, "month");
+const m = await client.getPscMetrics("D302", 12, "month", { group_by: "agency" });
 ```
 
-### `getEntityMetrics(uei, months, periodGrouping)`
+### `getEntityMetrics(uei, months, periodGrouping, options?)`
 
 ```ts
-const m = await client.getEntityMetrics("ABCDEF123456", 12, "month");
+const m = await client.getEntityMetrics("ABCDEF123456", 12, "month", { fiscal_year: true });
 ```
 
 ---

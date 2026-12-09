@@ -42,6 +42,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`listOrganizations()` takes several `type` values.** `type` accepts an array, sent as repeated keys, the one form that filter reads.
 - **Behavior change: `listSledOpportunityRevisions()` sends no shape and returns rows as the API sent them.** The route is not shaped, so the SDK's default `shape` (and any `flat`, `flatLists`, or `joiner`) was ignored by the API but still used to parse each row; `observed_at` is now the ISO string the API sends rather than a `Date`.
 - **`resolve()` posts only `name`, `target_type`, `state`, `city`, and `context`.** `ResolveInput` took any key and sent it in the body, which the API is moving to reject; it no longer has an index signature.
+- **Metrics methods send `group_by`, `fiscal_year`, and `rolling`.** `getNaicsMetrics()`, `getPscMetrics()`, and `getEntityMetrics()` take them as a new `options` argument, and `listMetrics()` types them and drops its index signature; `group_by` takes an array, sent comma-separated.
 
 ## [1.5.0] - 2026-10-29
 

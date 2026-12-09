@@ -61,3 +61,49 @@ describe("resolve body", () => {
     expect(bodies[0]).toEqual({ name: "Lockheed Martin", target_type: "entity", state: "MD", context: "aerospace" });
   });
 });
+
+describe("metrics params", () => {
+  it.each([
+    [
+      "getNaicsMetrics",
+      (c: TangoClient) => c.getNaicsMetrics("541511", 12, "month", { group_by: ["agency", "naics"], fiscal_year: true, rolling: false }),
+      "/api/naics/541511/metrics/12/month/",
+    ],
+    [
+      "getPscMetrics",
+      (c: TangoClient) => c.getPscMetrics("D302", 24, "quarter", { group_by: ["agency", "naics"], fiscal_year: true, rolling: false }),
+      "/api/psc/D302/metrics/24/quarter/",
+    ],
+    [
+      "getEntityMetrics",
+      (c: TangoClient) => c.getEntityMetrics("UEI1", 36, "year", { group_by: ["agency", "naics"], fiscal_year: true, rolling: false }),
+      "/api/entities/UEI1/metrics/36/year/",
+    ],
+    [
+      "listMetrics",
+      (c: TangoClient) =>
+        c.listMetrics({
+          ownerType: "entity",
+          ownerId: "UEI1",
+          months: 36,
+          periodGrouping: "year",
+          group_by: ["agency", "naics"],
+          fiscal_year: true,
+          rolling: false,
+        }),
+      "/api/entities/UEI1/metrics/36/year/",
+    ],
+  ])("%s sends group_by comma-joined, fiscal_year, and rolling", async (_name, call, path) => {
+    const { client, urls } = makeClient({ count: 0, results: [] });
+    await call(client);
+    expect(urls[0].pathname).toBe(path);
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual({ group_by: "agency,naics", fiscal_year: "true", rolling: "false" });
+  });
+
+  it("listMetrics sends no key outside the three the API reads", async () => {
+    const { client, urls } = makeClient({ count: 0, results: [] });
+    const options = { ownerType: "naics" as const, ownerId: "541511", months: 12, periodGrouping: "month", search: "x" };
+    await client.listMetrics(options);
+    expect([...urls[0].searchParams.keys()]).toEqual([]);
+  });
+});

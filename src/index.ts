@@ -37,6 +37,7 @@ export type {
   ListEbuyRequestsOptions,
   ListItDashboardOptions,
   ListMetricsOptions,
+  MetricsQueryOptions,
   ResolveInput,
   ValidateInput,
   EntitySubresourceOptions,
