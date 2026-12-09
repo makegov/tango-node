@@ -32,21 +32,21 @@ export interface ITDashboardInvestment {
   [key: string]: unknown;
 }
 
-/** The payload of `ITDashboardInvestment.details`. */
+/** The payload of `ITDashboardInvestment.details`. Its four code fields come from an untyped JSON column, so each arrives as a string or a number. */
 export interface ITDashboardInvestmentDetails {
   business_case_url?: string | null;
   change_in_status?: string | null;
   current_uii?: string | null;
   investment_description?: string | null;
-  it_infrastructure_and_management_type?: number | null;
+  it_infrastructure_and_management_type?: string | number | null;
   last_updated?: string | null;
-  mission_delivery_and_management_support_area?: number | null;
+  mission_delivery_and_management_support_area?: string | number | null;
   mission_support_investment_categories?: string | null;
-  national_security_system_identifier?: number | null;
+  national_security_system_identifier?: string | number | null;
   previous_uii?: string | null;
   public_urls?: string | null;
   shared_services_category?: string | null;
-  shared_services_identifier?: number | null;
+  shared_services_identifier?: string | number | null;
   [key: string]: unknown;
 }
 
