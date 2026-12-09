@@ -317,6 +317,14 @@ describe("pagination mode per route", () => {
     await client.getEntityBudgetFlows("UEI1");
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25" });
   });
+
+  it("getEntityBudgetFlows returns a PaginatedResponse like its sibling paged lists", async () => {
+    const row = { federal_account_symbol: "097-0100", contract_obligated: 1200 };
+    const { client } = makeClient({ count: 1, next: "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2", previous: null, results: [row] });
+    const page = await client.getEntityBudgetFlows("UEI1");
+    expect([page.count, page.next, page.results]).toEqual([1, "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2", [row]]);
+    expect(page.agencyWarnings).toEqual([]);
+  });
 });
 
 describe("per-route params", () => {

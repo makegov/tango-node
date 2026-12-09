@@ -1363,7 +1363,7 @@ const subawards = await client.listEntitySubawards("ABCDEF123456", { fiscal_year
 const flows = await client.getEntityBudgetFlows("ABCDEF123456", { fiscal_year: 2025, page: 1, limit: 25 });
 ```
 
-The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns the API's page body (`count`, `next`, `previous`, `results`). Options: `fiscal_year`, `page`, and `limit` (default 25).
+The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns a `PaginatedResponse`, like `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`. Options: `fiscal_year`, `page`, and `limit` (default 25).
 
 ---
 

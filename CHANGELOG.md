@@ -62,6 +62,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`getEntityBudgetFlows()` returns a `PaginatedResponse`**, like its sibling paged lists `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`; it returned the raw page body.
 - **Choice fields on `Competition` and `Vehicle` are typed `CodeDescription`.** `Competition.contract_type`, `extent_competed`, `solicitation_procedures`, and `other_than_full_and_open_competition`, and `Vehicle.contract_type`, `type_of_idc`, `vehicle_type`, and `who_can_use` were `Record<string, unknown>`, though the API sends each as `{code, description}`.
 - **`BudgetAccount.source_anomalies` entries declare `extra`.** The client puts unknown keys there, as on every model, but the anomaly, source, and row types didn't say so.
 - **`Vehicle.competition_details` is typed `VehicleCompetitionDetails`.** It was `Record<string, unknown>`, though the client parses its two solicitation dates to `Date`; its other keys are the most common code across the vehicle's IDVs, as strings.

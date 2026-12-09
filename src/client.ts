@@ -3762,14 +3762,15 @@ export class TangoClient {
   /**
    * Get the federal accounts that paid an entity, with budget context (`/api/entities/{uei}/budget-flows/`).
    *
-   * Returns the API's page body (`count`, `next`, `previous`, `results`); rows are sorted by `contract_obligated`, largest first.
+   * Returns a `PaginatedResponse` like the other paged lists; rows are sorted by `contract_obligated`, largest first.
    */
-  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<AnyRecord> {
+  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    const { fiscal_year, page = 1, limit = 25 } = options;
-    const params: AnyRecord = { page, limit };
-    if (fiscal_year !== undefined && fiscal_year !== null && fiscal_year !== "") params.fiscal_year = fiscal_year;
-    return await this.http.get<AnyRecord>(`/api/entities/${encodeURIComponent(uei)}/budget-flows/`, params);
+    const { fiscal_year, ...rest } = options;
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/budget-flows/`, fiscal_year === "" ? rest : options, {
+      paging: "page",
+      shaped: false,
+    });
   }
 
   /** Get rolling metrics for an entity (`/api/entities/{uei}/metrics/{months}/{periodGrouping}/`). */
