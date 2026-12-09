@@ -5,6 +5,7 @@
 import { TangoClient } from "../../src/client.js";
 import { ShapeConfig } from "../../src/config.js";
 import { TangoValidationError } from "../../src/errors.js";
+import type { Subgrant } from "../../src/models/Subgrant.js";
 
 function makeClient(body: unknown = { count: 0, next: null, previous: null, results: [] }): { client: TangoClient; urls: URL[] } {
   const urls: URL[] = [];
@@ -88,11 +89,21 @@ describe("subgrant lists", () => {
     });
   });
 
-  it("returns rows as the API sent them", async () => {
-    const row = { award_key: "AK", prime_recipient: { uei: "P1", display_name: "Prime" }, subgrant_recipient: { uei: "S1", display_name: "Sub" } };
+  it("returns rows as the API sent them, typed as Subgrant", async () => {
+    const row = {
+      award_key: "AK",
+      prime_recipient: { uei: "P1", display_name: "Prime" },
+      subgrant_details: { action_date: "2024-01-15", amount: 1234.5 },
+      subgrant_recipient: { uei: "S1", display_name: "Sub" },
+      zz_extra: "kept",
+    };
     const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
     const page = await client.listSubgrants();
     expect(page.results).toEqual([row]);
+    const first: Subgrant = page.results[0];
+    expect(first.subgrant_details?.amount).toBe(1234.5);
+    expect(first.subgrant_details?.action_date).toBe("2024-01-15");
+    expect(first.zz_extra).toBe("kept");
   });
 
   it.each(LISTS.slice(1))("%s rejects an empty parent key before sending", async (name) => {

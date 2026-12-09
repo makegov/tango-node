@@ -502,7 +502,7 @@ Every list takes the same options (`ListSubgrantsOptions`), and the API rejects 
 | `recipient`                                | `string`           | Search by recipient, at least 2 characters.                                                                 |
 | `ordering`                                 | `string`           | `last_modified_date` or `-last_modified_date`.                                                              |
 
-The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. Every list and `getSubgrant()` default to `ShapeConfig.SUBGRANTS_MINIMAL` (`award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)`), and rows come back as the API sent them. Each list has an `iterate*` twin, e.g. `iterateSubgrants()` and `iterateEntitySubgrants(uei)`.
+The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. Every list and `getSubgrant()` default to `ShapeConfig.SUBGRANTS_MINIMAL` (`award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)`), and rows come back as the API sent them, typed as `Subgrant`. Each list has an `iterate*` twin, e.g. `iterateSubgrants()` and `iterateEntitySubgrants(uei)`.
 
 ---
 
@@ -1682,7 +1682,7 @@ for (const entry of filters.awarding_agency ?? []) {
 Each shaped resource has a model in `@makegov/tango-node/models`, and its list, get, and iterate methods return it. A model's fields are the API's shape tree for that resource, nested expands included.
 
 - **Every field is optional.** The shape decides which fields the API returns, so read each one as possibly absent or `null`.
-- **Dates and decimals follow the method.** A method that parses the shaped response returns dates as `Date` and decimals as strings. A method that returns the API's JSON as sent (the OTA, OT IDV, subaward, protest, contract-appeal, eBuy, budget-account, IT Dashboard, organization, and lookup methods, and the entity and agency sub-resource lists) returns ISO strings and JSON numbers, and its model types them that way.
+- **Dates and decimals follow the method.** A method that parses the shaped response returns dates as `Date` and decimals as strings. A method that returns the API's JSON as sent (the OTA, OT IDV, subaward, subgrant, protest, contract-appeal, eBuy, budget-account, IT Dashboard, organization, and lookup methods, and the entity and agency sub-resource lists) returns ISO strings and JSON numbers, and its model types them that way.
 - **`Contract`, `IDV`, and `GsaElibraryContract` come both ways.** They take a `ValueMode` parameter: `Contract` (that is, `Contract<ParsedValues>`) from `listContracts()`, and `Contract<WireValues>` from `listEntityContracts()`, `listAgencyAwardingContracts()`, and `listAgencyFundingContracts()`.
 - **Nothing is dropped from the type.** Every model has a `[key: string]: unknown` index signature, so an aliased field (`recipient::vendor(...)`) or a field the API adds later is still readable, as `unknown`.
 
