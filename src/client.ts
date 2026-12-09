@@ -1697,7 +1697,7 @@ export class TangoClient {
     const { apiKey, baseUrl, timeoutMs, timeout, fetchImpl, retries = 3, retryBackoffMs = 250, defaultShapeMode = "minimal" } = options;
 
     if (defaultShapeMode !== "minimal" && defaultShapeMode !== "api_default") {
-      throw new TangoValidationError(`defaultShapeMode must be "minimal" or "api_default", got ${JSON.stringify(defaultShapeMode)}`);
+      throw new RangeError(`defaultShapeMode must be "minimal" or "api_default", got ${JSON.stringify(defaultShapeMode)}`);
     }
     this.defaultShapeMode = defaultShapeMode;
 

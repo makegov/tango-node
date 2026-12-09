@@ -166,6 +166,8 @@ describe("defaultShapeMode", () => {
   });
 
   it("rejects an unknown mode", () => {
-    expect(() => new TangoClient({ apiKey: "k", defaultShapeMode: "full" as DefaultShapeMode })).toThrow(TangoValidationError);
+    const build = () => new TangoClient({ apiKey: "k", defaultShapeMode: "full" as DefaultShapeMode });
+    expect(build).toThrow(RangeError);
+    expect(build).not.toThrow(TangoValidationError);
   });
 });
