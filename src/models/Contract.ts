@@ -188,9 +188,10 @@ export interface SubawardsSummary {
 }
 
 /**
- * One transaction on a contract, IDV, or OTA: an entry of an award's `transactions`, or a row of `getContractTransactions()` or `listIdvTransactions()`.
+ * One transaction on a contract, IDV, or OTA: an entry of an award's `transactions`, including an IDV's child awards' (`awards(key,transactions)`), or a row of `getContractTransactions()` or `listIdvTransactions()`.
  *
- * `action_type` is a `{code, description}` pair. The `/transactions/` routes send both; an award's `transactions` expand sends only the code, so `description` is absent there.
+ * The `/transactions/` routes and the `transactions(...)` expand send the first five fields; the bare `transactions` field sends the whole FPDS record, which adds the rest, each only on the award types FPDS records it for.
+ * The FPDS choice fields are `{code, description}` pairs: the `/transactions/` routes send `action_type` as the pair, and an award's `transactions` sends only the codes, so `description` is absent there.
  */
 export interface AwardTransaction {
   action_type?: CodeDescription | null;
@@ -198,6 +199,33 @@ export interface AwardTransaction {
   modification_number?: string | null;
   obligated?: string | null;
   transaction_date?: Date | null;
+  approval_date?: Date | null;
+  approved_by?: string | null;
+  base_and_all_options_value?: string | null;
+  /** Contracts and OTAs only. */
+  base_and_exercised_options_value?: string | null;
+  closed_by?: string | null;
+  closed_date?: Date | null;
+  closed_status?: boolean | null;
+  contingency_humanitarian_or_peacekeeping_operation?: CodeDescription | null;
+  created_by?: string | null;
+  created_date?: Date | null;
+  current_completion_date?: Date | null;
+  domestic_or_foreign_entity?: CodeDescription | null;
+  /** IDVs only. */
+  last_date_to_order?: Date | null;
+  last_modified_by?: string | null;
+  last_modified_date?: Date | null;
+  /** OTAs and OTIDVs only. */
+  non_governmental_dollars?: string | null;
+  purchase_card_as_payment_method?: boolean | null;
+  /** FPDS's record status, such as `"F"` for final. */
+  status?: string | null;
+  /** IDVs only. */
+  total_estimated_order_value?: string | null;
+  transaction_number?: string | null;
+  ultimate_completion_date?: Date | null;
+  undefinitized_action?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

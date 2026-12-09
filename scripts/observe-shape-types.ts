@@ -110,6 +110,7 @@ const WHOLE_MONEY = new Set([
 // Single-character FPDS and DIBBS fields prod sends only as `Y` or `N`.
 // A field that also takes another letter stays a string: `cost_or_pricing_data` takes `W`, and `exclusion_status_flag` takes `D`.
 const YES_NO_FLAGS = new Set([
+  "closed_status",
   "consortia",
   "government_furnished_property",
   "local_area_set_aside",
@@ -118,11 +119,19 @@ const YES_NO_FLAGS = new Set([
 ]);
 const RESOURCE_YES_NO_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = { "dibbs/rfqs": new Set(["set_aside"]) };
 
-// An award transaction's `action_type` is a `{code, description}` pair: the `/transactions/` routes send the pair, and an award's `transactions` expand sends only the code.
+// An award transaction's FPDS choice fields are `{code, description}` pairs: the `/transactions/` routes send `action_type` as the pair, and an award's `transactions` sends only the codes.
 // An assistance transaction's `action_type` is a plain code everywhere.
+const BARE_CODE_TRANSACTION_FIELDS = [
+  "action_type",
+  "contingency_humanitarian_or_peacekeeping_operation",
+  "domestic_or_foreign_entity",
+  "undefinitized_action",
+];
 function isBareCodeObject(resource: string, dotted: string): boolean {
   if (resource.startsWith("assistance")) return false;
-  return /(^|\.)transactions\.action_type$/.test(dotted) || (resource.endsWith("_transactions") && dotted === "action_type");
+  const name = dotted.slice(dotted.lastIndexOf(".") + 1);
+  if (!BARE_CODE_TRANSACTION_FIELDS.includes(name)) return false;
+  return dotted === `transactions.${name}` || dotted.endsWith(`.transactions.${name}`) || (resource.endsWith("_transactions") && dotted === name);
 }
 
 function stringKinds(entry: PinnedPath): Set<string> {

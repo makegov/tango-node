@@ -471,3 +471,68 @@ describe("TangoClient — webhook sample payloads", () => {
     });
   });
 });
+
+describe("TangoClient — an IDV's child award transactions", () => {
+  it("reads every field of the FPDS transaction record awards(key,transactions) sends", async () => {
+    const transaction = {
+      action_type: "M",
+      approval_date: "2026-03-24",
+      approved_by: "APPROVER.ID@EXAMPLE",
+      base_and_all_options_value: 783531.92,
+      base_and_exercised_options_value: 783531.92,
+      closed_by: "FPDS_CLOSEOUT",
+      closed_date: "2019-08-21",
+      closed_status: "Y",
+      contingency_humanitarian_or_peacekeeping_operation: "X",
+      created_by: "CREATOR.ID@EXAMPLE",
+      created_date: "2026-03-24",
+      current_completion_date: "2026-02-28",
+      description: "SYNTHETIC ORDER",
+      domestic_or_foreign_entity: null,
+      last_date_to_order: null,
+      last_modified_by: "EDITOR.ID@EXAMPLE",
+      last_modified_date: "2026-05-04T20:54:12",
+      modification_number: "0",
+      non_governmental_dollars: null,
+      obligated: 783531.92,
+      purchase_card_as_payment_method: "N",
+      status: "F",
+      total_estimated_order_value: null,
+      transaction_date: "2025-12-01",
+      transaction_number: "0",
+      ultimate_completion_date: "2026-09-30",
+      undefinitized_action: "X",
+    };
+    const { client, calls } = makeClient({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ key: "IDV-1", awards: [{ key: "C-1", transactions: [transaction] }] }],
+    });
+    const page = await client.listIdvs({ shape: "key,awards(key,transactions)" });
+    expect(new URL(calls[0].url).searchParams.get("shape")).toBe("key,awards(key,transactions)");
+    const [award] = page.results[0].awards ?? [];
+    expect(award.extra).toEqual({});
+    expect(award.transactions).toEqual([
+      {
+        ...transaction,
+        action_type: { code: "M", extra: {} },
+        approval_date: new Date("2026-03-24T00:00:00Z"),
+        base_and_all_options_value: "783531.92",
+        base_and_exercised_options_value: "783531.92",
+        closed_date: new Date("2019-08-21T00:00:00Z"),
+        closed_status: true,
+        contingency_humanitarian_or_peacekeeping_operation: { code: "X", extra: {} },
+        created_date: new Date("2026-03-24T00:00:00Z"),
+        current_completion_date: new Date("2026-02-28T00:00:00Z"),
+        last_modified_date: new Date("2026-05-04T20:54:12Z"),
+        obligated: "783531.92",
+        purchase_card_as_payment_method: false,
+        transaction_date: new Date("2025-12-01T00:00:00Z"),
+        ultimate_completion_date: new Date("2026-09-30T00:00:00Z"),
+        undefinitized_action: { code: "X", extra: {} },
+        extra: {},
+      },
+    ]);
+  });
+});

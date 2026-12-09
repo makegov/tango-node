@@ -112,7 +112,7 @@ export interface IDVAward {
   piid?: string | null;
   psc_code?: string | null;
   total_contract_value?: string | null;
-  transactions?: Record<string, unknown>[] | null;
+  transactions?: AwardTransaction[] | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

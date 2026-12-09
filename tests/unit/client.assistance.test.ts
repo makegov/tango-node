@@ -73,7 +73,7 @@ const TRANSACTION = {
   transaction_date: "2026-10-16",
   action_type: "A1",
   obligated: 2003532.0,
-  action_date_fiscal_year: "2027",
+  action_date_fiscal_year: 2027,
   last_modified_date: "2026-10-19T17:21:07Z",
 };
 
@@ -252,7 +252,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(award.key).toBe(KEY);
   });
 
-  it("parses the transactions expand, reading action_date_fiscal_year's digit string as a number", async () => {
+  it("parses the transactions expand", async () => {
     const { client } = makeClient({ key: KEY, transactions: [TRANSACTION] });
     const award = await client.getAssistanceGrant(KEY, { shape: "key,transactions(*)" });
     const tx = (award.transactions as Array<Record<string, unknown>>)[0];
@@ -261,6 +261,31 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(tx.last_modified_date).toEqual(new Date("2026-10-19T17:21:07Z"));
     expect(tx.obligated).toBe("2003532");
     expect(tx.action_date_fiscal_year).toBe(2027);
+  });
+
+  it("reads every field of the bare transactions leaf into AssistanceTransaction", async () => {
+    const leaf = {
+      ...TRANSACTION,
+      cfda_number: "20.939",
+      loan_subsidy_cost: 0.0,
+      award_amount_basis: "A01",
+      face_value_of_loan: 0.0,
+      initial_report_date: "2026-10-16T18:09:32Z",
+      assistance_type_code: "F001",
+      award_recipient_basis: "R01",
+      pragmatic_obligations: 2003532.0,
+      non_federal_funding_amount: 0.0,
+      correction_delete_indicator: null,
+      indirect_cost_federal_share_amount: 0.0,
+    };
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [{ key: KEY, transactions: [leaf] }] });
+    const page = await client.listAssistanceGrants({ shape: "key,transactions" });
+    const [tx] = page.results[0].transactions ?? [];
+
+    expect(tx.extra).toEqual({});
+    expect(tx.action_date_fiscal_year).toBe(2027);
+    expect(tx.initial_report_date).toEqual(new Date("2026-10-16T18:09:32Z"));
+    expect([tx.pragmatic_obligations, tx.face_value_of_loan]).toEqual(["2003532", "0"]);
   });
 
   it("URL-encodes the key", async () => {
