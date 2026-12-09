@@ -75,5 +75,12 @@ export const MODEL_RESOURCES: ReadonlyArray<{ model: string; registry: string; r
     observed: ["assistance-grants_listings", "assistance-loans_listings", "assistance-direct_payments_listings", "assistance-other_listings"],
   },
   { model: "SledOpportunityRevision", registry: "SledOpportunityRevision", resources: [], observed: ["sled-opportunities_revisions"] },
+  { model: "AwardTransaction", registry: "AwardTransaction", resources: [], observed: ["contracts_transactions", "idvs_transactions"] },
+  { model: "BudgetAccountQuarter", registry: "BudgetAccountQuarter", resources: [], observed: ["budget-accounts_quarters"] },
+  { model: "BudgetAccountRecipient", registry: "BudgetAccountRecipient", resources: [], observed: ["budget-accounts_recipients"] },
+  { model: "EntityBudgetFlow", registry: "EntityBudgetFlow", resources: [], observed: ["entities_budget_flows"] },
+  { model: "MetricsResponse", registry: "MetricsResponse", resources: [] },
+  { model: "MetricsRow", registry: "MetricsRow", resources: [], observed: ["naics_metrics", "psc_metrics", "entities_metrics"] },
+  { model: "SledCoverage", registry: "SledCoverage", resources: [] },
   { model: "EbuyOpportunityRecord", registry: "EbuyOpportunity", resources: [] },
 ];

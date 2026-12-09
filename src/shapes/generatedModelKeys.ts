@@ -250,6 +250,10 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     keys: ["current_end_date", "start_date", "ultimate_completion_date"],
     nested: {},
   },
+  AwardTransaction: {
+    keys: ["action_type", "description", "modification_number", "obligated", "transaction_date"],
+    nested: { action_type: "CodeDescription" },
+  },
   BudgetAccount: {
     keys: [
       "account_category",
@@ -378,6 +382,42 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "subaccount_code",
       "subfunction_code",
     ],
+    nested: {},
+  },
+  BudgetAccountQuarter: {
+    keys: [
+      "obligated_cumulative",
+      "obligated_quarterly",
+      "outlayed_cumulative",
+      "outlayed_quarterly",
+      "period",
+      "quarter",
+      "quarterly_source",
+      "tas",
+    ],
+    nested: {},
+  },
+  BudgetAccountRecipient: {
+    keys: [
+      "contract_obligated",
+      "contract_outlayed",
+      "contracts",
+      "contracts_truncated",
+      "funding_office",
+      "funding_organization_id",
+      "n_contracts",
+      "piids",
+      "recipient",
+      "recipient_id",
+    ],
+    nested: { contracts: "BudgetFlowContract", funding_office: "OrganizationOfficePayload", recipient: "BudgetRecipient" },
+  },
+  BudgetFlowContract: {
+    keys: ["award_date", "key", "naics_code", "obligated", "period_of_performance", "piid", "psc_code"],
+    nested: { period_of_performance: "AwardPeriodOfPerformance" },
+  },
+  BudgetRecipient: {
+    keys: ["dba_name", "legal_business_name", "uei"],
     nested: {},
   },
   BudgetSourceAnomaly: {
@@ -520,7 +560,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       subawards_summary: "SubawardsSummary",
       subcontracting_plan: "CodeDescription",
       tradeoff_process: "CodeDescription",
-      transactions: "ContractTransaction",
+      transactions: "AwardTransaction",
       undefinitized_action: "CodeDescription",
       vehicle: "ContractVehicle",
     },
@@ -549,10 +589,6 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "url",
       "uuid",
     ],
-    nested: {},
-  },
-  ContractTransaction: {
-    keys: ["action_type", "description", "modification_number", "obligated", "transaction_date"],
     nested: {},
   },
   ContractVehicle: {
@@ -807,6 +843,35 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   EntityBasic: {
     keys: ["cage", "cage_code", "display_name", "legal_business_name", "uei"],
+    nested: {},
+  },
+  EntityBudgetFlow: {
+    keys: [
+      "account",
+      "contract_obligated",
+      "contract_outlayed",
+      "contracts",
+      "contracts_truncated",
+      "federal_account_symbol",
+      "fiscal_year",
+      "funding_office",
+      "funding_organization_id",
+      "n_contracts",
+      "piids",
+    ],
+    nested: { account: "EntityBudgetFlowAccount", contracts: "BudgetFlowContract", funding_office: "OrganizationOfficePayload" },
+  },
+  EntityBudgetFlowAccount: {
+    keys: [
+      "account_title",
+      "agency_code",
+      "agency_name",
+      "bea_category",
+      "bureau_name",
+      "contract_share_of_obligated_capped",
+      "enacted_ba",
+      "obligated_total",
+    ],
     nested: {},
   },
   EntityMailingAddress: {
@@ -1227,7 +1292,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       recipient: "EntityBasic",
       set_aside: "CodeDescription",
       subawards_summary: "SubawardsSummary",
-      transactions: "IDVTransaction",
+      transactions: "AwardTransaction",
       type_of_idc: "CodeDescription",
     },
   },
@@ -1264,10 +1329,6 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   IDVPeriodOfPerformance: {
     keys: ["last_date_to_order", "start_date"],
-    nested: {},
-  },
-  IDVTransaction: {
-    keys: ["action_type", "description", "modification_number", "obligated", "transaction_date"],
     nested: {},
   },
   ITDashboardInvestment: {
@@ -1396,6 +1457,25 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "sub_category_name",
       "tdr",
       "title",
+    ],
+    nested: {},
+  },
+  MetricsResponse: {
+    keys: ["count", "description", "naics_code", "psc_code", "recipient", "results", "warning"],
+    nested: { naics_code: "CodeDescription", psc_code: "CodeDescription", recipient: "EntityBasic", results: "MetricsRow" },
+  },
+  MetricsRow: {
+    keys: [
+      "agency",
+      "awards_count",
+      "awards_obligated",
+      "department",
+      "month",
+      "quarter",
+      "rolling_avg",
+      "subawards_count",
+      "subawards_obligated",
+      "year",
     ],
     nested: {},
   },
@@ -1531,13 +1611,9 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       place_of_performance: "PlaceOfPerformance",
       psc: "CodeDescription",
       recipient: "EntityBasic",
-      transactions: "OTATransaction",
+      transactions: "AwardTransaction",
       type_of_ot_agreement: "CodeDescription",
     },
-  },
-  OTATransaction: {
-    keys: ["action_type", "description", "modification_number", "obligated", "transaction_date"],
-    nested: {},
   },
   OTIDV: {
     keys: [
@@ -1576,7 +1652,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       place_of_performance: "PlaceOfPerformance",
       psc: "CodeDescription",
       recipient: "EntityBasic",
-      transactions: "OTATransaction",
+      transactions: "AwardTransaction",
       type_of_ot_agreement: "CodeDescription",
     },
   },
@@ -2039,6 +2115,18 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     keys: ["email", "name", "phone"],
     nested: {},
   },
+  SledCoverage: {
+    keys: ["generated_at", "states", "totals"],
+    nested: { states: "SledCoverageState", totals: "SledCoverageTotals" },
+  },
+  SledCoverageState: {
+    keys: ["by_status", "jurisdictions", "last_change_observed_at", "state", "total_count"],
+    nested: { by_status: "SledStatusCounts" },
+  },
+  SledCoverageTotals: {
+    keys: ["by_status", "forecasts", "jurisdictions_covered", "opportunities"],
+    nested: { by_status: "SledStatusCounts" },
+  },
   SledEstimatedValuePayload: {
     keys: ["max", "min", "raw"],
     nested: {},
@@ -2131,6 +2219,10 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   SledRevisionPayload: {
     keys: ["changed_fields", "changes", "kind", "observed_at", "sequence", "source_declared"],
+    nested: {},
+  },
+  SledStatusCounts: {
+    keys: ["awarded", "cancelled", "closed", "open", "unknown"],
     nested: {},
   },
   Subaward: {
@@ -2405,7 +2497,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       recipient: "EntityBasic",
       set_aside: "CodeDescription",
       subawards_summary: "SubawardsSummary",
-      transactions: "IDVTransaction",
+      transactions: "AwardTransaction",
       type_of_idc: "CodeDescription",
     },
   },
@@ -2512,7 +2604,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       subawards_summary: "SubawardsSummary",
       subcontracting_plan: "CodeDescription",
       tradeoff_process: "CodeDescription",
-      transactions: "ContractTransaction",
+      transactions: "AwardTransaction",
       undefinitized_action: "CodeDescription",
       vehicle: "ContractVehicle",
     },
@@ -2620,7 +2712,10 @@ export const REGISTRY_MODEL_TYPES: Readonly<Record<string, string>> = {
   AssistanceListing: "AssistanceListing",
   AssistanceTransaction: "AssistanceTransaction",
   AwardAnnouncement: "AwardAnnouncement",
+  AwardTransaction: "AwardTransaction",
   BudgetAccount: "BudgetAccount",
+  BudgetAccountQuarter: "BudgetAccountQuarter",
+  BudgetAccountRecipient: "BudgetAccountRecipient",
   BusinessType: "BusinessType",
   Contract: "Contract",
   ContractAppeal: "ContractAppealRecord",
@@ -2631,6 +2726,7 @@ export const REGISTRY_MODEL_TYPES: Readonly<Record<string, string>> = {
   EbuyOpportunity: "EbuyOpportunityRecord",
   EbuyRequest: "EbuyRequestRecord",
   Entity: "Entity",
+  EntityBudgetFlow: "EntityBudgetFlow",
   Exclusion: "Exclusion",
   FederalRegisterDocument: "FederalRegisterDocument",
   Forecast: "Forecast",
@@ -2640,6 +2736,8 @@ export const REGISTRY_MODEL_TYPES: Readonly<Record<string, string>> = {
   ITDashboardInvestment: "ITDashboardInvestment",
   Lcat: "Lcat",
   MasSin: "MasSin",
+  MetricsResponse: "MetricsResponse",
+  MetricsRow: "MetricsRow",
   Naics: "Naics",
   Notice: "Notice",
   OTA: "OTA",
@@ -2651,6 +2749,7 @@ export const REGISTRY_MODEL_TYPES: Readonly<Record<string, string>> = {
   Protest: "ProtestRecord",
   SbirSolicitation: "SbirSolicitation",
   SbirTopic: "SbirTopic",
+  SledCoverage: "SledCoverage",
   SledForecast: "SledForecast",
   SledOpportunity: "SledOpportunity",
   SledOpportunityRevision: "SledOpportunityRevision",

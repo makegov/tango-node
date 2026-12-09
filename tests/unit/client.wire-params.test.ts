@@ -322,7 +322,11 @@ describe("pagination mode per route", () => {
     const row = { federal_account_symbol: "097-0100", contract_obligated: 1200 };
     const { client } = makeClient({ count: 1, next: "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2", previous: null, results: [row] });
     const page = await client.getEntityBudgetFlows("UEI1");
-    expect([page.count, page.next, page.results]).toEqual([1, "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2", [row]]);
+    expect([page.count, page.next, page.results]).toEqual([
+      1,
+      "http://localhost:8000/api/entities/UEI1/budget-flows/?page=2",
+      [{ federal_account_symbol: "097-0100", contract_obligated: "1200", extra: {} }],
+    ]);
     expect(page.agencyWarnings).toEqual([]);
   });
 });

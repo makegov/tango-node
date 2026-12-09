@@ -8,7 +8,7 @@
  *   - money and ratios are `Decimal`, whether prod sends a JSON number or a decimal string;
  *   - a flag is `bool`, from a JSON boolean or a field prod only ever sends as `Y` or `N`;
  *   - a date is `date` (`YYYY-MM-DD` or `YYYYMMDD`), a timestamp `datetime`, with or without a UTC offset;
- *   - an object is `object`, or `code_object` for a `{code, description}` pair, whether prod sends it as an object or as JSON text.
+ *   - an object is `object`, or `code_object` for a `{code, description}` pair, whether prod sends it as an object, as JSON text, or (an award transaction's `action_type`) as its bare code.
  * The client decodes every form prod sends to that type (src/shapes/factory.ts).
  *
  * Per path it records `kind` (`scalar`, `object`, or `code_object`), the SDK `type` of a scalar (also kept beside `kind: object` where prod sends the field bare on some rows), `is_list`, and `is_optional` (prod sent null there).
@@ -116,6 +116,13 @@ const RESOURCE_YES_NO_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = { "
 // Objects prod sends as JSON text, which the pinned file's classifier records as strings: a vehicle's agency offices arrive that way on some rows (`funding_office` on every sampled one).
 const JSON_TEXT_OBJECTS = new Set(["vehicles:agency_details.awarding_office", "vehicles:agency_details.funding_office"]);
 
+// An award transaction's `action_type` is a `{code, description}` pair: the `/transactions/` routes send the pair, and an award's `transactions` expand sends only the code.
+// An assistance transaction's `action_type` is a plain code everywhere.
+function isBareCodeObject(resource: string, dotted: string): boolean {
+  if (resource.startsWith("assistance")) return false;
+  return /(^|\.)transactions\.action_type$/.test(dotted) || (resource.endsWith("_transactions") && dotted === "action_type");
+}
+
 // Timestamps whose UTC offset has hours only (`2026-12-09T02:31:09.085+00`), every one these paths sent, which the pinned file's classifier counts as text.
 const HOUR_OFFSET_TIMESTAMPS = new Set(["opportunities:notice_history.posted_date", "vehicles:opportunity.notice_history.posted_date"]);
 
@@ -180,6 +187,10 @@ export function derive(pinned: PinnedFile): Observed {
       if (!value || value.types.every((t) => t === "null")) {
         // A list prod only sent empty is still a list; a path only ever null says nothing.
         if (isList) derived[dotted] = { kind: "scalar", is_list: true, is_optional: isOptional };
+        continue;
+      }
+      if (isBareCodeObject(resource, dotted)) {
+        derived[dotted] = { kind: "code_object", type: "str", is_list: isList, is_optional: isOptional };
         continue;
       }
       if (value.types.includes("object") || JSON_TEXT_OBJECTS.has(`${resource}:${dotted}`)) {

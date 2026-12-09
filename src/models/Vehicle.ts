@@ -3,7 +3,7 @@ import type {
   AwardPeriodOfPerformance,
   CodeDescription,
   Competition,
-  ContractTransaction,
+  AwardTransaction,
   ContractVehicle,
   FiscalYearObligation,
   LegislativeMandates,
@@ -13,7 +13,7 @@ import type {
   SubawardsSummary,
 } from "./Contract.js";
 import type { EntityBasic } from "./Entity.js";
-import type { IDVAward, IDVGsaElibrary, IDVPeriodOfPerformance, IDVTransaction } from "./IDV.js";
+import type { IDVAward, IDVGsaElibrary, IDVPeriodOfPerformance } from "./IDV.js";
 import type {
   OpportunityAgency,
   OpportunityAward,
@@ -163,7 +163,7 @@ export interface VehicleAwardee {
   total_contract_value?: string | null;
   total_estimated_order_value?: string | null;
   tradeoff_process?: string | null;
-  transactions?: IDVTransaction[] | null;
+  transactions?: AwardTransaction[] | null;
   type_of_fee_for_use_of_service?: string | null;
   type_of_idc?: CodeDescription | string | null;
   undefinitized_action?: string | null;
@@ -235,7 +235,7 @@ export interface VehicleAwardeeOrder {
   subcontracting_plan?: CodeDescription | null;
   total_contract_value?: string | null;
   tradeoff_process?: CodeDescription | null;
-  transactions?: ContractTransaction[] | null;
+  transactions?: AwardTransaction[] | null;
   type_of_set_aside_source?: string | null;
   undefinitized_action?: CodeDescription | null;
   vehicle?: ContractVehicle | null;

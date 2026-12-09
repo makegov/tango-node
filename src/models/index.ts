@@ -16,17 +16,23 @@ export type {
   BudgetAccount,
   BudgetAccountAppendix,
   BudgetAccountNarrative,
+  BudgetAccountQuarter,
+  BudgetAccountRecipient,
+  BudgetFlowContract,
+  BudgetRecipient,
   BudgetSourceAnomaly,
   BudgetSourceAnomalyRow,
   BudgetSourceAnomalySource,
+  EntityBudgetFlow,
+  EntityBudgetFlowAccount,
 } from "./BudgetAccount.js";
 export type {
   AwardOfficers,
   AwardPeriodOfPerformance,
+  AwardTransaction,
   CodeDescription,
   Competition,
   Contract,
-  ContractTransaction,
   ContractVehicle,
   FiscalYearObligation,
   LegislativeMandates,
@@ -58,12 +64,13 @@ export type { FederalRegisterAgency, FederalRegisterDocument } from "./FederalRe
 export type { AgencyOfficePayload, Forecast, ForecastContact, ForecastDisplay } from "./Forecast.js";
 export type { Grant, GrantAdditionalInfo, GrantAttachment, GrantContact, GrantFundingDetails, GrantImportantDates } from "./Grant.js";
 export type { GsaElibraryContract, GsaElibraryContractIdv } from "./GsaElibraryContract.js";
-export type { IDV, IDVAward, IDVGsaElibrary, IDVPeriodOfPerformance, IDVTransaction } from "./IDV.js";
+export type { IDV, IDVAward, IDVGsaElibrary, IDVPeriodOfPerformance } from "./IDV.js";
 export type { ITDashboardInvestment, ITDashboardInvestmentDetails, ITDashboardInvestmentFunding } from "./ITDashboard.js";
 export type { Lcat, LcatIdv } from "./Lcat.js";
+export type { MetricsResponse, MetricsRow } from "./Metrics.js";
 export type { Location } from "./Location.js";
 export type { Notice, NoticeAddress, NoticeArchive, NoticeAttachment, NoticeMeta, NoticeOpportunity } from "./Notice.js";
-export type { OTA, OTATransaction } from "./OTA.js";
+export type { OTA } from "./OTA.js";
 export type { OTIDV } from "./OTIDV.js";
 export type { Office } from "./Office.js";
 export type {
@@ -107,6 +114,9 @@ export type {
   SledAttachmentPayload,
   SledCategoryCode,
   SledContactPayload,
+  SledCoverage,
+  SledCoverageState,
+  SledCoverageTotals,
   SledEstimatedValuePayload,
   SledForecast,
   SledMetaPayload,
@@ -114,6 +124,7 @@ export type {
   SledOpportunityRevision,
   SledOrganizationPayload,
   SledRevisionPayload,
+  SledStatusCounts,
 } from "./Sled.js";
 export type {
   EntityRef,

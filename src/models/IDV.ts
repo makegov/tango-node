@@ -1,5 +1,6 @@
 import type {
   AwardOfficers,
+  AwardTransaction,
   CodeDescription,
   Competition,
   FiscalYearObligation,
@@ -83,7 +84,7 @@ export interface IDV {
   total_contract_value?: string | null;
   total_estimated_order_value?: string | null;
   tradeoff_process?: string | null;
-  transactions?: IDVTransaction[] | null;
+  transactions?: AwardTransaction[] | null;
   type_of_fee_for_use_of_service?: string | null;
   type_of_idc?: CodeDescription | string | null;
   undefinitized_action?: string | null;
@@ -136,17 +137,6 @@ export interface IDVGsaElibrary {
 export interface IDVPeriodOfPerformance {
   last_date_to_order?: Date | null;
   start_date?: Date | null;
-  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
-  extra: Record<string, unknown>;
-}
-
-/** One entry of `IDV.transactions` and `Vehicle.awardees.transactions`. */
-export interface IDVTransaction {
-  action_type?: string | null;
-  description?: string | null;
-  modification_number?: string | null;
-  obligated?: string | null;
-  transaction_date?: Date | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

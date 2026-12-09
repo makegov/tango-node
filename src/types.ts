@@ -148,6 +148,14 @@ export interface ValidateResult {
 }
 
 /** One row of `client.listApiKeys()`. */
+/** The response to `client.getVersion()`. */
+export interface ApiVersion {
+  /** The API's contract version, such as `"5.20.0"`. */
+  version: string;
+  /** When the running build was made, as an HTTP date such as `"Fri, 27 Nov 2026 16:02:34 GMT"`. */
+  date: string;
+}
+
 export interface ApiKeyRecord {
   name: string;
   key: string;

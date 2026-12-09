@@ -279,10 +279,11 @@ export const SUBAWARDS_SUMMARY_SCHEMA: FieldSchemaMap = {
 export const TRANSACTION_SCHEMA: FieldSchemaMap = {
   action_type: {
     name: "action_type",
-    type: "str",
-    isOptional: false,
+    type: "dict",
+    isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   description: {
     name: "description",
@@ -998,7 +999,7 @@ export const CONTRACT_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: false,
     isList: true,
-    nestedModel: "AwardTransaction",
+    nestedModel: "Transaction",
   },
   type_of_set_aside_source: {
     name: "type_of_set_aside_source",
@@ -2946,6 +2947,13 @@ export const OTA_SCHEMA: FieldSchemaMap = {
     isList: true,
     nestedModel: "FiscalYearObligation",
   },
+  transactions: {
+    name: "transactions",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "Transaction",
+  },
 };
 
 // OTIDV (Other Transaction IDV) - IDV-like
@@ -3013,6 +3021,13 @@ export const OTIDV_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: true,
     nestedModel: "FiscalYearObligation",
+  },
+  transactions: {
+    name: "transactions",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "Transaction",
   },
 };
 
@@ -7121,7 +7136,7 @@ export const ASSISTANCE_AWARD_LISTING_SCHEMA: FieldSchemaMap = {
   },
 };
 
-// One element of an assistance award's transactions payload, as tango-etl writes it. `action_date_fiscal_year` arrives as a string here (`"2027"`) and as a number on the `/transactions/` sub-route.
+// One element of an assistance award's transactions payload, as tango-etl writes it. `action_date_fiscal_year` arrives as a digit string here (`"2027"`) and as a number on the `/transactions/` sub-route; both read as a number.
 export const ASSISTANCE_TRANSACTION_SCHEMA: FieldSchemaMap = {
   key: {
     name: "key",
@@ -9127,6 +9142,633 @@ export const ORGANIZATION_BUDGET_SPENDING_SCHEMA: FieldSchemaMap = {
   },
 };
 
+export const AWARD_PERIOD_OF_PERFORMANCE_SCHEMA: FieldSchemaMap = {
+  current_end_date: {
+    name: "current_end_date",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  start_date: {
+    name: "start_date",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  ultimate_completion_date: {
+    name: "ultimate_completion_date",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const BUDGET_ACCOUNT_QUARTER_SCHEMA: FieldSchemaMap = {
+  obligated_cumulative: {
+    name: "obligated_cumulative",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  obligated_quarterly: {
+    name: "obligated_quarterly",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  outlayed_cumulative: {
+    name: "outlayed_cumulative",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  outlayed_quarterly: {
+    name: "outlayed_quarterly",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  period: {
+    name: "period",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  quarter: {
+    name: "quarter",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  quarterly_source: {
+    name: "quarterly_source",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  tas: {
+    name: "tas",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const BUDGET_FLOW_CONTRACT_SCHEMA: FieldSchemaMap = {
+  award_date: {
+    name: "award_date",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  key: {
+    name: "key",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  naics_code: {
+    name: "naics_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  obligated: {
+    name: "obligated",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  period_of_performance: {
+    name: "period_of_performance",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "AwardPeriodOfPerformance",
+  },
+  piid: {
+    name: "piid",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  psc_code: {
+    name: "psc_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const BUDGET_RECIPIENT_SCHEMA: FieldSchemaMap = {
+  dba_name: {
+    name: "dba_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  legal_business_name: {
+    name: "legal_business_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  uei: {
+    name: "uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const BUDGET_ACCOUNT_RECIPIENT_SCHEMA: FieldSchemaMap = {
+  contract_obligated: {
+    name: "contract_obligated",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_outlayed: {
+    name: "contract_outlayed",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contracts: {
+    name: "contracts",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "BudgetFlowContract",
+  },
+  contracts_truncated: {
+    name: "contracts_truncated",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  funding_office: {
+    name: "funding_office",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "OrganizationOffice",
+  },
+  funding_organization_id: {
+    name: "funding_organization_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  n_contracts: {
+    name: "n_contracts",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  piids: {
+    name: "piids",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+  recipient: {
+    name: "recipient",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "BudgetRecipient",
+  },
+  recipient_id: {
+    name: "recipient_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const ENTITY_BUDGET_FLOW_ACCOUNT_SCHEMA: FieldSchemaMap = {
+  account_title: {
+    name: "account_title",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  agency_code: {
+    name: "agency_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  agency_name: {
+    name: "agency_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  bea_category: {
+    name: "bea_category",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  bureau_name: {
+    name: "bureau_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_share_of_obligated_capped: {
+    name: "contract_share_of_obligated_capped",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  enacted_ba: {
+    name: "enacted_ba",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  obligated_total: {
+    name: "obligated_total",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const ENTITY_BUDGET_FLOW_SCHEMA: FieldSchemaMap = {
+  account: {
+    name: "account",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "EntityBudgetFlowAccount",
+  },
+  contract_obligated: {
+    name: "contract_obligated",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_outlayed: {
+    name: "contract_outlayed",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contracts: {
+    name: "contracts",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "BudgetFlowContract",
+  },
+  contracts_truncated: {
+    name: "contracts_truncated",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  federal_account_symbol: {
+    name: "federal_account_symbol",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  fiscal_year: {
+    name: "fiscal_year",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  funding_office: {
+    name: "funding_office",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "OrganizationOffice",
+  },
+  funding_organization_id: {
+    name: "funding_organization_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  n_contracts: {
+    name: "n_contracts",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  piids: {
+    name: "piids",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+};
+
+export const METRICS_ROW_SCHEMA: FieldSchemaMap = {
+  agency: {
+    name: "agency",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  awards_count: {
+    name: "awards_count",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  awards_obligated: {
+    name: "awards_obligated",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  department: {
+    name: "department",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  month: {
+    name: "month",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  quarter: {
+    name: "quarter",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  rolling_avg: {
+    name: "rolling_avg",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  subawards_count: {
+    name: "subawards_count",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  subawards_obligated: {
+    name: "subawards_obligated",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  year: {
+    name: "year",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const METRICS_RESPONSE_SCHEMA: FieldSchemaMap = {
+  count: {
+    name: "count",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  description: {
+    name: "description",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  naics_code: {
+    name: "naics_code",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "CodeDescription",
+  },
+  psc_code: {
+    name: "psc_code",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "CodeDescription",
+  },
+  recipient: {
+    name: "recipient",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "RecipientProfile",
+  },
+  results: {
+    name: "results",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "MetricsRow",
+  },
+  warning: {
+    name: "warning",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_STATUS_COUNTS_SCHEMA: FieldSchemaMap = {
+  awarded: {
+    name: "awarded",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  cancelled: {
+    name: "cancelled",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  closed: {
+    name: "closed",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  open: {
+    name: "open",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  unknown: {
+    name: "unknown",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_COVERAGE_TOTALS_SCHEMA: FieldSchemaMap = {
+  by_status: {
+    name: "by_status",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledStatusCounts",
+  },
+  forecasts: {
+    name: "forecasts",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  jurisdictions_covered: {
+    name: "jurisdictions_covered",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  opportunities: {
+    name: "opportunities",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_COVERAGE_STATE_SCHEMA: FieldSchemaMap = {
+  by_status: {
+    name: "by_status",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledStatusCounts",
+  },
+  jurisdictions: {
+    name: "jurisdictions",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+  last_change_observed_at: {
+    name: "last_change_observed_at",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  state: {
+    name: "state",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  total_count: {
+    name: "total_count",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_COVERAGE_SCHEMA: FieldSchemaMap = {
+  generated_at: {
+    name: "generated_at",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  states: {
+    name: "states",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "SledCoverageState",
+  },
+  totals: {
+    name: "totals",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledCoverageTotals",
+  },
+};
+
 export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   Office: OFFICE_SCHEMA,
   Location: LOCATION_SCHEMA,
@@ -9243,4 +9885,19 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   OrganizationBudgetSpendingSummary: ORGANIZATION_BUDGET_SPENDING_SUMMARY_SCHEMA,
   OrganizationBudgetSpendingAccount: ORGANIZATION_BUDGET_SPENDING_ACCOUNT_SCHEMA,
   OrganizationBudgetSpending: ORGANIZATION_BUDGET_SPENDING_SCHEMA,
+  // The `/transactions/` routes serve the rows an award's `transactions` expand holds.
+  AwardTransaction: TRANSACTION_SCHEMA,
+  AwardPeriodOfPerformance: AWARD_PERIOD_OF_PERFORMANCE_SCHEMA,
+  BudgetAccountQuarter: BUDGET_ACCOUNT_QUARTER_SCHEMA,
+  BudgetFlowContract: BUDGET_FLOW_CONTRACT_SCHEMA,
+  BudgetRecipient: BUDGET_RECIPIENT_SCHEMA,
+  BudgetAccountRecipient: BUDGET_ACCOUNT_RECIPIENT_SCHEMA,
+  EntityBudgetFlowAccount: ENTITY_BUDGET_FLOW_ACCOUNT_SCHEMA,
+  EntityBudgetFlow: ENTITY_BUDGET_FLOW_SCHEMA,
+  MetricsRow: METRICS_ROW_SCHEMA,
+  MetricsResponse: METRICS_RESPONSE_SCHEMA,
+  SledStatusCounts: SLED_STATUS_COUNTS_SCHEMA,
+  SledCoverageTotals: SLED_COVERAGE_TOTALS_SCHEMA,
+  SledCoverageState: SLED_COVERAGE_STATE_SCHEMA,
+  SledCoverage: SLED_COVERAGE_SCHEMA,
 };

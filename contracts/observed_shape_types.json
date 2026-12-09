@@ -6508,7 +6508,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -6998,7 +6998,8 @@
       "action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "code_object"
+        "kind": "code_object",
+        "type": "str"
       },
       "action_type.code": {
         "is_list": false,
@@ -9449,7 +9450,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -10215,7 +10216,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -11130,7 +11131,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -16848,7 +16849,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -17843,7 +17844,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -18591,7 +18592,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -22097,7 +22098,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -22442,7 +22443,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -22843,7 +22844,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {
@@ -29217,7 +29218,7 @@
       "awardees.orders.transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "awardees.orders.transactions.description": {
@@ -29562,7 +29563,7 @@
       "awardees.transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "awardees.transactions.description": {
@@ -31444,7 +31445,7 @@
       "transactions.action_type": {
         "is_list": false,
         "is_optional": true,
-        "kind": "scalar",
+        "kind": "code_object",
         "type": "str"
       },
       "transactions.description": {

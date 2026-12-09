@@ -1,6 +1,12 @@
-import type { AwardPeriodOfPerformance, CodeDescription, FiscalYearObligation, OrganizationOfficePayload, PlaceOfPerformance } from "./Contract.js";
+import type {
+  AwardPeriodOfPerformance,
+  AwardTransaction,
+  CodeDescription,
+  FiscalYearObligation,
+  OrganizationOfficePayload,
+  PlaceOfPerformance,
+} from "./Contract.js";
 import type { EntityBasic } from "./Entity.js";
-import type { OTATransaction } from "./OTA.js";
 
 /**
  * An Other Transaction IDV (OT IDV), from `listOtidvs()`, `getOtidv()`, and `listEntityOtidvs()`.
@@ -31,7 +37,7 @@ export interface OTIDV {
   psc_code?: string | null;
   recipient?: EntityBasic | null;
   total_contract_value?: string | null;
-  transactions?: OTATransaction[] | null;
+  transactions?: AwardTransaction[] | null;
   type_of_ot_agreement?: CodeDescription | string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;

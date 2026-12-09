@@ -27,6 +27,11 @@ function jsonObject(value: unknown): AnyRecord | null {
   }
 }
 
+/** A `{code, description}` object the API sent as its bare code, where the schema says it does. */
+function bareCode(fieldSchema: FieldSchema, value: unknown): AnyRecord | null {
+  return fieldSchema.codeWhenBare && typeof value === "string" ? { code: value } : null;
+}
+
 // Prod sends some fields as more than one JSON type: a code as an integer, a count as a digit string, a flag as `Y` or `N`, an object as JSON text.
 // Each form the API sends decodes to the one type the field is declared as; a value in no form the field takes is kept as sent.
 function parseScalar(type: string, value: unknown): unknown {
@@ -141,7 +146,7 @@ export class ModelFactory {
     }
     if (!nested) return parseScalar(fieldSchema.type, value);
     if (value === null || value === undefined) return null;
-    const object = isRecord(value) ? value : jsonObject(value);
+    const object = isRecord(value) ? value : (bareCode(fieldSchema, value) ?? jsonObject(value));
     return object ? this.createUnshaped(nested, object, context) : value;
   }
 
@@ -193,7 +198,7 @@ export class ModelFactory {
         return null;
       }
 
-      const object = isRecord(rawValue) ? rawValue : jsonObject(rawValue);
+      const object = isRecord(rawValue) ? rawValue : (bareCode(fieldSchema, rawValue) ?? jsonObject(rawValue));
       if (!object) {
         throw new ModelInstantiationError(`Expected object for nested field "${fieldSchema.name}" at ${context}`);
       }

@@ -212,3 +212,51 @@ export interface SledCategoryCode {
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
+
+/**
+ * The response of `getSledCoverage()`: corpus totals and one row per state.
+ *
+ * Every `by_status` carries all five statuses, zero or not.
+ */
+export interface SledCoverage {
+  generated_at?: Date | null;
+  states?: SledCoverageState[] | null;
+  totals?: SledCoverageTotals | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `SledCoverage.totals`. */
+export interface SledCoverageTotals {
+  by_status?: SledStatusCounts | null;
+  forecasts?: number | null;
+  /** How many states hold at least one solicitation. */
+  jurisdictions_covered?: number | null;
+  opportunities?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One entry of `SledCoverage.states`. */
+export interface SledCoverageState {
+  by_status?: SledStatusCounts | null;
+  /** The jurisdiction levels present, such as `"state"` and `"county"`. */
+  jurisdictions?: string[] | null;
+  /** The latest time a solicitation in the state was seen to change. */
+  last_change_observed_at?: Date | null;
+  state?: string | null;
+  total_count?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** Solicitation counts by status, in `SledCoverageTotals` and `SledCoverageState`. */
+export interface SledStatusCounts {
+  awarded?: number | null;
+  cancelled?: number | null;
+  closed?: number | null;
+  open?: number | null;
+  unknown?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}

@@ -66,7 +66,7 @@ export interface Contract {
   subcontracting_plan?: CodeDescription | null;
   total_contract_value?: string | null;
   tradeoff_process?: CodeDescription | null;
-  transactions?: ContractTransaction[] | null;
+  transactions?: AwardTransaction[] | null;
   type_of_set_aside_source?: string | null;
   undefinitized_action?: CodeDescription | null;
   vehicle?: ContractVehicle | null;
@@ -187,9 +187,13 @@ export interface SubawardsSummary {
   extra: Record<string, unknown>;
 }
 
-/** One entry of `Contract.transactions` and `Vehicle.awardees.orders.transactions`. */
-export interface ContractTransaction {
-  action_type?: string | null;
+/**
+ * One transaction on a contract, IDV, or OTA: an entry of an award's `transactions`, or a row of `getContractTransactions()` or `listIdvTransactions()`.
+ *
+ * `action_type` is a `{code, description}` pair. The `/transactions/` routes send both; an award's `transactions` expand sends only the code, so `description` is absent there.
+ */
+export interface AwardTransaction {
+  action_type?: CodeDescription | null;
   description?: string | null;
   modification_number?: string | null;
   obligated?: string | null;

@@ -8,6 +8,7 @@ import { CommaParam, COUNT_TYPE_KEY, HttpClient, PipeParam, RepeatedParam } from
 import { unflattenResponse } from "./utils/unflatten.js";
 import {
   ApiKeyRecord,
+  ApiVersion,
   ContractAppealRecord,
   DefaultShapeMode,
   EbuyAccess,
@@ -23,8 +24,8 @@ import {
 import type { Agency } from "./models/Agency.js";
 import type { AssistanceAward } from "./models/AssistanceAward.js";
 import type { AwardAnnouncement } from "./models/AwardAnnouncement.js";
-import type { BudgetAccount } from "./models/BudgetAccount.js";
-import type { Contract } from "./models/Contract.js";
+import type { BudgetAccount, BudgetAccountQuarter, BudgetAccountRecipient, EntityBudgetFlow } from "./models/BudgetAccount.js";
+import type { AwardTransaction, Contract } from "./models/Contract.js";
 import type { Department } from "./models/Department.js";
 import type { DibbsAward, DibbsRfp, DibbsRfq } from "./models/Dibbs.js";
 import type { Entity } from "./models/Entity.js";
@@ -36,6 +37,7 @@ import type { GsaElibraryContract } from "./models/GsaElibraryContract.js";
 import type { IDV } from "./models/IDV.js";
 import type { ITDashboardInvestment } from "./models/ITDashboard.js";
 import type { Lcat } from "./models/Lcat.js";
+import type { MetricsResponse } from "./models/Metrics.js";
 import type { Notice } from "./models/Notice.js";
 import type { Office } from "./models/Office.js";
 import type { Opportunity } from "./models/Opportunity.js";
@@ -44,7 +46,7 @@ import type { OTA } from "./models/OTA.js";
 import type { OTIDV } from "./models/OTIDV.js";
 import type { AssistanceListing, BusinessType, MasSin, Naics, Psc } from "./models/Reference.js";
 import type { SbirSolicitation, SbirTopic } from "./models/Sbir.js";
-import type { SledForecast, SledOpportunity, SledOpportunityRevision } from "./models/Sled.js";
+import type { SledCoverage, SledForecast, SledOpportunity, SledOpportunityRevision } from "./models/Sled.js";
 import type { Subaward } from "./models/Subaward.js";
 import type { Subgrant } from "./models/Subgrant.js";
 import type { Vehicle } from "./models/Vehicle.js";
@@ -1860,9 +1862,14 @@ export class TangoClient {
   }
 
   /** List transactions under a contract (`/api/contracts/{key}/transactions/`). The route is unshaped and reads only `page` and `limit`; the API rejects a `shape` here. */
-  async getContractTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async getContractTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<AwardTransaction>> {
     if (!key) throw new TangoValidationError("Contract key is required");
-    return this._list(`/api/contracts/${encodeURIComponent(key)}/transactions/`, options, { paging: "page", shaped: false, defaultLimit: 100 });
+    return this._list(`/api/contracts/${encodeURIComponent(key)}/transactions/`, options, {
+      paging: "page",
+      shaped: false,
+      defaultLimit: 100,
+      model: "AwardTransaction",
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -2093,11 +2100,16 @@ export class TangoClient {
   }
 
   /** List an IDV's transactions (`/api/idvs/{key}/transactions/`), page-numbered like every other transactions route. */
-  async listIdvTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<Record<string, unknown>>> {
+  async listIdvTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<AwardTransaction>> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-    return this._list(`/api/idvs/${encodeURIComponent(key)}/transactions/`, options, { paging: "page", shaped: false, defaultLimit: 100 });
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/transactions/`, options, {
+      paging: "page",
+      shaped: false,
+      defaultLimit: 100,
+      model: "AwardTransaction",
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -2579,7 +2591,7 @@ export class TangoClient {
   iterateBudgetAccountQuarters(
     id: string | number,
     options: Parameters<TangoClient["getBudgetAccountQuarters"]>[1] = {},
-  ): AsyncIterableIterator<Record<string, unknown>> {
+  ): AsyncIterableIterator<BudgetAccountQuarter> {
     return this.iterate("getBudgetAccountQuarters", id, options);
   }
 
@@ -2587,7 +2599,7 @@ export class TangoClient {
   iterateBudgetAccountRecipients(
     id: string | number,
     options: Parameters<TangoClient["getBudgetAccountRecipients"]>[1] = {},
-  ): AsyncIterableIterator<Record<string, unknown>> {
+  ): AsyncIterableIterator<BudgetAccountRecipient> {
     return this.iterate("getBudgetAccountRecipients", id, options);
   }
 
@@ -2597,12 +2609,12 @@ export class TangoClient {
   }
 
   /** Walk every page of `getContractTransactions()`, yielding each row. */
-  iterateContractTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+  iterateContractTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<AwardTransaction> {
     return this.iterate("getContractTransactions", key, options);
   }
 
   /** Walk every page of `getEntityBudgetFlows()`, yielding each row. */
-  iterateEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+  iterateEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): AsyncIterableIterator<EntityBudgetFlow> {
     return this.iterate("getEntityBudgetFlows", uei, options);
   }
 
@@ -2647,7 +2659,7 @@ export class TangoClient {
   }
 
   /** Walk every page of `listIdvTransactions()`, yielding each row. */
-  iterateIdvTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+  iterateIdvTransactions(key: string, options: TransactionListOptions = {}): AsyncIterableIterator<AwardTransaction> {
     return this.iterate("listIdvTransactions", key, options);
   }
 
@@ -3064,11 +3076,15 @@ export class TangoClient {
   async getBudgetAccountQuarters(
     id: string | number,
     options: { tas?: string; page?: number; limit?: number } = {},
-  ): Promise<PaginatedResponse<AnyRecord>> {
+  ): Promise<PaginatedResponse<BudgetAccountQuarter>> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    return this._list(`/api/budget/accounts/${encodeURIComponent(String(id))}/quarters/`, options, { paging: "page", shaped: false });
+    return this._list(`/api/budget/accounts/${encodeURIComponent(String(id))}/quarters/`, options, {
+      paging: "page",
+      shaped: false,
+      model: "BudgetAccountQuarter",
+    });
   }
 
   /**
@@ -3080,11 +3096,15 @@ export class TangoClient {
   async getBudgetAccountRecipients(
     id: string | number,
     options: { funding_organization_id?: string; page?: number; limit?: number } = {},
-  ): Promise<PaginatedResponse<AnyRecord>> {
+  ): Promise<PaginatedResponse<BudgetAccountRecipient>> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    return this._list(`/api/budget/accounts/${encodeURIComponent(String(id))}/recipients/`, options, { paging: "page", shaped: false });
+    return this._list(`/api/budget/accounts/${encodeURIComponent(String(id))}/recipients/`, options, {
+      paging: "page",
+      shaped: false,
+      model: "BudgetAccountRecipient",
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -3306,8 +3326,8 @@ export class TangoClient {
    *
    * Every state row carries all five status buckets whether or not they have rows, so a total and two buckets never invite subtraction. Takes no parameters and is neither shaped nor paginated.
    */
-  async getSledCoverage(): Promise<Record<string, unknown>> {
-    return this.http.get<Record<string, unknown>>("/api/sled/opportunities/coverage/", {});
+  async getSledCoverage(): Promise<SledCoverage> {
+    return this._get<SledCoverage>("/api/sled/opportunities/coverage/", {}, { model: "SledCoverage" });
   }
 
   /**
@@ -3721,7 +3741,7 @@ export class TangoClient {
    *     periodGrouping: "month",
    *   });
    */
-  async listMetrics(options: ListMetricsOptions): Promise<AnyRecord> {
+  async listMetrics(options: ListMetricsOptions): Promise<MetricsResponse> {
     const { ownerType, ownerId, months, periodGrouping, ...query } = options ?? ({} as ListMetricsOptions);
     if (!ownerType) throw new TangoValidationError("ownerType is required (naics | psc | entity)");
     if (!ownerId) throw new TangoValidationError("ownerId is required");
@@ -3736,7 +3756,7 @@ export class TangoClient {
     months: number | string,
     periodGrouping: string,
     options: MetricsQueryOptions,
-  ): Promise<AnyRecord> {
+  ): Promise<MetricsResponse> {
     if (months === undefined || months === null) throw new TangoValidationError("months is required");
     if (!periodGrouping) throw new TangoValidationError("periodGrouping is required");
     const path = `/api/${ownerPath}/${encodeURIComponent(ownerId)}/metrics/${encodeURIComponent(String(months))}/${encodeURIComponent(periodGrouping)}/`;
@@ -3747,7 +3767,7 @@ export class TangoClient {
       params.group_by = Array.isArray(group_by) ? new CommaParam(group_by) : group_by;
     if (fiscal_year !== undefined && fiscal_year !== null) params.fiscal_year = fiscal_year;
     if (rolling !== undefined && rolling !== null) params.rolling = rolling;
-    return await this.http.get<AnyRecord>(path, params);
+    return this._get<MetricsResponse>(path, params, { model: "MetricsResponse" });
   }
 
   // ---------------------------------------------------------------------------
@@ -3855,17 +3875,18 @@ export class TangoClient {
    *
    * Returns a `PaginatedResponse` like the other paged lists; rows are sorted by `contract_obligated`, largest first.
    */
-  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<PaginatedResponse<EntityBudgetFlow>> {
     if (!uei) throw new TangoValidationError("UEI is required");
     const { fiscal_year, ...rest } = options;
     return this._list(`/api/entities/${encodeURIComponent(uei)}/budget-flows/`, fiscal_year === "" ? rest : options, {
       paging: "page",
       shaped: false,
+      model: "EntityBudgetFlow",
     });
   }
 
   /** Get rolling metrics for an entity (`/api/entities/{uei}/metrics/{months}/{periodGrouping}/`). */
-  async getEntityMetrics(uei: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<AnyRecord> {
+  async getEntityMetrics(uei: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<MetricsResponse> {
     if (!uei) throw new TangoValidationError("UEI is required");
     return this._metrics("entities", uei, months, periodGrouping, options);
   }
@@ -3913,13 +3934,13 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** Get rolling NAICS metrics (`/api/naics/{code}/metrics/{months}/{periodGrouping}/`). */
-  async getNaicsMetrics(code: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<AnyRecord> {
+  async getNaicsMetrics(code: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<MetricsResponse> {
     if (!code) throw new TangoValidationError("NAICS code is required");
     return this._metrics("naics", code, months, periodGrouping, options);
   }
 
   /** Get rolling PSC metrics (`/api/psc/{code}/metrics/{months}/{periodGrouping}/`). */
-  async getPscMetrics(code: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<AnyRecord> {
+  async getPscMetrics(code: string, months: number | string, periodGrouping: string, options: MetricsQueryOptions = {}): Promise<MetricsResponse> {
     if (!code) throw new TangoValidationError("PSC code is required");
     return this._metrics("psc", code, months, periodGrouping, options);
   }
@@ -3971,8 +3992,8 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   /** Get the Tango API version info (`/api/version/`). */
-  async getVersion(): Promise<AnyRecord> {
-    return await this.http.get<AnyRecord>("/api/version/");
+  async getVersion(): Promise<ApiVersion> {
+    return await this.http.get<ApiVersion>("/api/version/");
   }
 
   /** List the authenticated user's API keys (`/api/api-keys/`). The API returns a bare array, not a paginated page. */

@@ -166,7 +166,7 @@ The contract list is keyset-paginated: pass the previous page's `cursor`, or wal
 const tx = await client.getContractTransactions("CONTRACT_KEY", { page: 2 });
 ```
 
-Page-numbered and unshaped: takes `page` and `limit` (the API caps it at 500) and sends nothing else, since the API rejects a `shape` on transactions.
+Page-numbered and unshaped: takes `page` and `limit` (the API caps it at 500) and sends nothing else, since the API rejects a `shape` on transactions. Rows are `AwardTransaction`, the type an award's `transactions` expand holds too: `transaction_date` a `Date`, `obligated` a decimal string, and `action_type` a `CodeDescription` (the expand sends only the code, so its `description` is absent there).
 
 ---
 
@@ -270,7 +270,7 @@ const children = await client.listIdvChildIdvs({ key: "SOME_IDV_KEY", limit: 25 
 const tx = await client.listIdvTransactions("SOME_IDV_KEY", { page: 2, limit: 100 });
 ```
 
-Page-numbered: takes `page` and `limit` (default 100; the API caps it at 500), and nothing else; a `cursor` throws `TangoValidationError`, since the route never read it.
+Page-numbered: takes `page` and `limit` (default 100; the API caps it at 500), and nothing else; a `cursor` throws `TangoValidationError`, since the route never read it. Rows are `AwardTransaction`, as from `getContractTransactions()`.
 
 ---
 
@@ -1015,7 +1015,7 @@ const quarters = await client.getBudgetAccountQuarters("ACCOUNT_ID", { tas: "075
 const recipients = await client.getBudgetAccountRecipients("ACCOUNT_ID", { funding_organization_id: "ORG_UUID" });
 ```
 
-Both are page-numbered (`page`, `limit`). `tas` narrows quarters to one Treasury Account Symbol; `funding_organization_id` narrows recipients to one funding office.
+Both are page-numbered (`page`, `limit`). `tas` narrows quarters to one Treasury Account Symbol; `funding_organization_id` narrows recipients to one funding office. Rows are `BudgetAccountQuarter` and `BudgetAccountRecipient`, amounts as decimal strings; a recipient row's `contracts` holds its largest contracts, and when that list was cut `contracts_truncated` is `true` and `piids` names every contract.
 
 ---
 
@@ -1129,12 +1129,12 @@ Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango'
 
 ```ts
 const coverage = await client.getSledCoverage();
-for (const row of coverage.states as Array<Record<string, unknown>>) {
-  console.log(row.state, row.total_count, row.by_status, row.last_change_observed_at);
+for (const row of coverage.states ?? []) {
+  console.log(row.state, row.total_count, row.by_status?.open, row.last_change_observed_at);
 }
 ```
 
-**Call this before treating a per-state count as market size.** A thin result for a state is at least as likely to be a portal Tango does not read as a quiet market, and that is the ambiguity this endpoint exists to resolve. Every state row carries all five status buckets whether or not they have rows, so a total and two buckets never invite subtraction. Takes no parameters and is neither shaped nor paginated.
+**Call this before treating a per-state count as market size.** A thin result for a state is at least as likely to be a portal Tango does not read as a quiet market, and that is the ambiguity this endpoint exists to resolve. Every state row carries all five status buckets whether or not they have rows, so a total and two buckets never invite subtraction. Takes no parameters and is neither shaped nor paginated. Returns a `SledCoverage`, with `generated_at` and each state's `last_change_observed_at` as `Date`s.
 
 ### `listSledForecasts(options?)` / `getSledForecast(forecastId, options?)`
 
@@ -1251,7 +1251,11 @@ Every metrics method takes the same three query options (`MetricsQueryOptions`),
 
 ```ts
 const m = await client.getNaicsMetrics("541511", 12, "month", { rolling: true });
+m.naics_code?.description; // the NAICS code the rows aggregate
+m.results?.[0].awards_obligated; // a decimal string
 ```
+
+Every metrics method returns a `MetricsResponse`: `count`, `description`, the owner under `naics_code`, `psc_code`, or `recipient`, and `results`, one `MetricsRow` per period, latest first. A row carries `year` plus `month` or `quarter`, `awards_obligated` and `awards_count` (and `subawards_obligated` and `subawards_count` for an entity), `agency` or `department` codes with that `group_by`, and `rolling_avg` with `rolling`.
 
 ### `getPscMetrics(code, months, periodGrouping, options?)`
 
@@ -1369,7 +1373,7 @@ const subawards = await client.listEntitySubawards("ABCDEF123456", { fiscal_year
 const flows = await client.getEntityBudgetFlows("ABCDEF123456", { fiscal_year: 2025, page: 1, limit: 25 });
 ```
 
-The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns a `PaginatedResponse`, like `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`. Options: `fiscal_year`, `page`, and `limit` (default 25).
+The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns a `PaginatedResponse` of `EntityBudgetFlow` rows, like `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`. Options: `fiscal_year`, `page`, and `limit` (default 25).
 
 ---
 
@@ -1427,6 +1431,7 @@ Named wrappers, called like their list methods:
 
 ```ts
 const v = await client.getVersion();
+// v.version, such as "5.20.0"; v.date, the build's HTTP date
 ```
 
 ### `listApiKeys()`

@@ -138,7 +138,7 @@ interface Leaf {
 /** A fixture: a row's leaves and nested rows, before choosing which form each leaf takes. */
 interface Template {
   leaves: Record<string, Leaf & { list: boolean }>;
-  nested: Record<string, { template: Template; list: boolean; jsonText: boolean }>;
+  nested: Record<string, { template: Template; list: boolean; bare: "json" | "code" | null }>;
   freeform: Record<string, { value: unknown; list: boolean }>;
 }
 
@@ -161,10 +161,11 @@ function template(resource: string, node: ShapeNode, schemaName: string, path: s
     const isObject = known ? observed.kind !== "scalar" : name in expands || Boolean(child) || field?.type === "dict";
     if (isObject && child) {
       const childNode = expands[name] ?? subtree(seen, at);
-      const bare = wire.get(at)?.types.includes("string") ?? false;
-      // A field prod sends bare without an expand is the shape-aware `X | string`; one sent as a string with the full shape is JSON text.
-      const jsonText = bare && !(wire.get(at)?.types_by_shape?.default ?? []).includes("string");
-      out.nested[name] = { template: template(resource, childNode, child, at), list, jsonText };
+      const sentAsString = wire.get(at)?.types.includes("string") ?? false;
+      // An object prod sends as a string is its bare code where the schema says so, the shape-aware `X | string` where prod sends it bare without an expand, and JSON text otherwise.
+      const shapeAware = (wire.get(at)?.types_by_shape?.default ?? []).includes("string");
+      const bare = !sentAsString || shapeAware ? null : field?.codeWhenBare ? "code" : "json";
+      out.nested[name] = { template: template(resource, childNode, child, at), list, bare };
     } else if (isObject) {
       out.freeform[name] = { value: freeform(seen, wire, at), list };
     } else {
@@ -205,7 +206,7 @@ function variants(t: Template): number {
   return Math.max(
     1,
     ...Object.values(t.leaves).map((l) => l.forms.length),
-    ...Object.values(t.nested).map((n) => variants(n.template) * (n.jsonText ? 2 : 1)),
+    ...Object.values(t.nested).map((n) => variants(n.template) * (n.bare ? 2 : 1)),
   );
 }
 
@@ -220,13 +221,14 @@ function build(t: Template, k: number): { sent: Row; read: Row; sampled: Set<str
     read[name] = leaf.list ? [form.read] : form.read;
     if (leaf.sampled) sampled.add(name);
   }
-  for (const [name, { template: child, list, jsonText }] of Object.entries(t.nested)) {
+  for (const [name, { template: child, list, bare }] of Object.entries(t.nested)) {
     const inner = build(child, k);
-    const asText = jsonText && k % 2 === 1;
-    const one = asText ? JSON.stringify(inner.sent) : inner.sent;
+    const asString = bare !== null && k % 2 === 1;
+    const one = !asString ? inner.sent : bare === "code" ? `${name} code` : JSON.stringify(inner.sent);
+    const readBack = asString && bare === "code" ? { code: `${name} code` } : inner.read;
     sent[name] = list ? [one] : one;
-    read[name] = list ? [inner.read] : inner.read;
-    NESTED_SAMPLED.set(inner.read, inner.sampled);
+    read[name] = list ? [readBack] : readBack;
+    NESTED_SAMPLED.set(readBack, asString && bare === "code" ? new Set() : inner.sampled);
   }
   for (const [name, { value, list }] of Object.entries(t.freeform)) {
     sent[name] = list ? [value] : value;
@@ -580,6 +582,28 @@ const CASES: Case[] = [
     list: true,
     call: (c) => c.listSledOpportunityRevisions("O"),
   },
+  { method: "getContractTransactions", registry: "AwardTransaction", resource: null, list: true, call: (c) => c.getContractTransactions("K") },
+  { method: "listIdvTransactions", registry: "AwardTransaction", resource: null, list: true, call: (c) => c.listIdvTransactions("K") },
+  {
+    method: "getBudgetAccountQuarters",
+    registry: "BudgetAccountQuarter",
+    resource: null,
+    list: true,
+    call: (c) => c.getBudgetAccountQuarters(1),
+  },
+  {
+    method: "getBudgetAccountRecipients",
+    registry: "BudgetAccountRecipient",
+    resource: null,
+    list: true,
+    call: (c) => c.getBudgetAccountRecipients(1),
+  },
+  { method: "getEntityBudgetFlows", registry: "EntityBudgetFlow", resource: null, list: true, call: (c) => c.getEntityBudgetFlows("U") },
+  { method: "getNaicsMetrics", registry: "MetricsResponse", resource: null, list: false, call: (c) => c.getNaicsMetrics("541511", 12, "month") },
+  { method: "getNaicsMetrics rows", registry: "MetricsRow", resource: null, list: true, call: (c) => c.getNaicsMetrics("541511", 12, "month") },
+  { method: "getPscMetrics rows", registry: "MetricsRow", resource: null, list: true, call: (c) => c.getPscMetrics("D302", 12, "month") },
+  { method: "getEntityMetrics rows", registry: "MetricsRow", resource: null, list: true, call: (c) => c.getEntityMetrics("U", 12, "month") },
+  { method: "getSledCoverage", registry: "SledCoverage", resource: null, list: false, call: (c) => c.getSledCoverage() },
 ];
 
 function templateFor(c: Case): Template {
@@ -605,7 +629,7 @@ async function decode(c: Case, sent: Row[], shape?: string): Promise<Row[]> {
 
 describe("typed models decode through their methods", () => {
   it("covers every model-returning method", () => {
-    expect(CASES.length).toBeGreaterThanOrEqual(95);
+    expect(CASES.length).toBeGreaterThanOrEqual(105);
     expect(new Set(CASES.map((c) => c.registry))).toEqual(
       new Set(MODEL_RESOURCES.filter((m) => m.registry !== "EbuyOpportunity").map((m) => m.registry)),
     );
@@ -615,6 +639,7 @@ describe("typed models decode through their methods", () => {
     const contract = rowsFor(CASES.find((c) => c.method === "listContracts")!).map((r) => r.sent);
     expect(contract.map((r) => (r.naics as Row).code)).toContain(42);
     expect(contract.map((r) => r.government_furnished_property)).toEqual(expect.arrayContaining(["Y", "N"]));
+    expect(contract.map((r) => (r.transactions as Row[])[0].action_type)).toContain("action_type code");
     const vehicle = rowsFor(CASES.find((c) => c.method === "listVehicles")!).map((r) => (r.sent.agency_details as Row).awarding_office);
     expect(vehicle.some((o) => typeof o === "string" && o.startsWith("{"))).toBe(true);
     const entity = rowsFor(CASES.find((c) => c.method === "listEntities")!).map((r) => r.sent.entity_start_date);

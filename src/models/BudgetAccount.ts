@@ -1,4 +1,4 @@
-import type { OrganizationOfficePayload } from "./Contract.js";
+import type { AwardPeriodOfPerformance, OrganizationOfficePayload } from "./Contract.js";
 
 /**
  * Federal account x fiscal year budget rollup (`/api/budget/accounts/`), from `listBudgetAccounts()` and `getBudgetAccount()`.
@@ -177,6 +177,101 @@ export interface BudgetSourceAnomaly {
   affected_fields?: string[] | null;
   message?: string | null;
   source?: BudgetSourceAnomalySource | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One row of `getBudgetAccountQuarters()`: a Treasury Account Symbol's obligations and outlays for one quarter of the account's fiscal year. */
+export interface BudgetAccountQuarter {
+  obligated_cumulative?: string | null;
+  obligated_quarterly?: string | null;
+  outlayed_cumulative?: string | null;
+  outlayed_quarterly?: string | null;
+  /** Such as `"FY26Q1"`. */
+  period?: string | null;
+  quarter?: number | null;
+  quarterly_source?: string | null;
+  tas?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/**
+ * One row of `getBudgetAccountRecipients()`: one funding office's contract flow to one recipient from the account.
+ *
+ * `contracts` holds the largest of the recipient's contracts; when it was cut, `contracts_truncated` is true and `piids` lists every PIID.
+ */
+export interface BudgetAccountRecipient {
+  contract_obligated?: string | null;
+  contract_outlayed?: string | null;
+  contracts?: BudgetFlowContract[] | null;
+  contracts_truncated?: boolean | null;
+  funding_office?: OrganizationOfficePayload | null;
+  funding_organization_id?: string | null;
+  n_contracts?: number | null;
+  /** Sent only when `contracts_truncated` is true. */
+  piids?: string[] | null;
+  recipient?: BudgetRecipient | null;
+  /** The recipient's UEI. */
+  recipient_id?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/**
+ * One row of `getEntityBudgetFlows()`: a federal account that paid the entity in a fiscal year, with the account's budget context.
+ *
+ * `contracts` holds the entity's largest contracts from the account; when it was cut, `contracts_truncated` is true and `piids` lists every PIID.
+ */
+export interface EntityBudgetFlow {
+  account?: EntityBudgetFlowAccount | null;
+  contract_obligated?: string | null;
+  contract_outlayed?: string | null;
+  contracts?: BudgetFlowContract[] | null;
+  contracts_truncated?: boolean | null;
+  federal_account_symbol?: string | null;
+  fiscal_year?: number | null;
+  funding_office?: OrganizationOfficePayload | null;
+  funding_organization_id?: string | null;
+  n_contracts?: number | null;
+  /** Sent only when `contracts_truncated` is true. */
+  piids?: string[] | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `EntityBudgetFlow.account`. */
+export interface EntityBudgetFlowAccount {
+  account_title?: string | null;
+  agency_code?: string | null;
+  agency_name?: string | null;
+  bea_category?: string | null;
+  bureau_name?: string | null;
+  contract_share_of_obligated_capped?: string | null;
+  enacted_ba?: string | null;
+  obligated_total?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `BudgetAccountRecipient.recipient`. */
+export interface BudgetRecipient {
+  dba_name?: string | null;
+  legal_business_name?: string | null;
+  uei?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One entry of `BudgetAccountRecipient.contracts` and `EntityBudgetFlow.contracts`. */
+export interface BudgetFlowContract {
+  award_date?: Date | null;
+  key?: string | null;
+  naics_code?: string | null;
+  obligated?: string | null;
+  period_of_performance?: AwardPeriodOfPerformance | null;
+  piid?: string | null;
+  psc_code?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

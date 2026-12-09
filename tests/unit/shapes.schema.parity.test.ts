@@ -42,8 +42,9 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(ORGANIZATION_SCHEMA.level.type).toBe("int");
   });
 
-  it("OTA_SCHEMA has 8 fields including recipient expansion", () => {
-    expect(Object.keys(OTA_SCHEMA)).toHaveLength(8);
+  it("OTA_SCHEMA has 9 fields including recipient and transactions expansions", () => {
+    expect(Object.keys(OTA_SCHEMA)).toHaveLength(9);
+    expect(OTA_SCHEMA.transactions.nestedModel).toBe("Transaction");
     expect(OTA_SCHEMA.key.isOptional).toBe(false);
     expect(OTA_SCHEMA.piid).toBeDefined();
     expect(OTA_SCHEMA.total_contract_value.type).toBe("Decimal");
@@ -51,8 +52,8 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(OTA_SCHEMA.recipient.nestedModel).toBe("RecipientProfile");
   });
 
-  it("OTIDV_SCHEMA has 9 fields including idv_type and recipient", () => {
-    expect(Object.keys(OTIDV_SCHEMA)).toHaveLength(9);
+  it("OTIDV_SCHEMA has 10 fields including idv_type, recipient, and transactions", () => {
+    expect(Object.keys(OTIDV_SCHEMA)).toHaveLength(10);
     expect(OTIDV_SCHEMA.key.isOptional).toBe(false);
     expect(OTIDV_SCHEMA.idv_type).toBeDefined();
     expect(OTIDV_SCHEMA.idv_type.type).toBe("str");

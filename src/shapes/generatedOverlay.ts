@@ -492,7 +492,7 @@ export const GENERATED_NESTED: Record<string, FieldSchemaMap> = {
     total_amount: f("total_amount", "Decimal"),
   },
   Transactions: {
-    action_type: f("action_type", "str"),
+    action_type: f("action_type", "dict", false, "CodeDescription"),
     description: f("description", "str"),
     modification_number: f("modification_number", "str"),
     obligated: f("obligated", "Decimal"),
@@ -678,7 +678,6 @@ export const GENERATED_OVERLAY: Record<string, FieldSchemaMap> = {
     set_aside: f("set_aside", "dict", false, "CodeDescription"),
     subcontracting_plan: f("subcontracting_plan", "dict", false, "CodeDescription"),
     tradeoff_process: f("tradeoff_process", "dict", false, "CodeDescription"),
-    transactions: f("transactions", "dict", true, "Transactions"),
     undefinitized_action: f("undefinitized_action", "dict", false, "CodeDescription"),
     vehicle: f("vehicle", "dict", false, "Vehicle2"),
   },
@@ -867,7 +866,6 @@ export const GENERATED_OVERLAY: Record<string, FieldSchemaMap> = {
     place_of_performance: f("place_of_performance", "dict", false, "PlaceOfPerformance2"),
     psc: f("psc", "dict", false, "CodeDescription"),
     psc_code: f("psc_code", "str"),
-    transactions: f("transactions", "dict", true, "Transactions"),
     type_of_ot_agreement: f("type_of_ot_agreement", "dict", false, "CodeDescription"),
   },
   OTIDV: {
@@ -885,7 +883,6 @@ export const GENERATED_OVERLAY: Record<string, FieldSchemaMap> = {
     place_of_performance: f("place_of_performance", "dict", false, "PlaceOfPerformance2"),
     psc: f("psc", "dict", false, "CodeDescription"),
     psc_code: f("psc_code", "str"),
-    transactions: f("transactions", "dict", true, "Transactions"),
     type_of_ot_agreement: f("type_of_ot_agreement", "dict", false, "CodeDescription"),
   },
   Office: {
