@@ -42,4 +42,15 @@ describe("ModelFactory", () => {
     expect(shaped.naics_codes).toEqual(["541511", "541512"]);
     expect(shaped.psc_codes).toEqual(["D302"]);
   });
+
+  it("reads an aliased field from the key the API returns it under", () => {
+    const spec = parser.parse("key::id,award_date::signed,recipient::vendor(display_name)");
+    const raw = { id: "C-1", signed: "2024-01-15", vendor: { display_name: "Acme Corp" } };
+
+    const shaped = factory.createOne("Contract", spec, raw);
+
+    expect(shaped.id).toBe("C-1");
+    expect(shaped.signed).toBeInstanceOf(Date);
+    expect(shaped.vendor).toEqual({ display_name: "Acme Corp" });
+  });
 });

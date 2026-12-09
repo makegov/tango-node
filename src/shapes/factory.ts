@@ -51,7 +51,8 @@ export class ModelFactory {
 
     for (const field of model.fields) {
       const { field: fieldSchema, alias } = field;
-      const sourceKey = fieldSchema.name;
+      // The API returns an aliased field (`name::alias`) under its alias.
+      const sourceKey = alias in src ? alias : fieldSchema.name;
 
       if (!(sourceKey in src)) {
         // If field is optional, we skip it; otherwise we still skip but do not error,
