@@ -47,18 +47,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Breaking
 
-- **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one (`listIdvTransactions()`'s deprecated one too), and shaping options on `listAgencies()` and `listSledOpportunityRevisions()`.
+- **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one, and shaping options on `listAgencies()` and `listSledOpportunityRevisions()`.
+- **Removed the deprecated `cursor` on `listIdvTransactions()`.** The route is page-numbered and never read it; pass `page`.
 - **`listContracts()` and `listIdvAwards()` reject `page`, `cursor`, `limit`, or a shaping key in the `filters` bag**, naming the option to pass instead. A `cursor` there overrode the typed one, so an iterator re-fetched the same page forever.
 - **A list in an untyped (index-signature) filter throws `TangoValidationError`.** The SDK can't know how the API reads it, so wrap it in the new `PipeParam`, `CommaParam`, or `RepeatedParam` (see `docs/API_REFERENCE.md`).
 - **Every method that returns a model parses its response**, `api_default` and `shape: ""` responses included, so dates are `Date`s and decimals strings. About 40 methods that returned ISO strings and numbers now parse, and validate a `shape` before sending it (see `docs/API_REFERENCE.md#typed-models`).
 - **Models carry an `extra` field instead of a `[key: string]: unknown` index signature**, at every level. A key the model doesn't declare, an alias included, moves into `extra`, so reading an undeclared key is a type error; `EbuyOpportunityRecord` rows parse `posted_at` and `closes_at` to `Date` too.
-
-### Deprecated
-
-- **`ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sends it; it will be removed in the next major version.
-- **`AgencyRecord`.** `getAgency()` returns `Agency`; use that. Its `agency_id` was never set, since the API's agency payload has no such field; use `code`.
-- **`searchOpportunityAttachments()`.** The API retired attachment search and answers 404 for every query; the method now sends only `q`, warns once, and will be removed in the next major version.
-- **`AssistanceCodeDescription`, `AssistanceOfficers`, and `DibbsOrganizationPayload`** — use the shared `CodeDescription`, `AwardOfficers`, and `OrganizationOfficePayload`; `Entity.key` is deprecated too, since the API's entity shape has no such field.
+- **Removed `searchOpportunityAttachments()` and `SearchOpportunityAttachmentsOptions`.** The API retired attachment search and answers 404; name `attachments(extracted_text)` in an opportunity or notice `shape` instead.
+- **Removed `AgencyRecord`.** `getAgency()` returns `Agency`, where the record's never-set `agency_id` is `code`.
+- **Removed `ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sent it.
+- **Removed `AssistanceCodeDescription`, `AssistanceOfficers`, and `DibbsOrganizationPayload`.** Use the shared `CodeDescription`, `AwardOfficers`, and `OrganizationOfficePayload`.
+- **Removed model fields the API never sends:** `Entity.key`, `ProtestRecord.docket` (use `dockets`), and `Contract`'s `id`, `award_id`, `recipient_name`, `award_amount`, `awarding_agency`, and `funding_agency`, which 1.x deprecated.
 
 ### Fixed
 

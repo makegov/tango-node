@@ -24,7 +24,6 @@ describe("ShapeConfig parity with Python SDK", () => {
       "ITDASHBOARD_INVESTMENTS_COMPREHENSIVE",
       "SLED_OPPORTUNITIES_MINIMAL",
       "SLED_OPPORTUNITIES_COMPREHENSIVE",
-      "SLED_REVISIONS_MINIMAL",
       "SLED_FORECASTS_MINIMAL",
       "SLED_FORECASTS_COMPREHENSIVE",
     ] as const;
@@ -142,7 +141,6 @@ describe("ShapeConfig parity with Python SDK", () => {
       ["SBIR_TOPICS_MINIMAL", "SbirTopic"],
       ["SBIR_SOLICITATIONS_MINIMAL", "SbirSolicitation"],
       ["SLED_OPPORTUNITIES_MINIMAL", "SledOpportunity"],
-      ["SLED_REVISIONS_MINIMAL", "SledOpportunityRevision"],
       ["SLED_FORECASTS_MINIMAL", "SledForecast"],
     ] as const;
 

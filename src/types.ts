@@ -175,17 +175,6 @@ export interface ApiKeyRecord {
   [key: string]: unknown;
 }
 
-/** @deprecated `getAgency()` returns `Agency`; use that. It will be removed in the next major version. */
-export interface AgencyRecord {
-  /** @deprecated The API's agency payload has no `agency_id`, so this is never set; use `code`. It will be removed in the next major version. */
-  agency_id?: string;
-  name?: string;
-  abbreviation?: string | null;
-  code?: string | null;
-  department?: Record<string, unknown> | null;
-  [key: string]: unknown;
-}
-
 /**
  * A bid protest case from GAO, the Court of Federal Claims (COFC), or SBA OHA, from `listProtests()` and `getProtest()`.
  *
@@ -223,8 +212,6 @@ export interface ProtestRecord {
   /** `gao`, `cofc` or `sba_oha`. */
   source_system?: string | null;
   title?: string | null;
-  /** @deprecated The API does not return `docket`; the per-docket rows are under `dockets`. */
-  docket?: Array<Record<string, unknown>>;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

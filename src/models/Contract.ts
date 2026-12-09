@@ -70,18 +70,6 @@ export interface Contract {
   type_of_set_aside_source?: string | null;
   undefinitized_action?: CodeDescription | null;
   vehicle?: ContractVehicle | null;
-  /** @deprecated Never returned by the API; removed in v2.0.0. */
-  id?: string;
-  /** @deprecated Never returned by the API; removed in v2.0.0. */
-  award_id?: string;
-  /** @deprecated Never returned by the API. Use `recipient.display_name`. Removed in v2.0.0. */
-  recipient_name?: string;
-  /** @deprecated Never returned by the API. Use `obligated` / `total_contract_value`. Removed in v2.0.0. */
-  award_amount?: string | null;
-  /** @deprecated Never returned by the API. Use `awarding_office`. Removed in v2.0.0. */
-  awarding_agency?: unknown;
-  /** @deprecated Never returned by the API. Use `funding_office`. Removed in v2.0.0. */
-  funding_agency?: unknown;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

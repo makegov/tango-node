@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TangoClient, type AgencyRecord, type ProtestRecord, type ResolveResult, type ValidateResult } from "../../src/index.js";
+import { TangoClient, type Agency, type ProtestRecord, type ResolveResult, type ValidateResult } from "../../src/index.js";
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -186,13 +186,12 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
     expect(v.type).toBe("uei");
   });
 
-  it("getAgency returns AgencyRecord-shaped object", async () => {
+  it("getAgency returns an Agency", async () => {
     const fakeFetch = async () =>
       jsonResponse({
-        agency_id: "9700",
+        code: "9700",
         name: "Department of Defense",
         abbreviation: "DOD",
-        code: "97",
       });
     const client = new TangoClient({
       apiKey: "k",
@@ -200,7 +199,7 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
       fetchImpl: fakeFetch as unknown as typeof fetch,
       retries: 0,
     });
-    const a: AgencyRecord = await client.getAgency("9700");
+    const a: Agency = await client.getAgency("9700");
     expect(a.name).toBe("Department of Defense");
     expect(a.abbreviation).toBe("DOD");
   });

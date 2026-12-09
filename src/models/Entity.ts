@@ -78,8 +78,6 @@ export interface Entity {
   uei_status?: boolean | null;
   uuid?: string | null;
   workforce?: EntityWorkforce | null;
-  /** @deprecated The API's entity shape has no `key`; entities are keyed by `uei`. */
-  key?: string;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

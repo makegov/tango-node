@@ -3,9 +3,7 @@ export type {
   AssistanceAward,
   AssistanceAwardGroup,
   AssistanceAwardListing,
-  AssistanceCodeDescription,
   AssistanceListingRef,
-  AssistanceOfficers,
   AssistancePeriodOfPerformance,
   AssistancePlaceOfPerformance,
   AssistanceRecipient,
@@ -37,7 +35,7 @@ export type {
   SubawardsSummary,
 } from "./Contract.js";
 export type { Department } from "./Department.js";
-export type { DibbsAward, DibbsAwardeePayload, DibbsOrganizationPayload, DibbsRfp, DibbsRfq } from "./Dibbs.js";
+export type { DibbsAward, DibbsAwardeePayload, DibbsRfp, DibbsRfq } from "./Dibbs.js";
 export type {
   Entity,
   EntityBasic,

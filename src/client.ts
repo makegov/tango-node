@@ -1675,18 +1675,6 @@ export interface AgencyContractsOptions extends CursorListOptionsBase {
   [key: string]: unknown;
 }
 
-/** @deprecated `searchOpportunityAttachments()` is deprecated; the API retired attachment search. */
-export interface SearchOpportunityAttachmentsOptions {
-  q: string;
-  /** @deprecated The API reads only `q`; the SDK no longer sends this. */
-  topK?: number;
-  /** @deprecated The API reads only `q`; the SDK no longer sends this. */
-  includeExtractedText?: boolean;
-}
-
-// Warn once per process, so a loop calling the retired route doesn't flood the log.
-let warnedAttachmentSearch = false;
-
 export class TangoClient {
   private readonly http: HttpClient;
   private readonly shapeParser: ShapeParser;
@@ -3884,26 +3872,8 @@ export class TangoClient {
   }
 
   // ---------------------------------------------------------------------------
-  // Opportunity attachment search + misc
+  // Misc
   // ---------------------------------------------------------------------------
-
-  /**
-   * Search opportunity attachments (`/api/opportunities/attachment-search/`).
-   *
-   * @deprecated The API retired attachment search: it answers 404 for every `q`, so this throws `TangoNotFoundError`. It sends only `q` and will be removed in the next major version.
-   */
-  async searchOpportunityAttachments(options: SearchOpportunityAttachmentsOptions): Promise<AnyRecord> {
-    if (!options || !options.q) {
-      throw new TangoValidationError("searchOpportunityAttachments: 'q' is required");
-    }
-    if (!warnedAttachmentSearch) {
-      warnedAttachmentSearch = true;
-      console.warn(
-        "searchOpportunityAttachments() is deprecated: the Tango API retired attachment search and answers 404. It will be removed in the next major version.",
-      );
-    }
-    return await this.http.get<AnyRecord>("/api/opportunities/attachment-search/", { q: options.q });
-  }
 
   /** Get the Tango API version info (`/api/version/`). */
   async getVersion(): Promise<AnyRecord> {

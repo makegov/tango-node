@@ -206,9 +206,3 @@ export interface AssistanceTransaction {
  * An award lives under the group of its latest action's assistance type; if that type moves to another group, the award moves endpoints with the same `key`.
  */
 export type AssistanceAwardGroup = "grants" | "loans" | "direct_payments" | "other";
-
-/** @deprecated Use `CodeDescription`, the same `{code, description}` payload every resource shares. */
-export type AssistanceCodeDescription = CodeDescription;
-
-/** @deprecated Use `AwardOfficers`, the same payload contracts and IDVs carry. */
-export type AssistanceOfficers = AwardOfficers;

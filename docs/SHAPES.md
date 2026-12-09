@@ -117,7 +117,7 @@ import { TangoClient, ShapeConfig } from "@makegov/tango-node";
 | `ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL`           | `listAwardAnnouncements()`                                                                                                                                           |
 | `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`     | `getAwardAnnouncement()`                                                                                                                                             |
 
-Routes missing from the table (the lookups, LCATs, and transactions) send no shape by default. `SLED_REVISIONS_MINIMAL` is deprecated: the revisions route is unshaped.
+Routes missing from the table (the lookups, LCATs, and transactions) send no shape by default.
 
 These are plain strings — you can use them directly or as a starting point:
 

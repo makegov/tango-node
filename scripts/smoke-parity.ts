@@ -8,7 +8,7 @@
  *
  * Run with: npx tsx scripts/smoke-parity.ts
  */
-import { TangoClient, TangoNotFoundError } from "../src/index.js";
+import { TangoClient } from "../src/index.js";
 
 const BASE_URL = process.env.TANGO_BASE_URL ?? "http://localhost:8000";
 const API_KEY = process.env.TANGO_API_KEY;
@@ -166,16 +166,6 @@ async function main(): Promise<void> {
   }
 
   // Misc
-  // The API retired attachment search, so the deprecated method passes only when the route still answers 404.
-  await run("searchOpportunityAttachments (retired, expects 404)", async () => {
-    try {
-      await client.searchOpportunityAttachments({ q: "cybersecurity" });
-    } catch (err) {
-      if (err instanceof TangoNotFoundError) return "404";
-      throw err;
-    }
-    throw new Error("the retired route answered instead of returning 404");
-  });
   await run("getVersion", () => client.getVersion(), () => "ok");
   await run("listApiKeys", () => client.listApiKeys(), () => "ok");
 

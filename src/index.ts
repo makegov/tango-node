@@ -49,7 +49,6 @@ export type {
   EntitySubawardsOptions,
   EntityLcatsOptions,
   AgencyContractsOptions,
-  SearchOpportunityAttachmentsOptions,
   IterableListMethod,
   IterableSubresourceMethod,
   IteratedRow,

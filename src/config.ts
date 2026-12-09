@@ -212,9 +212,6 @@ export const ShapeConfig = {
     "first_seen_at,last_seen_at,last_change_seen_at," +
     "organization(*),contact(*),meta(*),attachments(*),revisions(*)",
 
-  /** @deprecated The revisions route (`listSledOpportunityRevisions()`) is not shaped, so no method sends this. It will be removed in the next major version. */
-  SLED_REVISIONS_MINIMAL: "observed_at,sequence,kind,changed_fields,source_declared",
-
   // Default for listSledForecasts()
   SLED_FORECASTS_MINIMAL:
     "forecast_id,state,agency,title,estimated_advertisement_date," +

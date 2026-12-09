@@ -1119,7 +1119,7 @@ The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, 
 
 `observed_at` is the scrape that saw the change, not the date the agency made it. No state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions, resolution is that state's crawl cadence, and history starts when Tango began reading the jurisdiction rather than when the solicitation was posted.
 
-Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) is present only on a Small plan and above; `changed_fields` is available at every plan. `ShapeConfig.SLED_REVISIONS_MINIMAL` is deprecated, since no method sends it.
+Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) is present only on a Small plan and above; `changed_fields` is available at every plan.
 
 ### `getSledCoverage()`
 
@@ -1380,14 +1380,6 @@ const contracts = await client.listAgencyAwardingContracts("4700", { limit: 25 }
 ```ts
 const contracts = await client.listAgencyFundingContracts("4700", { limit: 25 });
 ```
-
----
-
-## Opportunities (attachments)
-
-### `searchOpportunityAttachments(options)` _(deprecated)_
-
-The API retired attachment search: it answers 404 for every query, so this throws `TangoNotFoundError`. The method sends only `q` (`topK` and `includeExtractedText` are ignored), warns once per process, and will be removed in the next major version. To read a document's text, name `attachments(extracted_text)` in an opportunity or notice `shape` instead.
 
 ---
 

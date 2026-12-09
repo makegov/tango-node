@@ -89,14 +89,3 @@ export interface DibbsAwardeePayload {
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
-
-/** @deprecated DIBBS records carry the shared `OrganizationOfficePayload`. */
-export interface DibbsOrganizationPayload {
-  organization_id?: string | null;
-  agency_code?: string | null;
-  agency_name?: string | null;
-  department_code?: string | null;
-  department_name?: string | null;
-  office_code?: string | null;
-  office_name?: string | null;
-}
