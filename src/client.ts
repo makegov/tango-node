@@ -8,6 +8,7 @@ import { COUNT_TYPE_KEY, HttpClient, RepeatedParam } from "./utils/http.js";
 import { unflattenResponse } from "./utils/unflatten.js";
 import {
   AgencyRecord,
+  ApiKeyRecord,
   ContractAppealRecord,
   EbuyAccess,
   EbuyRequestRecord,
@@ -3674,9 +3675,10 @@ export class TangoClient {
     return await this.http.get<AnyRecord>("/api/version/");
   }
 
-  /** List the authenticated user's API keys (`/api/api-keys/`). */
-  async listApiKeys(): Promise<AnyRecord> {
-    return await this.http.get<AnyRecord>("/api/api-keys/");
+  /** List the authenticated user's API keys (`/api/api-keys/`). The API returns a bare array, not a paginated page. */
+  async listApiKeys(): Promise<ApiKeyRecord[]> {
+    const data = await this.http.get<unknown>("/api/api-keys/");
+    return Array.isArray(data) ? (data as ApiKeyRecord[]) : [];
   }
 
   private parseShape(shape: string | null | undefined, flat: boolean, flatLists: boolean): ShapeSpec | null {

@@ -443,9 +443,18 @@ describe("TangoClient — misc parity methods", () => {
     expect((res as Record<string, unknown>).version).toBe("1.0.0");
   });
 
-  it("listApiKeys", async () => {
-    const { client, calls } = makeClient({ keys: [] });
-    await client.listApiKeys();
+  it("listApiKeys returns the bare array the API sends", async () => {
+    const keys = [{ name: "ci", key: "tk_abc", created: "2026-11-01T12:00:00Z", is_active: true }];
+    const { client, calls } = makeClient(keys);
+    const res = await client.listApiKeys();
     expect(calls[0].url).toContain("/api/api-keys/");
+    expect(res).toEqual(keys);
+  });
+
+  it("validate returns PIID errors as strings", async () => {
+    const body = { result: "not_valid", type: "piid", value: "X", errors: ["PIID must be 13 to 17 characters"] };
+    const { client } = makeClient(body);
+    const res = await client.validate({ type: "piid", value: "X" });
+    expect(res.errors).toEqual(["PIID must be 13 to 17 characters"]);
   });
 });

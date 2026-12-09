@@ -34,6 +34,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Deprecated
 
 - **`ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sends it; it will be removed in the next major version.
+- **`AgencyRecord.agency_id`.** The API's agency payload has no such field, so it was never set; use `code`.
 
 ### Fixed
 
@@ -43,6 +44,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: `listSledOpportunityRevisions()` sends no shape and returns rows as the API sent them.** The route is not shaped, so the SDK's default `shape` (and any `flat`, `flatLists`, or `joiner`) was ignored by the API but still used to parse each row; `observed_at` is now the ISO string the API sends rather than a `Date`.
 - **`resolve()` posts only `name`, `target_type`, `state`, `city`, and `context`.** `ResolveInput` took any key and sent it in the body, which the API is moving to reject; it no longer has an index signature.
 - **Metrics methods send `group_by`, `fiscal_year`, and `rolling`.** `getNaicsMetrics()`, `getPscMetrics()`, and `getEntityMetrics()` take them as a new `options` argument, and `listMetrics()` types them and drops its index signature; `group_by` takes an array, sent comma-separated.
+- **`ValidateResult.errors` is `string[]`**, the list of messages the API sends for a PIID; it was typed as objects, and `result` is documented as `valid`, `not_valid`, or `low_confidence` (not `invalid`).
+- **`listApiKeys()` returns `ApiKeyRecord[]`**: the API answers with a bare array of `{ name, key, created, is_active }`, which the old `Record` return type misdescribed.
 
 ## [1.5.0] - 2026-10-29
 

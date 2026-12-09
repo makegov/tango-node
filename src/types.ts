@@ -142,14 +142,24 @@ export interface ResolveResult {
  * `tango_python.models.ValidateResult`.
  */
 export interface ValidateResult {
-  /** Validation verdict: "valid" | "invalid" | "low_confidence". */
-  result: string;
+  /** Validation verdict: `"valid"` (matches a known format), `"not_valid"` (does not), or `"low_confidence"` (plausible but no named pattern matched; solicitations only). */
+  result: "valid" | "not_valid" | "low_confidence" | (string & {});
   /** Identifier type that was validated. */
   type?: string;
   /** Identifier value submitted. */
   value?: string;
-  /** Structured error list when `result` is non-valid. */
-  errors?: Array<Record<string, unknown>>;
+  /** Why a PIID failed validation, one message per problem. Only PIID validation sends it. */
+  errors?: string[];
+  [key: string]: unknown;
+}
+
+/** One row of `client.listApiKeys()`. */
+export interface ApiKeyRecord {
+  name: string;
+  key: string;
+  /** ISO datetime. */
+  created: string;
+  is_active: boolean;
   [key: string]: unknown;
 }
 
@@ -158,6 +168,7 @@ export interface ValidateResult {
  * forward-compatibility with new server-side fields.
  */
 export interface AgencyRecord {
+  /** @deprecated The API's agency payload has no `agency_id`, so this is never set; use `code`. It will be removed in the next major version. */
   agency_id?: string;
   name?: string;
   abbreviation?: string | null;

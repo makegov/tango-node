@@ -1243,6 +1243,8 @@ const result = await client.validate({ type: "uei", value: "ABCDEF123456" });
 
 Required fields: `type` (`"piid"` | `"solicitation"` | `"uei"`), `value`.
 
+`result` is `"valid"`, `"not_valid"`, or `"low_confidence"` (plausible but no named pattern matched; solicitations only). `errors`, sent only for a PIID, is a list of strings, one per problem.
+
 ---
 
 ## Entity Sub-resources
@@ -1333,7 +1335,10 @@ const v = await client.getVersion();
 
 ```ts
 const keys = await client.listApiKeys();
+// keys[0].name, keys[0].is_active
 ```
+
+Returns an array of `ApiKeyRecord` (`name`, `key`, `created`, `is_active`): the API answers with a bare array, not a paginated page.
 
 ---
 
