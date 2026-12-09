@@ -56,7 +56,8 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(Object.keys(OTIDV_SCHEMA)).toHaveLength(10);
     expect(OTIDV_SCHEMA.key.isOptional).toBe(false);
     expect(OTIDV_SCHEMA.idv_type).toBeDefined();
-    expect(OTIDV_SCHEMA.idv_type.type).toBe("str");
+    expect(OTIDV_SCHEMA.idv_type.nestedModel).toBe("CodeDescription");
+    expect(OTIDV_SCHEMA.idv_type.codeWhenBare).toBe(true);
     expect(OTIDV_SCHEMA.recipient.nestedModel).toBe("RecipientProfile");
     expect(OTIDV_SCHEMA.award_date.type).toBe("date");
   });

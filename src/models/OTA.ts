@@ -16,14 +16,14 @@ import type { EntityBasic } from "./Entity.js";
  */
 export interface OTA {
   award_date?: Date | null;
-  award_type?: CodeDescription | string | null;
+  award_type?: CodeDescription | null;
   awarding_office?: OrganizationOfficePayload | null;
   base_and_exercised_options_value?: string | null;
   consortia?: boolean | null;
   consortia_uei?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  extent_competed?: CodeDescription | string | null;
+  extent_competed?: CodeDescription | null;
   fiscal_year?: number | null;
   funding_office?: OrganizationOfficePayload | null;
   key?: string | null;
@@ -41,7 +41,7 @@ export interface OTA {
   recipient?: EntityBasic | null;
   total_contract_value?: string | null;
   transactions?: AwardTransaction[] | null;
-  type_of_ot_agreement?: CodeDescription | string | null;
+  type_of_ot_agreement?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

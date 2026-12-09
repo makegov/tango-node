@@ -28,12 +28,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import * as prettier from "prettier";
+
 import { EXPLICIT_SCHEMAS } from "../src/shapes/explicitSchemas.js";
 import type { FieldSchemaMap } from "../src/shapes/schemaTypes.js";
 import { RESOURCE_TO_MODEL } from "./check-shape-coverage.js";
 import type { Contract, ShapeNode } from "./check-shape-coverage.js";
 import { MODEL_RESOURCES } from "./model-resources.js";
-import { lookupPath } from "./observe-shape-types.js";
+import { isFpdsChoice, lookupPath } from "./observe-shape-types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +59,7 @@ const OUT_PATH = path.join(REPO_ROOT, "src", "shapes", "generatedOverlay.ts");
 interface ObservedPath {
   kind?: string;
   type?: string;
+  bare_code?: boolean;
   is_list?: boolean;
   is_optional?: boolean;
 }
@@ -72,6 +75,8 @@ interface Entry {
   type: string;
   isList: boolean;
   nested: string | null;
+  /** A `{code, description}` pair prod sends as its bare code somewhere; the factory reads the string into `code`. */
+  codeWhenBare: boolean;
 }
 
 function baseSchema(modelName: string | undefined | null): FieldSchemaMap | null {
@@ -155,7 +160,9 @@ function resolveScalar(res: string, nodePath: string, name: string): [string, bo
 // A plain field can arrive as an object: a `{code, description}` pair parses with the shared schema, and any other object stays a freeform dict.
 function fieldEntry(res: string, nodePath: string, name: string): Entry {
   const d = observedAt(res, nodePath, name);
-  if (d?.kind === "code_object") return entry("dict", Boolean(d.is_list), "CodeDescription");
+  if (d?.kind === "code_object") return entry("dict", Boolean(d.is_list), "CodeDescription", Boolean(d.bare_code));
+  // An FPDS choice field prod never sent on this route is the pair it is on every other award route.
+  if (!d && isFpdsChoice(res, fullPath(nodePath, name))) return entry("dict", false, "CodeDescription", true);
   if (d?.kind === "object") return entry("dict", Boolean(d.is_list));
   const [t, lst] = resolveScalar(res, nodePath, name);
   return entry(t, lst);
@@ -183,7 +190,7 @@ const bySignature = new Map<string, string>();
 
 function sig(schema: Record<string, Entry>): string {
   const rows = Object.entries(schema)
-    .map(([k, v]) => [k, v.type, v.isList, v.nested ?? null])
+    .map(([k, v]) => [k, v.type, v.isList, v.nested ?? null, v.codeWhenBare])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return JSON.stringify(rows);
 }
@@ -212,8 +219,8 @@ function internNested(preferred: string, schema: Record<string, Entry>): string 
   return name;
 }
 
-function entry(type: string, isList: boolean, nested: string | null = null): Entry {
-  return { type, isList, nested };
+function entry(type: string, isList: boolean, nested: string | null = null, codeWhenBare = false): Entry {
+  return { type, isList, nested, codeWhenBare };
 }
 
 function buildNested(res: string, nodePath: string, name: string, node: ShapeNode): string {
@@ -232,7 +239,12 @@ function buildNested(res: string, nodePath: string, name: string, node: ShapeNod
 function expandEntry(res: string, nodePath: string, ename: string, enode: ShapeNode): Entry {
   if (isWildcard(enode)) return entry("dict", nodeIsList(res, nodePath, ename));
   if (isCodeObject(enode, res, nodePath, ename)) {
-    return entry("dict", nodeIsList(res, nodePath, ename), "CodeDescription");
+    return entry(
+      "dict",
+      nodeIsList(res, nodePath, ename),
+      "CodeDescription",
+      Boolean(observedAt(res, nodePath, ename)?.bare_code) || isFpdsChoice(res, fullPath(nodePath, ename)),
+    );
   }
   return entry("dict", nodeIsList(res, nodePath, ename), buildNested(res, nodePath, ename, enode));
 }
@@ -316,6 +328,7 @@ function renderField(name: string, e: Entry): string {
   const args = [JSON.stringify(name), JSON.stringify(e.type)];
   if (e.isList || e.nested) args.push(String(e.isList));
   if (e.nested) args.push(JSON.stringify(e.nested));
+  if (e.codeWhenBare) args.push("true");
   return `${emitKey(name)}: f(${args.join(", ")}),`;
 }
 
@@ -336,8 +349,8 @@ function emit(): string {
     "",
     'import type { FieldSchema, FieldSchemaMap } from "./schemaTypes.js";',
     "",
-    "function f(name: string, type: string, isList = false, nestedModel: string | null = null): FieldSchema {",
-    "  return { name, type, isOptional: true, isList, nestedModel };",
+    "function f(name: string, type: string, isList = false, nestedModel: string | null = null, codeWhenBare = false): FieldSchema {",
+    "  return { name, type, isOptional: true, isList, nestedModel, ...(codeWhenBare ? { codeWhenBare } : {}) };",
     "}",
     "",
     "// Nested schemas referenced by overlay entries, registered as standalone models.",
@@ -360,24 +373,24 @@ function emit(): string {
   return lines.join("\n");
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const report = process.argv.includes("--report");
   const nFields = Object.values(overlay).reduce((acc, v) => acc + Object.keys(v).length, 0);
   const nNested = Object.keys(nestedSchemas).length;
 
   if (report) {
     for (const row of [...reportRows].sort()) process.stdout.write(`${row}\n`);
-    process.stdout.write(
-      `\n${nFields} additions across ${Object.keys(overlay).length} containers, ${nNested} nested schemas.\n`,
-    );
+    process.stdout.write(`\n${nFields} additions across ${Object.keys(overlay).length} containers, ${nNested} nested schemas.\n`);
     return 0;
   }
 
-  fs.writeFileSync(OUT_PATH, emit(), "utf8");
+  // Formatted as the repo formats its sources, so `npm run format` leaves the generated file as it is.
+  const options = await prettier.resolveConfig(OUT_PATH);
+  fs.writeFileSync(OUT_PATH, await prettier.format(emit(), { ...options, filepath: OUT_PATH }), "utf8");
   process.stdout.write(
     `wrote ${path.relative(REPO_ROOT, OUT_PATH)}: ${nFields} fields across ${Object.keys(overlay).length} containers, ${nNested} nested schemas.\n`,
   );
   return 0;
 }
 
-process.exit(main());
+process.exit(await main());

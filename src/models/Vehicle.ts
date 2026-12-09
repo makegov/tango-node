@@ -60,7 +60,7 @@ export interface Vehicle {
   organization_id?: string | null;
   program_acronym?: string | null;
   psc_code?: string | null;
-  set_aside?: string | null;
+  set_aside?: CodeDescription | null;
   solicitation_date?: Date | null;
   solicitation_description?: string | null;
   solicitation_identifier?: string | null;
@@ -78,18 +78,18 @@ export interface Vehicle {
 
 /** The payload of `Vehicle.competition_details`: the most common value of each competition column across the vehicle's IDVs, and the first and latest solicitation dates. */
 export interface VehicleCompetitionDetails {
-  commercial_item_acquisition_procedures?: string | null;
-  evaluated_preference?: string | null;
-  extent_competed?: string | null;
+  commercial_item_acquisition_procedures?: CodeDescription | null;
+  evaluated_preference?: CodeDescription | null;
+  extent_competed?: CodeDescription | null;
   most_recent_solicitation_date?: Date | null;
   number_of_offers_received?: number | null;
   original_solicitation_date?: Date | null;
-  other_than_full_and_open_competition?: string | null;
-  set_aside?: string | null;
+  other_than_full_and_open_competition?: CodeDescription | null;
+  set_aside?: CodeDescription | null;
   simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
-  solicitation_procedures?: string | null;
+  solicitation_procedures?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -99,39 +99,39 @@ export interface VehicleAwardee {
   award_date?: Date | null;
   awarding_office?: OrganizationOfficePayload | null;
   awards?: IDVAward[] | null;
-  commercial_item_acquisition_procedures?: string | null;
+  commercial_item_acquisition_procedures?: CodeDescription | null;
   competition?: Competition | null;
-  consolidated_contract?: string | null;
-  contingency_humanitarian_or_peacekeeping_operation?: string | null;
-  contract_bundling?: string | null;
+  consolidated_contract?: CodeDescription | null;
+  contingency_humanitarian_or_peacekeeping_operation?: CodeDescription | null;
+  contract_bundling?: CodeDescription | null;
   contract_financing?: string | null;
-  cost_accounting_standards_clause?: string | null;
-  cost_or_pricing_data?: string | null;
+  cost_accounting_standards_clause?: CodeDescription | null;
+  cost_or_pricing_data?: CodeDescription | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
   dod_transaction_number?: string | null;
-  domestic_or_foreign_entity?: string | null;
+  domestic_or_foreign_entity?: CodeDescription | null;
   email_address?: string | null;
-  epa_designated_product?: string | null;
-  evaluated_preference?: string | null;
-  fair_opportunity_limited_sources?: string | null;
-  fed_biz_opps?: string | null;
+  epa_designated_product?: CodeDescription | null;
+  evaluated_preference?: CodeDescription | null;
+  fair_opportunity_limited_sources?: CodeDescription | null;
+  fed_biz_opps?: CodeDescription | null;
   fee_range_lower_value?: string | null;
   fee_range_upper_value?: string | null;
   fiscal_year?: number | null;
   fixed_fee_value?: string | null;
-  foreign_funding?: string | null;
+  foreign_funding?: CodeDescription | null;
   funding_office?: OrganizationOfficePayload | null;
   government_furnished_property?: boolean | null;
   gsa_elibrary?: IDVGsaElibrary | null;
-  idv_type?: CodeDescription | string | null;
+  idv_type?: CodeDescription | null;
   idv_website?: string | null;
-  inherently_governmental_functions?: string | null;
+  inherently_governmental_functions?: CodeDescription | null;
   key?: string | null;
   legislative_mandates?: LegislativeMandates | null;
   local_area_set_aside?: boolean | null;
   major_program?: string | null;
-  multiple_or_single_award_idv?: CodeDescription | string | null;
+  multiple_or_single_award_idv?: CodeDescription | null;
   naics?: CodeDescription | null;
   naics_code?: string | null;
   number_of_actions?: number | null;
@@ -142,7 +142,7 @@ export interface VehicleAwardee {
   ordering_procedure?: string | null;
   orders?: VehicleAwardeeOrder[] | null;
   parent_award?: ParentAwardReference | null;
-  performance_based_service_acquisition?: string | null;
+  performance_based_service_acquisition?: CodeDescription | null;
   period_of_performance?: IDVPeriodOfPerformance | null;
   piid?: string | null;
   place_of_performance?: PlaceOfPerformance | null;
@@ -150,26 +150,26 @@ export interface VehicleAwardee {
   psc?: CodeDescription | null;
   psc_code?: string | null;
   recipient?: EntityBasic | null;
-  recovered_materials_sustainability?: string | null;
-  research?: string | null;
-  sam_exception?: string | null;
-  set_aside?: CodeDescription | string | null;
+  recovered_materials_sustainability?: CodeDescription | null;
+  research?: CodeDescription | null;
+  sam_exception?: CodeDescription | null;
+  set_aside?: CodeDescription | null;
   simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
   subawards_summary?: SubawardsSummary | null;
-  subcontracting_plan?: string | null;
+  subcontracting_plan?: CodeDescription | null;
   title?: string | null;
   total_contract_value?: string | null;
   total_estimated_order_value?: string | null;
-  tradeoff_process?: string | null;
+  tradeoff_process?: CodeDescription | null;
   transactions?: AwardTransaction[] | null;
   type_of_fee_for_use_of_service?: string | null;
-  type_of_idc?: CodeDescription | string | null;
-  undefinitized_action?: string | null;
+  type_of_idc?: CodeDescription | null;
+  undefinitized_action?: CodeDescription | null;
   uuid?: string | null;
   vehicle_uuid?: string | null;
-  who_can_use?: string | null;
+  who_can_use?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -177,7 +177,7 @@ export interface VehicleAwardee {
 /** One entry of `Vehicle.awardees.orders`. */
 export interface VehicleAwardeeOrder {
   award_date?: Date | null;
-  award_type?: CodeDescription | string | null;
+  award_type?: CodeDescription | null;
   awarding_office?: OrganizationOfficePayload | null;
   base_and_exercised_options_value?: string | null;
   commercial_item_acquisition_procedures?: CodeDescription | null;
@@ -227,7 +227,7 @@ export interface VehicleAwardeeOrder {
   recovered_materials_sustainability?: CodeDescription | null;
   research?: CodeDescription | null;
   sam_exception?: CodeDescription | null;
-  set_aside?: CodeDescription | string | null;
+  set_aside?: CodeDescription | null;
   simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;

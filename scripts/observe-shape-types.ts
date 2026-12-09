@@ -8,7 +8,7 @@
  *   - money and ratios are `Decimal`, whether prod sends a JSON number or a decimal string;
  *   - a flag is `bool`, from a JSON boolean or a field prod only ever sends as `Y` or `N`;
  *   - a date is `date` (`YYYY-MM-DD` or `YYYYMMDD`), a timestamp `datetime`, with or without a UTC offset;
- *   - an object is `object`, or `code_object` for a `{code, description}` pair, whether prod sends it as an object, as JSON text, or (an award transaction's `action_type`) as its bare code.
+ *   - an object is `object`, or `code_object` for a `{code, description}` pair, whether prod sends it as an object, as JSON text, or (an award's FPDS choice field) as its bare code, marked `bare_code`.
  * The client decodes every form prod sends to that type (src/shapes/factory.ts).
  *
  * Per path it records `kind` (`scalar`, `object`, or `code_object`), the SDK `type` of a scalar (also kept beside `kind: object` where prod sends the field bare on some rows), `is_list`, and `is_optional` (prod sent null there).
@@ -55,6 +55,8 @@ export interface PinnedFile {
 export interface ObservedPath {
   kind: "scalar" | "object" | "code_object";
   type?: string;
+  /** A `code_object` prod sends here as its bare code, read into `code`. */
+  bare_code?: boolean;
   is_list: boolean;
   is_optional: boolean;
 }
@@ -119,19 +121,74 @@ const YES_NO_FLAGS = new Set([
 ]);
 const RESOURCE_YES_NO_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = { "dibbs/rfqs": new Set(["set_aside"]) };
 
-// An award transaction's FPDS choice fields are `{code, description}` pairs: the `/transactions/` routes send `action_type` as the pair, and an award's `transactions` sends only the codes.
-// An assistance transaction's `action_type` is a plain code everywhere.
-const BARE_CODE_TRANSACTION_FIELDS = [
+// FPDS fields that are `{code, description}` pairs on any award or vehicle record are pairs on every one. Where a record sends one as its bare code (an IDV, a vehicle's competition summary, a contract's vehicle summary, a transaction), the code is read into `code`.
+// Look-alikes on other sources (an announcement's or assistance transaction's `action_type`, an opportunity's `set_aside`) are other concepts, outside these routes and paths.
+const FPDS_CHOICE_FIELDS = new Set([
   "action_type",
+  "award_type",
+  "clinger_cohen_act_planning",
+  "commercial_item_acquisition_procedures",
+  "consolidated_contract",
+  "construction_wage_rate_requirements",
   "contingency_humanitarian_or_peacekeeping_operation",
+  "contract_bundling",
+  "contract_type",
+  "cost_accounting_standards_clause",
+  "cost_or_pricing_data",
   "domestic_or_foreign_entity",
+  "epa_designated_product",
+  "evaluated_preference",
+  "extent_competed",
+  "fair_opportunity_limited_sources",
+  "fed_biz_opps",
+  "foreign_funding",
+  "idv_type",
+  "information_technology_commercial_item_category",
+  "inherently_governmental_functions",
+  "interagency_contracting_authority",
+  "labor_standards",
+  "materials_supplies_articles_equipment",
+  "multiple_or_single_award_idv",
+  "naics",
+  "other_statutory_authority",
+  "other_than_full_and_open_competition",
+  "performance_based_service_acquisition",
+  "place_of_manufacture",
+  "psc",
+  "recovered_materials_sustainability",
+  "research",
+  "sam_exception",
+  "set_aside",
+  "solicitation_procedures",
+  "subcontracting_plan",
+  "tradeoff_process",
+  "type_of_idc",
+  "type_of_ot_agreement",
   "undefinitized_action",
-];
-function isBareCodeObject(resource: string, dotted: string): boolean {
-  if (resource.startsWith("assistance")) return false;
-  const name = dotted.slice(dotted.lastIndexOf(".") + 1);
-  if (!BARE_CODE_TRANSACTION_FIELDS.includes(name)) return false;
-  return dotted === `transactions.${name}` || dotted.endsWith(`.transactions.${name}`) || (resource.endsWith("_transactions") && dotted === name);
+  "vehicle_type",
+  "who_can_use",
+]);
+const AWARD_RESOURCES = new Set([
+  "contracts",
+  "contracts_transactions",
+  "entities_contracts",
+  "entities_idvs",
+  "entities_otas",
+  "entities_otidvs",
+  "idvs",
+  "idvs_awards",
+  "idvs_idvs",
+  "idvs_transactions",
+  "otas",
+  "otidvs",
+  "otidvs_awards",
+  "vehicles",
+  "vehicles_orders",
+]);
+/** Whether the path holds an FPDS choice field on an award route, which is a `{code, description}` pair however prod sends it. */
+export function isFpdsChoice(resource: string, dotted: string): boolean {
+  if (!AWARD_RESOURCES.has(resource) || /(^|\.)opportunity\./.test(dotted)) return false;
+  return FPDS_CHOICE_FIELDS.has(dotted.slice(dotted.lastIndexOf(".") + 1));
 }
 
 function stringKinds(entry: PinnedPath): Set<string> {
@@ -209,8 +266,8 @@ export function derive(pinned: PinnedFile): Observed {
         if (isList) derived[dotted] = { kind: "scalar", is_list: true, is_optional: isOptional };
         continue;
       }
-      if (isBareCodeObject(resource, dotted)) {
-        derived[dotted] = { kind: "code_object", type: "str", is_list: isList, is_optional: isOptional };
+      if (isFpdsChoice(resource, dotted) && !value.types.includes("object")) {
+        derived[dotted] = { kind: "code_object", type: "str", bare_code: true, is_list: isList, is_optional: isOptional };
         continue;
       }
       // An object prod sends as JSON text keeps the wire type `string`, marked `json_object`, with its keys typed as inner paths.
@@ -218,7 +275,15 @@ export function derive(pinned: PinnedFile): Observed {
         const children = childNames(paths, dotted);
         const kind = children.size === 2 && children.has("code") && children.has("description") ? "code_object" : "object";
         const bare = value.types.some((t) => t !== "object" && t !== "null" && t !== "array");
-        derived[dotted] = { kind, ...(bare ? { type: sdkType(resource, dotted, value) } : {}), is_list: isList, is_optional: isOptional };
+        // An award's FPDS choice field reads a bare code into `code` wherever it is a pair, so one type serves every route.
+        const bareCode = kind === "code_object" && isFpdsChoice(resource, dotted) ? { bare_code: true } : {};
+        derived[dotted] = {
+          kind,
+          ...(bare ? { type: sdkType(resource, dotted, value) } : {}),
+          ...bareCode,
+          is_list: isList,
+          is_optional: isOptional,
+        };
         continue;
       }
       derived[dotted] = { kind: "scalar", type: sdkType(resource, dotted, value), is_list: isList, is_optional: isOptional };

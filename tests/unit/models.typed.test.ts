@@ -165,10 +165,10 @@ function template(resource: string, node: ShapeNode, schemaName: string, path: s
     if (isObject && child) {
       const childNode = expands[name] ?? subtree(seen, at);
       const sent = lookupPath(wire, at);
-      // An object prod sends as a string is JSON text, or its bare code where the schema says so; any other string is the shape-aware `X | string`.
+      // An object prod sends as a string is JSON text, or its bare code where the type map says so; any other string is the shape-aware `X | string`.
       const bare = [sent?.string_kind].flat().includes("json_object")
         ? "json"
-        : field?.codeWhenBare && sent?.types.includes("string")
+        : observed?.bare_code && sent?.types.includes("string")
           ? "code"
           : null;
       out.nested[name] = { template: template(resource, childNode, child, at), list, bare };

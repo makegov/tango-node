@@ -124,6 +124,7 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   extent_competed: {
     name: "extent_competed",
@@ -131,6 +132,7 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   number_of_offers_received: {
     name: "number_of_offers_received",
@@ -145,6 +147,7 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   solicitation_date: {
     name: "solicitation_date",
@@ -166,6 +169,7 @@ export const COMPETITION_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
 };
 
@@ -207,6 +211,7 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   construction_wage_rate_requirements: {
     name: "construction_wage_rate_requirements",
@@ -214,6 +219,7 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   employment_eligibility_verification: {
     name: "employment_eligibility_verification",
@@ -228,6 +234,7 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   labor_standards: {
     name: "labor_standards",
@@ -235,6 +242,7 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   materials_supplies_articles_equipment: {
     name: "materials_supplies_articles_equipment",
@@ -242,6 +250,7 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   other_statutory_authority: {
     name: "other_statutory_authority",
@@ -249,6 +258,7 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     isOptional: false,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   service_contract_inventory: {
     name: "service_contract_inventory",
@@ -981,6 +991,7 @@ export const CONTRACT_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   number_of_actions: {
     name: "number_of_actions",
@@ -1059,6 +1070,7 @@ export const CONTRACT_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   purchase_card_as_payment_method: {
     name: "purchase_card_as_payment_method",
@@ -2229,24 +2241,27 @@ export const GRANT_SCHEMA: FieldSchemaMap = {
 export const VEHICLE_COMPETITION_DETAILS_SCHEMA: FieldSchemaMap = {
   commercial_item_acquisition_procedures: {
     name: "commercial_item_acquisition_procedures",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   evaluated_preference: {
     name: "evaluated_preference",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   extent_competed: {
     name: "extent_competed",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   most_recent_solicitation_date: {
     name: "most_recent_solicitation_date",
@@ -2271,17 +2286,19 @@ export const VEHICLE_COMPETITION_DETAILS_SCHEMA: FieldSchemaMap = {
   },
   other_than_full_and_open_competition: {
     name: "other_than_full_and_open_competition",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   set_aside: {
     name: "set_aside",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   simplified_procedures_for_certain_commercial_items: {
     name: "simplified_procedures_for_certain_commercial_items",
@@ -2306,10 +2323,11 @@ export const VEHICLE_COMPETITION_DETAILS_SCHEMA: FieldSchemaMap = {
   },
   solicitation_procedures: {
     name: "solicitation_procedures",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
 };
 
@@ -2467,6 +2485,7 @@ export const IDV_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   period_of_performance: {
     name: "period_of_performance",
@@ -2509,6 +2528,7 @@ export const IDV_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   psc: {
     name: "psc",
@@ -2516,6 +2536,7 @@ export const IDV_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   // Alias expansion used in vehicle shaping: orders(...) == IDV child awards/contracts.
   orders: {
@@ -2655,6 +2676,7 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   who_can_use: {
     name: "who_can_use",
@@ -2662,6 +2684,7 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   type_of_idc: {
     name: "type_of_idc",
@@ -2669,6 +2692,7 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   contract_type: {
     name: "contract_type",
@@ -2676,6 +2700,7 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   agency_details: {
     name: "agency_details",
@@ -2796,6 +2821,7 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   psc_code: {
     name: "psc_code",
@@ -2811,13 +2837,15 @@ export const VEHICLE_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   set_aside: {
     name: "set_aside",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   awardees: {
     name: "awardees",
@@ -3159,10 +3187,11 @@ export const OTIDV_SCHEMA: FieldSchemaMap = {
   },
   idv_type: {
     name: "idv_type",
-    type: "str",
+    type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
+    codeWhenBare: true,
   },
   recipient: {
     name: "recipient",

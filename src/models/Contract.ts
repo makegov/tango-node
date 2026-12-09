@@ -7,7 +7,7 @@ import type { EntityBasic } from "./Entity.js";
  */
 export interface Contract {
   award_date?: Date | null;
-  award_type?: CodeDescription | string | null;
+  award_type?: CodeDescription | null;
   awarding_office?: OrganizationOfficePayload | null;
   base_and_exercised_options_value?: string | null;
   commercial_item_acquisition_procedures?: CodeDescription | null;
@@ -58,7 +58,7 @@ export interface Contract {
   recovered_materials_sustainability?: CodeDescription | null;
   research?: CodeDescription | null;
   sam_exception?: CodeDescription | null;
-  set_aside?: CodeDescription | string | null;
+  set_aside?: CodeDescription | null;
   simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
@@ -234,21 +234,21 @@ export interface AwardTransaction {
 export interface ContractVehicle {
   agency_id?: string | null;
   award_date?: Date | null;
-  contract_type?: string | null;
+  contract_type?: CodeDescription | null;
   description?: string[] | null;
   fiscal_year?: number | null;
   last_date_to_order?: Date | null;
   naics_code?: string | null;
   psc_code?: string | null;
-  set_aside?: string | null;
+  set_aside?: CodeDescription | null;
   solicitation_date?: Date | null;
   solicitation_description?: string | null;
   solicitation_identifier?: string | null;
   solicitation_title?: string | null;
-  type_of_idc?: string | null;
+  type_of_idc?: CodeDescription | null;
   uuid?: string | null;
-  vehicle_type?: string | null;
-  who_can_use?: string | null;
+  vehicle_type?: CodeDescription | null;
+  who_can_use?: CodeDescription | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
