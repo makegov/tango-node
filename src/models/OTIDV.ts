@@ -19,7 +19,7 @@ export interface OTIDV {
   extent_competed?: CodeDescription | string | null;
   fiscal_year?: number | null;
   funding_office?: OrganizationOfficePayload | null;
-  idv_type?: Record<string, unknown> | null;
+  idv_type?: string | null;
   key?: string | null;
   non_governmental_dollars?: number | null;
   non_traditional_government_contractor_participation?: string | null;

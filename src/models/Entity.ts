@@ -51,18 +51,18 @@ export interface Entity {
   legal_business_name?: string | null;
   mailing_address?: EntityMailingAddress | null;
   naics_codes?: EntityNaicsCode[] | null;
-  naics_small_codes?: number[] | null;
+  naics_small_codes?: string[] | null;
   non_fed_govt_certifications?: string | null;
   organization_structure?: CodeDescription | null;
   past_performance?: EntityPastPerformance | null;
   physical_address?: EntityPhysicalAddress | null;
   primary_naics?: string | null;
   profit_structure?: CodeDescription | null;
-  psc_codes?: Record<string, unknown> | null;
-  public_display_flag?: string | null;
+  psc_codes?: string[] | null;
+  public_display_flag?: boolean | null;
   purpose_of_registration?: CodeDescription | null;
-  registered?: string | null;
-  registration_status?: string | null;
+  registered?: boolean | null;
+  registration_status?: boolean | null;
   relationships?: EntityRelationship[] | null;
   sam_activation_date?: Date | null;
   sam_expiration_date?: Date | null;
@@ -74,7 +74,7 @@ export interface Entity {
   uei?: string | null;
   uei_creation_date?: Date | null;
   uei_expiration_date?: Date | null;
-  uei_status?: string | null;
+  uei_status?: boolean | null;
   uuid?: string | null;
   workforce?: EntityWorkforce | null;
   /** @deprecated The API's entity shape has no `key`; entities are keyed by `uei`. */
@@ -84,8 +84,8 @@ export interface Entity {
 
 /** The payload of `Entity.federal_obligations` and `Naics.federal_obligations`. */
 export interface FederalObligations {
-  active?: string | null;
-  total?: string | null;
+  active?: Record<string, unknown> | null;
+  total?: Record<string, unknown> | null;
   [key: string]: unknown;
 }
 
@@ -115,15 +115,15 @@ export interface EntityMailingAddress {
 
 /** One entry of `Entity.naics_codes`. */
 export interface EntityNaicsCode {
-  code?: number | null;
+  code?: string | null;
   sba_small_business?: string | null;
   [key: string]: unknown;
 }
 
 /** The payload of `Entity.past_performance`. */
 export interface EntityPastPerformance {
-  summary?: string | null;
-  top_agencies?: string | null;
+  summary?: Record<string, unknown> | null;
+  top_agencies?: Record<string, unknown>[] | null;
   [key: string]: unknown;
 }
 
@@ -168,7 +168,7 @@ export interface EntitySbaBusinessType {
 export interface EntityWorkforce {
   last_verified?: string | null;
   location_count?: number | null;
-  locations?: string | null;
-  number_of_employees?: number | null;
+  locations?: string[] | null;
+  number_of_employees?: string | null;
   [key: string]: unknown;
 }

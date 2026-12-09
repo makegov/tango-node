@@ -22,7 +22,7 @@ export interface OTA {
   consortia?: string | null;
   consortia_uei?: string | null;
   description?: string | null;
-  dod_acquisition_program?: number | null;
+  dod_acquisition_program?: string | null;
   extent_competed?: CodeDescription | string | null;
   fiscal_year?: number | null;
   funding_office?: OrganizationOfficePayload | null;
@@ -50,7 +50,7 @@ export interface OTATransaction {
   action_type?: string | null;
   description?: string | null;
   modification_number?: string | null;
-  obligated?: string | null;
+  obligated?: number | null;
   transaction_date?: string | null;
   [key: string]: unknown;
 }

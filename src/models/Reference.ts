@@ -15,7 +15,7 @@ export interface Naics {
 
 /** The payload of `Naics.size_standards`. */
 export interface NaicsSizeStandards {
-  employee_limit?: string | null;
+  employee_limit?: number | null;
   revenue_limit?: number | null;
   [key: string]: unknown;
 }
@@ -106,7 +106,7 @@ export interface AssistanceListing {
   applicant_eligibility?: string | null;
   archived_date?: string | null;
   benefit_eligibility?: string | null;
-  number?: number | null;
+  number?: string | null;
   objectives?: string | null;
   popular_name?: string | null;
   published_date?: string | null;

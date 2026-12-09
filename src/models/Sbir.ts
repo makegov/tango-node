@@ -28,7 +28,7 @@ export interface SbirTopic {
   source_last_updated?: Date | null;
   title?: string | null;
   topic_id?: string | null;
-  topic_node_id?: number | null;
+  topic_node_id?: string | null;
   topic_number?: string | null;
   topic_url?: string | null;
   year?: number | null;
@@ -37,7 +37,7 @@ export interface SbirTopic {
 
 /** The payload of `SbirTopic.grant`. */
 export interface SbirTopicGrantRef {
-  grant_id?: string | null;
+  grant_id?: number | null;
   opportunity_number?: string | null;
   response_date?: Date | null;
   title?: string | null;
@@ -83,7 +83,7 @@ export interface SbirSolicitation {
   out_of_cycle?: boolean | null;
   program?: string | null;
   sol_download_url?: string | null;
-  solicitation_cycle_id?: string | null;
+  solicitation_cycle_id?: number | null;
   solicitation_id?: string | null;
   solicitation_number?: string | null;
   solicitation_status?: string | null;

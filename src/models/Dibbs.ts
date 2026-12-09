@@ -62,7 +62,7 @@ export interface DibbsAward {
   award_number?: string | null;
   awardee?: DibbsAwardeePayload | null;
   awardee_cage?: string | null;
-  delivery_order_counter?: number | null;
+  delivery_order_counter?: string | null;
   delivery_order_number?: string | null;
   last_mod_posting_date?: Date | null;
   nomenclature?: string | null;

@@ -20,7 +20,7 @@ export interface Opportunity {
   awardee_uei?: string | null;
   awards?: OpportunityAward[] | null;
   department?: OpportunityDepartment | null;
-  department_id?: string | null;
+  department_id?: number | null;
   description?: string | null;
   first_notice_date?: Date | null;
   last_notice_date?: Date | null;
@@ -95,7 +95,7 @@ export interface OpportunityAward {
 export interface OpportunityDepartment {
   abbreviation?: string | null;
   cgac?: string | null;
-  code?: string | null;
+  code?: number | null;
   congressional_justification?: string | null;
   description?: string | null;
   name?: string | null;
@@ -136,9 +136,9 @@ export interface NoticeType {
 
 /** One entry of `Opportunity.notice_history` and `Vehicle.opportunity.notice_history`. */
 export interface OpportunityNoticeHistoryEntry {
-  deleted?: string | null;
+  deleted?: boolean | null;
   index?: string | null;
-  latest?: string | null;
+  latest?: boolean | null;
   notice_id?: string | null;
   notice_type_code?: string | null;
   parent_notice_id?: string | null;

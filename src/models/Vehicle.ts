@@ -39,7 +39,7 @@ export interface Vehicle {
   awardees?: VehicleAwardee[] | null;
   competition_details?: Record<string, unknown> | null;
   contract_type?: Record<string, unknown> | null;
-  description?: string | null;
+  description?: string[] | null;
   descriptions?: string[] | null;
   fiscal_year?: number | null;
   /** Number of distinct companies holding one of the vehicle's IDVs. */

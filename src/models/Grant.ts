@@ -16,7 +16,7 @@ export interface Grant {
   category?: CodeDescription | null;
   cfda_numbers?: AssistanceListingRef[] | null;
   description?: string | null;
-  forecast?: string | null;
+  forecast?: Record<string, unknown> | null;
   funding_activity_category_description?: string | null;
   funding_categories?: CodeDescription[] | null;
   funding_details?: GrantFundingDetails | null;
@@ -25,12 +25,12 @@ export interface Grant {
   grantor_contact?: GrantContact | null;
   important_dates?: GrantImportantDates | null;
   last_updated?: Date | null;
-  opportunity_history?: string | null;
+  opportunity_history?: Record<string, unknown>[] | null;
   opportunity_number?: string | null;
   organization?: AgencyOfficePayload | null;
   organization_id?: string | null;
   status?: CodeDescription | null;
-  synopsis?: string | null;
+  synopsis?: Record<string, unknown> | null;
   title?: string | null;
   [key: string]: unknown;
 }

@@ -20,7 +20,7 @@ export interface Forecast {
   organization?: AgencyOfficePayload | null;
   organization_id?: string | null;
   place_of_performance?: string | null;
-  primary_contact?: string | null;
+  primary_contact?: Record<string, unknown> | null;
   raw_data?: Record<string, unknown> | null;
   set_aside?: string | null;
   source_system?: string | null;
@@ -37,9 +37,9 @@ export interface ForecastDisplay {
   description?: string | null;
   estimated_period?: string | null;
   fiscal_year?: number | null;
-  naics_code?: number | null;
+  naics_code?: string | null;
   place_of_performance?: string | null;
-  primary_contact?: string | null;
+  primary_contact?: Record<string, unknown> | null;
   set_aside?: string | null;
   status?: string | null;
   title?: string | null;

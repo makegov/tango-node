@@ -18,13 +18,13 @@ export interface Organization {
   end_date?: string | null;
   fh_key?: string | null;
   fpds_code?: string | null;
-  fpds_org_id?: number | null;
+  fpds_org_id?: string | null;
   full_parent_path_name?: string | null;
   is_active?: boolean | null;
   key?: string | null;
-  l1_fh_key?: number | null;
-  l2_fh_key?: number | null;
-  l3_fh_key?: number | null;
+  l1_fh_key?: string | null;
+  l2_fh_key?: string | null;
+  l3_fh_key?: string | null;
   l4_fh_key?: string | null;
   l5_fh_key?: string | null;
   l6_fh_key?: string | null;
@@ -34,10 +34,10 @@ export interface Organization {
   logo?: string | null;
   mod_status?: string | null;
   name?: string | null;
-  obligation_rank?: string | null;
+  obligation_rank?: number | null;
   obligations?: number | null;
   parent?: OrganizationRef | null;
-  parent_fh_key?: number | null;
+  parent_fh_key?: string | null;
   short_name?: string | null;
   start_date?: string | null;
   summary?: string | null;
@@ -50,14 +50,14 @@ export interface Organization {
 /** The payload of `Organization.agency`, `Organization.department`, and `Office.agency`. */
 export interface AgencyRef {
   abbreviation?: string | null;
-  code?: string | number | null;
+  code?: string | null;
   name?: string | null;
   [key: string]: unknown;
 }
 
 /** One entry of `Organization.ancestors`. */
 export interface OrganizationAncestor {
-  fh_key?: number | null;
+  fh_key?: string | null;
   level?: number | null;
   name?: string | null;
   short_name?: string | null;
@@ -70,8 +70,8 @@ export interface OrganizationBudgetAppropriation {
   fiscal_year?: number | null;
   n_accounts?: number | null;
   scope?: string | null;
-  summary?: string | null;
-  top_accounts?: string | null;
+  summary?: Record<string, unknown> | null;
+  top_accounts?: Record<string, unknown>[] | null;
   [key: string]: unknown;
 }
 
@@ -80,8 +80,8 @@ export interface OrganizationBudgetSpending {
   fiscal_year?: number | null;
   n_orgs_in_rollup?: number | null;
   organization_id?: string | null;
-  summary?: string | null;
-  top_accounts?: string | null;
+  summary?: Record<string, unknown> | null;
+  top_accounts?: Record<string, unknown>[] | null;
   [key: string]: unknown;
 }
 
@@ -89,7 +89,7 @@ export interface OrganizationBudgetSpending {
 export interface OrganizationRef {
   cgac?: string | null;
   code?: string | null;
-  fh_key?: number | null;
+  fh_key?: string | null;
   is_active?: boolean | null;
   key?: string | null;
   level?: number | null;

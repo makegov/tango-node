@@ -4,7 +4,7 @@
  * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
  */
 export interface Subaward {
-  amount_suspect?: string | null;
+  amount_suspect?: boolean | null;
   award_key?: string | null;
   awarding_office?: SubawardOffice | null;
   fsrs_details?: SubawardFsrsDetails | null;

@@ -122,12 +122,12 @@ export interface Competition<V extends ValueMode = ParsedValues> {
 export interface LegislativeMandates {
   clinger_cohen_act_planning?: Record<string, unknown> | null;
   construction_wage_rate_requirements?: Record<string, unknown> | null;
-  employment_eligibility_verification?: Record<string, unknown> | null;
+  employment_eligibility_verification?: boolean | null;
   interagency_contracting_authority?: Record<string, unknown> | null;
   labor_standards?: Record<string, unknown> | null;
   materials_supplies_articles_equipment?: Record<string, unknown> | null;
   other_statutory_authority?: Record<string, unknown> | null;
-  service_contract_inventory?: Record<string, unknown> | null;
+  service_contract_inventory?: boolean | null;
   [key: string]: unknown;
 }
 
@@ -194,7 +194,7 @@ export interface SubawardsSummary<V extends ValueMode = ParsedValues> {
 export interface ContractTransaction<V extends ValueMode = ParsedValues> {
   action_type?: string | null;
   description?: string | null;
-  modification_number?: number | null;
+  modification_number?: string | null;
   obligated?: V["decimal"] | null;
   transaction_date?: V["date"] | null;
   [key: string]: unknown;
@@ -202,7 +202,7 @@ export interface ContractTransaction<V extends ValueMode = ParsedValues> {
 
 /** The payload of `Contract.vehicle` and `Vehicle.awardees.orders.vehicle`. */
 export interface ContractVehicle<V extends ValueMode = ParsedValues> {
-  agency_id?: number | null;
+  agency_id?: string | null;
   award_date?: V["date"] | null;
   contract_type?: string | null;
   description?: string[] | null;

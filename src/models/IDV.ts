@@ -32,15 +32,15 @@ export interface IDV<V extends ValueMode = ParsedValues> {
   cost_or_pricing_data?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: string | null;
+  dod_transaction_number?: number | null;
   domestic_or_foreign_entity?: string | null;
   email_address?: string | null;
   epa_designated_product?: string | null;
   evaluated_preference?: string | null;
   fair_opportunity_limited_sources?: string | null;
   fed_biz_opps?: string | null;
-  fee_range_lower_value?: string | null;
-  fee_range_upper_value?: string | null;
+  fee_range_lower_value?: number | null;
+  fee_range_upper_value?: number | null;
   fiscal_year?: number | null;
   fixed_fee_value?: V["decimal"] | null;
   foreign_funding?: string | null;
@@ -57,7 +57,7 @@ export interface IDV<V extends ValueMode = ParsedValues> {
   multiple_or_single_award_idv?: CodeDescription | string | null;
   naics?: CodeDescription | null;
   naics_code?: number | null;
-  number_of_actions?: string | null;
+  number_of_actions?: number | null;
   number_of_offers_source?: string | null;
   obligated?: V["decimal"] | null;
   /** The API always sends null on an IDV (read as `[]` by the client's shaped response), because an IDV's transactions report a running lifetime total rather than each action's obligation. Accepted in `shape` for parity with contracts. Requires Tango API 5.11.0. */
@@ -126,7 +126,7 @@ export interface IDVGsaElibrary {
   file_urls?: string[] | null;
   schedule?: string | null;
   sins?: string[] | null;
-  source_data?: string | null;
+  source_data?: Record<string, unknown> | null;
   uei?: string | null;
   [key: string]: unknown;
 }
@@ -140,7 +140,7 @@ export interface IDVPeriodOfPerformance<V extends ValueMode = ParsedValues> {
 
 /** One entry of `IDV.transactions` and `Vehicle.awardees.transactions`. */
 export interface IDVTransaction<V extends ValueMode = ParsedValues> {
-  action_type?: Record<string, unknown> | null;
+  action_type?: string | null;
   description?: string | null;
   modification_number?: string | null;
   obligated?: V["decimal"] | null;
