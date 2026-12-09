@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { loadModelTypes, nestedSchemaName, type Kind, type ModelType, type PropInfo, type ShapeNode } from "../../scripts/model-contract.js";
 import { MODEL_RESOURCES } from "../../scripts/model-resources.js";
-import { pinnedPaths, readPinned, valueEntry, type ObservedPath, type PinnedPath } from "../../scripts/observe-shape-types.js";
+import { lookupPath, pinnedPaths, readPinned, valueEntry, type ObservedPath, type PinnedPath } from "../../scripts/observe-shape-types.js";
 import { TangoClient } from "../../src/client.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
 
@@ -38,7 +38,7 @@ function typeMap(resource: string): Record<string, ObservedPath> {
 }
 
 /** Every JSON form prod sent at each path, across the route and its siblings. */
-function wireMap(resource: string): Map<string, PinnedPath> {
+function wireMap(resource: string): Record<string, PinnedPath> {
   const merged = new Map<string, PinnedPath>();
   for (const r of siblings(resource)) {
     for (const [dotted, slot] of pinnedPaths(PINNED.resources[r] ?? {})) {
@@ -54,12 +54,13 @@ function wireMap(resource: string): Map<string, PinnedPath> {
         ...seen,
         types: [...new Set([...seen.types, ...value.types])],
         string_kind: [...new Set([...kinds(seen), ...kinds(value)])],
-        datetime_tz: seen.datetime_tz === value.datetime_tz || !value.datetime_tz ? seen.datetime_tz : seen.datetime_tz ? "mixed" : value.datetime_tz,
+        naive_datetime: seen.naive_datetime || value.naive_datetime,
+        hours_only_offset: seen.hours_only_offset || value.hours_only_offset,
         types_by_shape: { ...value.types_by_shape, ...seen.types_by_shape },
       });
     }
   }
-  return merged;
+  return Object.fromEntries(merged);
 }
 
 /** What a value sent in one JSON form decodes to under the field's SDK type. */
@@ -81,20 +82,22 @@ function scalarForms(type: string, name: string, wire: PinnedPath | undefined): 
       forms.push(type === "str" ? { sent: 42, read: "42" } : type === "Decimal" ? { sent: 1234, read: "1234" } : { sent: 7, read: 7 });
     else if (json === "number") forms.push({ sent: 1234.5, read: "1234.5" });
     else if (json === "boolean") forms.push({ sent: true, read: true });
-    else if (json === "string") for (const kind of kinds) forms.push(...stringForms(type, name, kind, wire.datetime_tz));
+    else if (json === "string") for (const kind of kinds) forms.push(...stringForms(type, name, kind, wire));
   }
   return forms.length ? forms : [canonical(type, name)];
 }
 
-function stringForms(type: string, name: string, kind: string, tz: string | undefined): Form[] {
+function stringForms(type: string, name: string, kind: string, wire: PinnedPath): Form[] {
   if (type === "date")
     return kind === "compact_date" ? [{ sent: "20240115", read: new Date(MIDNIGHT) }] : [{ sent: "2024-01-15", read: new Date(MIDNIGHT) }];
   if (type === "datetime") {
     if (kind === "date") return [{ sent: "2024-01-15", read: new Date(MIDNIGHT) }];
-    if (kind === "other") return [{ sent: "2024-01-15T10:30:00.000+00", read: new Date(AT) }];
-    const naive = { sent: "2024-01-15T10:30:00", read: new Date(AT) };
-    const aware = { sent: "2024-01-15T10:30:00Z", read: new Date(AT) };
-    return tz === "naive" ? [naive] : tz === "mixed" ? [naive, aware] : [aware];
+    const forms: Form[] = [];
+    if (wire.naive_datetime) forms.push({ sent: "2024-01-15T10:30:00", read: new Date(AT) });
+    if (wire.hours_only_offset) forms.push({ sent: "2024-01-15T10:30:00.000+00", read: new Date(AT) });
+    if (wire.datetime_tz !== "naive")
+      forms.push({ sent: "2024-01-15T10:30:00Z", read: new Date(AT) }, { sent: "2024-01-15T05:30:00-0500", read: new Date(AT) });
+    return forms;
   }
   if (type === "int") return [{ sent: "7", read: 7 }];
   if (type === "Decimal") return [kind === "digits" ? { sent: "1234", read: "1234" } : { sent: "1234.50", read: "1234.50" }];
@@ -152,7 +155,7 @@ function template(resource: string, node: ShapeNode, schemaName: string, path: s
   for (const name of new Set([...(node.fields ?? []), ...Object.keys(expands)])) {
     if (name === "*") continue;
     const at = path ? `${path}.${name}` : name;
-    const observed = seen[at];
+    const observed = lookupPath(seen, at);
     const field = schema[name];
     const list = observed?.is_list ?? field?.isList ?? false;
     const child = nestedSchemaName(registry, schemaName, name);
@@ -161,16 +164,23 @@ function template(resource: string, node: ShapeNode, schemaName: string, path: s
     const isObject = known ? observed.kind !== "scalar" : name in expands || Boolean(child) || field?.type === "dict";
     if (isObject && child) {
       const childNode = expands[name] ?? subtree(seen, at);
-      const sentAsString = wire.get(at)?.types.includes("string") ?? false;
-      // An object prod sends as a string is its bare code where the schema says so, the shape-aware `X | string` where prod sends it bare without an expand, and JSON text otherwise.
-      const shapeAware = (wire.get(at)?.types_by_shape?.default ?? []).includes("string");
-      const bare = !sentAsString || shapeAware ? null : field?.codeWhenBare ? "code" : "json";
+      const sent = lookupPath(wire, at);
+      // An object prod sends as a string is JSON text, or its bare code where the schema says so; any other string is the shape-aware `X | string`.
+      const bare = [sent?.string_kind].flat().includes("json_object")
+        ? "json"
+        : field?.codeWhenBare && sent?.types.includes("string")
+          ? "code"
+          : null;
       out.nested[name] = { template: template(resource, childNode, child, at), list, bare };
     } else if (isObject) {
       out.freeform[name] = { value: freeform(seen, wire, at), list };
     } else {
       const type = observed?.type ?? field?.type ?? "str";
-      out.leaves[name] = { forms: scalarForms(type, name, observed?.type ? wire.get(at) : undefined), sampled: Boolean(observed?.type), list };
+      out.leaves[name] = {
+        forms: scalarForms(type, name, observed?.type ? lookupPath(wire, at) : undefined),
+        sampled: Boolean(observed?.type),
+        list,
+      };
     }
   }
   return out;
@@ -190,12 +200,12 @@ function subtree(seen: Record<string, ObservedPath>, at: string): ShapeNode {
 }
 
 /** A dict-valued field the shape tree doesn't expand, with each key prod sent under it, in the first form prod sent it. */
-function freeform(seen: Record<string, ObservedPath>, wire: Map<string, PinnedPath>, at: string): Row {
+function freeform(seen: Record<string, ObservedPath>, wire: Record<string, PinnedPath>, at: string): Row {
   const row: Row = {};
   for (const [path, entry] of Object.entries(seen)) {
     const name = path.slice(at.length + 1);
     if (!path.startsWith(`${at}.`) || name.includes(".")) continue;
-    const value = entry.kind === "scalar" ? scalarForms(entry.type ?? "str", name, wire.get(path))[0].sent : freeform(seen, wire, path);
+    const value = entry.kind === "scalar" ? scalarForms(entry.type ?? "str", name, wire[path])[0].sent : freeform(seen, wire, path);
     row[name] = entry.is_list ? [value] : value;
   }
   return Object.keys(row).length ? row : { note: "freeform" };

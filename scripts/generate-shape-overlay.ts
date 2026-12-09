@@ -33,6 +33,7 @@ import type { FieldSchemaMap } from "../src/shapes/schemaTypes.js";
 import { RESOURCE_TO_MODEL } from "./check-shape-coverage.js";
 import type { Contract, ShapeNode } from "./check-shape-coverage.js";
 import { MODEL_RESOURCES } from "./model-resources.js";
+import { lookupPath } from "./observe-shape-types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,7 +117,7 @@ function siblings(res: string): string[] {
 
 function onSiblings(res: string, full: string): ObservedPath | undefined {
   for (const r of siblings(res)) {
-    const d = observedPaths(r)[full];
+    const d = lookupPath(observedPaths(r), full);
     if (d) return d;
   }
   return undefined;

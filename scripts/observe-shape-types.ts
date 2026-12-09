@@ -13,6 +13,7 @@
  *
  * Per path it records `kind` (`scalar`, `object`, or `code_object`), the SDK `type` of a scalar (also kept beside `kind: object` where prod sends the field bare on some rows), `is_list`, and `is_optional` (prod sent null there).
  * A path prod sent only as null, or a list prod only sent empty, records no type: the curated schema types it, from tango's model field.
+ * A map keyed by data (fiscal years, RINs, URLs) is one `<map>.*` path, which `lookupPath()` matches for any key.
  *
  * Its readers: scripts/generate-shape-overlay.ts (rerun it after this) and tests/unit/models.typed.test.ts, which also reads the pinned file to send each path in every JSON form prod used.
  *
@@ -37,6 +38,10 @@ export interface PinnedPath {
   string_kind?: string | string[];
   empty_strings?: number;
   datetime_tz?: "aware" | "naive" | "mixed";
+  /** Some datetime here had no UTC offset. */
+  naive_datetime?: boolean;
+  /** Some datetime here had an offset of hours only, such as `+00`. */
+  hours_only_offset?: boolean;
   number_all_whole?: boolean;
   types_by_shape?: Record<string, string[]>;
 }
@@ -113,18 +118,12 @@ const YES_NO_FLAGS = new Set([
 ]);
 const RESOURCE_YES_NO_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = { "dibbs/rfqs": new Set(["set_aside"]) };
 
-// Objects prod sends as JSON text, which the pinned file's classifier records as strings: a vehicle's agency offices arrive that way on some rows (`funding_office` on every sampled one).
-const JSON_TEXT_OBJECTS = new Set(["vehicles:agency_details.awarding_office", "vehicles:agency_details.funding_office"]);
-
 // An award transaction's `action_type` is a `{code, description}` pair: the `/transactions/` routes send the pair, and an award's `transactions` expand sends only the code.
 // An assistance transaction's `action_type` is a plain code everywhere.
 function isBareCodeObject(resource: string, dotted: string): boolean {
   if (resource.startsWith("assistance")) return false;
   return /(^|\.)transactions\.action_type$/.test(dotted) || (resource.endsWith("_transactions") && dotted === "action_type");
 }
-
-// Timestamps whose UTC offset has hours only (`2026-12-09T02:31:09.085+00`), every one these paths sent, which the pinned file's classifier counts as text.
-const HOUR_OFFSET_TIMESTAMPS = new Set(["opportunities:notice_history.posted_date", "vehicles:opportunity.notice_history.posted_date"]);
 
 function stringKinds(entry: PinnedPath): Set<string> {
   const kind = entry.string_kind;
@@ -145,7 +144,7 @@ export function sdkType(resource: string, dotted: string, entry: PinnedPath): st
   if (types.has("integer")) return WHOLE_MONEY.has(name) ? "Decimal" : "int";
   if (YES_NO_FLAGS.has(name) || RESOURCE_YES_NO_FLAGS[resource]?.has(name)) return "bool";
   if (kinds.size && subset(kinds, ["date", "compact_date"])) return "date";
-  if ((kinds.has("datetime") && subset(kinds, ["date", "datetime"])) || HOUR_OFFSET_TIMESTAMPS.has(`${resource}:${dotted}`)) return "datetime";
+  if (kinds.has("datetime") && subset(kinds, ["date", "datetime"])) return "datetime";
   if (isCount(name) && subset(kinds, ["digits"])) return "int";
   if (isMoney(name) && kinds.size && subset(kinds, ["decimal", "digits"])) return "Decimal";
   return "str";
@@ -167,6 +166,18 @@ export function pinnedPaths(resource: Record<string, PinnedPath>): Map<string, {
 /** What prod sent as the value at a dotted path: a list's items, or the path itself. */
 export function valueEntry(slot: { self?: PinnedPath; items?: PinnedPath }): PinnedPath | undefined {
   return slot.self?.types.includes("array") ? slot.items : (slot.self ?? slot.items);
+}
+
+/** The entry for a dotted path, or for the `*` path of the data-keyed map it sits in. */
+export function lookupPath<T>(paths: Readonly<Record<string, T>>, dotted: string): T | undefined {
+  if (dotted in paths) return paths[dotted];
+  const segments = dotted.split(".");
+  for (const [at, entry] of Object.entries(paths)) {
+    if (!at.includes("*")) continue;
+    const pattern = at.split(".");
+    if (pattern.length === segments.length && pattern.every((seg, i) => seg === "*" || seg === segments[i])) return entry;
+  }
+  return undefined;
 }
 
 function childNames(paths: Map<string, unknown>, dotted: string): Set<string> {
@@ -193,7 +204,8 @@ export function derive(pinned: PinnedFile): Observed {
         derived[dotted] = { kind: "code_object", type: "str", is_list: isList, is_optional: isOptional };
         continue;
       }
-      if (value.types.includes("object") || JSON_TEXT_OBJECTS.has(`${resource}:${dotted}`)) {
+      // An object prod sends as JSON text keeps the wire type `string`, marked `json_object`, with its keys typed as inner paths.
+      if (value.types.includes("object") || stringKinds(value).has("json_object")) {
         const children = childNames(paths, dotted);
         const kind = children.size === 2 && children.has("code") && children.has("description") ? "code_object" : "object";
         const bare = value.types.some((t) => t !== "object" && t !== "null" && t !== "array");

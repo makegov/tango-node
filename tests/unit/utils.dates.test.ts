@@ -33,8 +33,13 @@ describe("parseDateTime", () => {
     expect(parseDateTime(value)?.toISOString().slice(0, 19)).toBe("2024-01-15T12:34:56");
   });
 
-  it("reads an offset of hours alone, as an opportunity's notice history sends", () => {
-    expect(parseDateTime("2026-12-09T02:31:09.085+00")?.toISOString()).toBe("2026-12-09T02:31:09.085Z");
+  it.each([
+    ["2026-12-09T02:31:09.085+00", "2026-12-09T02:31:09.085Z"],
+    ["2026-12-09T02:31:09-0500", "2026-12-09T07:31:09.000Z"],
+    ["2026-12-09 02:31:09+05:30", "2026-12-08T21:01:09.000Z"],
+    ["2026-12-09T02:31:09z", "2026-12-09T02:31:09.000Z"],
+  ])("reads the offset of %s", (value, iso) => {
+    expect(parseDateTime(value)?.toISOString()).toBe(iso);
   });
 
   it("reads a date-only value as UTC midnight", () => {
