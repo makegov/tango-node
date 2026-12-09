@@ -93,6 +93,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Internal / Infra
 
+- **`scripts/smoke-parity.ts` expects the retired attachment search to answer 404**, so the live smoke no longer reports a guaranteed FAIL, and it stops sending the deprecated `topK`.
 - **`npm run check-model-contract` ties the models to the contract.** A CI gate diffs every model interface's keys against its routes' shape trees, and the typed-model decode test now builds rows from those trees with sampled value types and checks them against the real interfaces (see `docs/DEVELOPERS.md`).
 - **Every list and get method runs through one list helper and one detail helper**, which own paging, the default limit, the shaping params, and row parsing; `iterate()` derives its method names from one list and rejects a name outside it.
 
