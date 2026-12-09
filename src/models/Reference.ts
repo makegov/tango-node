@@ -45,7 +45,7 @@ export interface Psc {
 export interface PscCurrent {
   active?: boolean | null;
   description?: string | null;
-  end_date?: string | null;
+  end_date?: Date | null;
   excludes?: string | null;
   includes?: string | null;
   name?: string | null;

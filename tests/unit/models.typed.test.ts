@@ -281,10 +281,12 @@ function checkAgainst(type: ModelType, read: Row, got: Row, sampled: Set<string>
       continue;
     }
     expect(value, at).toEqual(expected);
-    if (!sampled.has(name)) continue;
     const leafKinds = new Set([...(items ? (prop!.elementKinds ?? prop!.kinds) : prop!.kinds)].filter((k) => k !== "null"));
     for (const leaf of items ?? [value]) {
-      expect([...leafKinds], `${at}: prod's ${kindOf(leaf)} is declared as ${[...leafKinds].join(" | ")}`).toEqual([kindOf(leaf)]);
+      if (sampled.has(name))
+        expect([...leafKinds], `${at}: prod's ${kindOf(leaf)} is declared as ${[...leafKinds].join(" | ")}`).toEqual([kindOf(leaf)]);
+      else
+        expect(admits(leafKinds, leaf), `${at}: the client reads a ${kindOf(leaf)} the model declares as ${[...leafKinds].join(" | ")}`).toBe(true);
     }
   }
 }

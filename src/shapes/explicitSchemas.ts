@@ -696,7 +696,7 @@ export const CONTRACT_SCHEMA: FieldSchemaMap = {
   },
   dod_transaction_number: {
     name: "dod_transaction_number",
-    type: "int",
+    type: "str",
     isOptional: true,
     isList: false,
     nestedModel: null,
@@ -8560,6 +8560,13 @@ export const BUDGET_ACCOUNT_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: true,
     nestedModel: "BudgetSourceAnomaly",
+  },
+  unlinked_obligated: {
+    name: "unlinked_obligated",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
   },
 };
 

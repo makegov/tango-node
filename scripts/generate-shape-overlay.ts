@@ -137,6 +137,10 @@ const UNOBSERVED: Readonly<Record<string, string>> = {
   // A `JSONField` on tango's GSA eLibrary contract.
   "idvs:gsa_elibrary.source_data": "dict",
   "vehicles:awardees.gsa_elibrary.source_data": "dict",
+  // G2X's `employee_count`, a `CharField` holding a range.
+  "entities:g2x_employee_count": "str",
+  // A `DateTimeField` on tango's `Organization`.
+  "organizations:end_date": "datetime",
 };
 
 function resolveScalar(res: string, nodePath: string, name: string): [string, boolean] {

@@ -84,7 +84,7 @@ export interface BudgetAccount {
   subfunction_code?: string | null;
   top_contract_recipients?: string[] | null;
   top_grant_recipients?: string[] | null;
-  unlinked_obligated?: number | null;
+  unlinked_obligated?: string | null;
   unobligated_balance?: string | null;
   unobligated_pct?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */

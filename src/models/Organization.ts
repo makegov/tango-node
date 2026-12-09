@@ -15,7 +15,7 @@ export interface Organization {
   code?: string | null;
   department?: AgencyRef | null;
   description?: string | null;
-  end_date?: string | null;
+  end_date?: Date | null;
   fh_key?: string | null;
   fpds_code?: string | null;
   fpds_org_id?: string | null;
