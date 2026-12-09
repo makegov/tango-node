@@ -53,4 +53,27 @@ describe("ModelFactory", () => {
     expect((shaped.extra as Record<string, unknown>).signed).toBeInstanceOf(Date);
     expect((shaped.extra as Record<string, unknown>).vendor).toEqual({ display_name: "Acme Corp" });
   });
+
+  it("parses an object a wildcard expand returns whole, at every depth", () => {
+    const spec = parser.parse("uuid,awardees(*)");
+    const raw = {
+      uuid: "V-1",
+      awardees: [{ key: "IDV-1", orders: [{ key: "C-1", award_date: "2024-03-01", obligated: 2500.5 }] }],
+    };
+
+    const shaped = factory.createOne("Vehicle", spec, raw);
+    const order = (shaped.awardees as Array<{ orders: Array<Record<string, unknown>> }>)[0].orders[0];
+
+    expect(order.award_date).toEqual(new Date("2024-03-01"));
+    expect(order.obligated).toBe("2500.5");
+  });
+
+  it("returns a freeform list expanded with (*) as sent", () => {
+    const spec = parser.parse("uii,cio_evaluation(*)");
+    const raw = { uii: "U-1", cio_evaluation: [{ cioRating: 3, ratedDate: "2024-02-01" }] };
+
+    const shaped = factory.createOne("ITDashboardInvestment", spec, raw);
+
+    expect(shaped.cio_evaluation).toEqual([{ cioRating: 3, ratedDate: "2024-02-01" }]);
+  });
 });

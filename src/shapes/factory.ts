@@ -174,14 +174,7 @@ export class ModelFactory {
       return this.createOneFromDescriptor(nestedModel, rawValue, context);
     }
 
-    // Non-nested field
-    if (fieldSchema.isList) {
-      if (!Array.isArray(rawValue)) {
-        return [];
-      }
-      return (rawValue as unknown[]).map((item) => parseScalar(fieldSchema.type, item));
-    }
-
-    return parseScalar(fieldSchema.type, rawValue);
+    // The shape named no sub-fields (a wildcard, or the field bare), so an object the API sent whole is parsed against its schema at every depth.
+    return this.parseUnshapedField(fieldSchema, rawValue, context);
   }
 }

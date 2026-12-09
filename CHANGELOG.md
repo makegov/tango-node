@@ -62,6 +62,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **A wildcard or bare expand is parsed at every depth.** `awardees(*)` on a vehicle returned its orders' and transactions' dates and amounts as ISO strings and numbers, though the models type them `Date` and decimal strings.
+- **`(*)` on an ITDashboard sub-table, such as `cio_evaluation(*)`, no longer throws.** The client took the list field for a model named `list` and threw `ShapeValidationError`; the rows now come back as sent.
 - **`listOpportunities()` sends an `awardee_uei` or `ordering` array.** Both were typed to take one, but the method threw `TangoValidationError` on it.
 - **Numbers go out in plain decimal.** A number from 1e21 up or below 1e-6 went out in exponent form, such as `1e+21`, which the API's number filters don't read; `NaN` and `Infinity` now throw `TangoValidationError` instead of going out as text.
 - **`getEntityBudgetFlows()` returns a `PaginatedResponse`**, like its sibling paged lists `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`; it returned the raw page body.

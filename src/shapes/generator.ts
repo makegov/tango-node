@@ -158,9 +158,7 @@ export class TypeGenerator {
       // dict fields, this is the only valid expansion. Mirrors Python (which
       // treats `field(*)` as `is_wildcard=True` with no nested_fields and
       // skips the nested-model check entirely).
-      const isWildcardOnly =
-        spec.nestedFields.length === 1 &&
-        (spec.nestedFields[0].isWildcard || spec.nestedFields[0].name === "*");
+      const isWildcardOnly = spec.nestedFields.length === 1 && (spec.nestedFields[0].isWildcard || spec.nestedFields[0].name === "*");
 
       const nestedModelName =
         fieldSchema.nestedModel && typeof fieldSchema.nestedModel === "string" && fieldSchema.nestedModel.trim() !== ""
@@ -198,7 +196,7 @@ export class TypeGenerator {
   }
 
   private inferNestedModelName(fieldSchema: FieldSchema): string | null {
-    const primitiveTypes = new Set(["str", "int", "float", "bool", "Decimal", "date", "datetime", "dict", "Any"]);
+    const primitiveTypes = new Set(["str", "int", "float", "bool", "Decimal", "date", "datetime", "dict", "list", "Any"]);
 
     if (!primitiveTypes.has(fieldSchema.type)) {
       return fieldSchema.type;
