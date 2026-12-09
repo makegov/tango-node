@@ -50,7 +50,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one, and shaping options on `listAgencies()` and `listSledOpportunityRevisions()`.
 - **Removed the deprecated `cursor` on `listIdvTransactions()`.** The route is page-numbered and never read it; pass `page`.
 - **`listContracts()` and `listIdvAwards()` reject `page`, `cursor`, `limit`, or a shaping key in the `filters` bag**, naming the option to pass instead. A `cursor` there overrode the typed one, so an iterator re-fetched the same page forever.
-- **A list in an untyped (index-signature) filter throws `TangoValidationError`.** The SDK can't know how the API reads it, so wrap it in the new `PipeParam`, `CommaParam`, or `RepeatedParam` (see `docs/API_REFERENCE.md`).
+- **A passthrough value that isn't a string, number, or boolean throws `TangoValidationError`**, such as a list, an object, or a `Date` in an index-signature filter or the `filters` bag. Wrap a list in the new `PipeParam`, `CommaParam`, or `RepeatedParam` (see `docs/API_REFERENCE.md`).
 - **Every method that returns a model parses its response**, `api_default` and `shape: ""` responses included, so dates are `Date`s and decimals strings. About 40 methods that returned ISO strings and numbers now parse, and validate a `shape` before sending it (see `docs/API_REFERENCE.md#typed-models`).
 - **Models carry an `extra` field instead of a `[key: string]: unknown` index signature**, at every level. A key the model doesn't declare, an alias included, moves into `extra`, so reading an undeclared key is a type error; `EbuyOpportunityRecord` rows parse `posted_at` and `closes_at` to `Date` too.
 - **Removed `searchOpportunityAttachments()` and `SearchOpportunityAttachmentsOptions`.** The API retired attachment search and answers 404; name `attachments(extracted_text)` in an opportunity or notice `shape` instead.
@@ -61,6 +61,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Numbers go out in plain decimal.** A number from 1e21 up or below 1e-6 went out in exponent form, such as `1e+21`, which the API's number filters don't read; `NaN` and `Infinity` now throw `TangoValidationError` instead of going out as text.
 - **`getEntityBudgetFlows()` returns a `PaginatedResponse`**, like its sibling paged lists `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`; it returned the raw page body.
 - **Choice fields on `Competition` and `Vehicle` are typed `CodeDescription`.** `Competition.contract_type`, `extent_competed`, `solicitation_procedures`, and `other_than_full_and_open_competition`, and `Vehicle.contract_type`, `type_of_idc`, `vehicle_type`, and `who_can_use` were `Record<string, unknown>`, though the API sends each as `{code, description}`.
 - **`BudgetAccount.source_anomalies` entries declare `extra`.** The client puts unknown keys there, as on every model, but the anomaly, source, and row types didn't say so.

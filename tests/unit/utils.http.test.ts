@@ -110,9 +110,8 @@ describe("HttpClient", () => {
     await expect(client.get("/api/contracts/")).rejects.toBeInstanceOf(TangoTimeoutError);
   });
 
-  it("serializes complex query params consistently", async () => {
+  it("sends strings as given, booleans lowercase, and numbers in plain decimal", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
-    const date = new Date("2024-01-01T00:00:00Z");
 
     const client = new HttpClient({
       baseUrl: "https://example.test/",
@@ -128,15 +127,37 @@ describe("HttpClient", () => {
       },
     });
 
-    await client.get("/api/contracts/", { page: 1, since: date, exact: true });
+    await client.get("/api/contracts/", {
+      page: 1,
+      piid: "47QTCA19D00AB",
+      exact: true,
+      active: false,
+      obligated_gte: 2500.75,
+      big: 1e21,
+      tiny: -1.5e-7,
+      id: 9007199254740993n,
+    });
 
     const search = new URL(calls[0].url).searchParams;
-    expect(Object.fromEntries(search)).toEqual({ page: "1", since: date.toISOString(), exact: "true" });
+    expect(Object.fromEntries(search)).toEqual({
+      page: "1",
+      piid: "47QTCA19D00AB",
+      exact: "true",
+      active: "false",
+      obligated_gte: "2500.75",
+      big: "1000000000000000000000",
+      tiny: "-0.00000015",
+      id: "9007199254740993",
+    });
   });
 
   it.each([
     ["a plain array", ["a", "b"], 'Query param "tags" is an array'],
     ["an object", { foo: "bar" }, 'Query param "tags" is of type object'],
+    ["a Map", new Map([["a", "b"]]), 'Query param "tags" is of type object'],
+    ["a Date", new Date("2024-01-01T00:00:00Z"), 'Query param "tags" is a Date'],
+    ["NaN", Number.NaN, 'Query param "tags" is NaN'],
+    ["Infinity", Number.POSITIVE_INFINITY, 'Query param "tags" is Infinity'],
   ])("rejects %s rather than guessing how the API reads it", async (_name, value, message) => {
     const calls: string[] = [];
     const client = new HttpClient({

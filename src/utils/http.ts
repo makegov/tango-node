@@ -23,13 +23,31 @@ export interface RequestOptions {
   redirect?: "manual";
 }
 
+/** A query value as the API reads it: strings as given, booleans as `true`/`false`, and numbers in plain decimal. Anything else throws, since the SDK can't know how the API reads it. */
 function toParamValue(key: string, value: unknown): string {
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
-  const type = typeof value;
+  if (typeof value === "string") return value;
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "bigint") return value.toString();
+  if (typeof value === "number") return plainDecimal(key, value);
+  const kind = Array.isArray(value) ? "an array" : value instanceof Date ? "a Date" : `of type ${typeof value}`;
   throw new TangoValidationError(
-    `Query param "${key}" is ${Array.isArray(value) ? "an array" : `of type ${type}`}; pass a string, or wrap a list in PipeParam, CommaParam, or RepeatedParam to say how the API reads it`,
+    `Query param "${key}" is ${kind}; pass a string, number, or boolean, or wrap a list in PipeParam, CommaParam, or RepeatedParam to say how the API reads it`,
   );
+}
+
+/** `String(n)` switches to exponent form past 1e21 and below 1e-6, which the API's number filters don't parse, so those are written out in full. */
+function plainDecimal(key: string, value: number): string {
+  if (!Number.isFinite(value)) throw new TangoValidationError(`Query param "${key}" is ${value}; pass a finite number`);
+  const text = String(value);
+  const at = text.indexOf("e");
+  if (at === -1) return text;
+  const sign = text.startsWith("-") ? "-" : "";
+  const [whole, fraction = ""] = text.slice(sign.length, at).split(".");
+  const digits = whole + fraction;
+  const point = whole.length + Number(text.slice(at + 1));
+  if (point <= 0) return `${sign}0.${"0".repeat(-point)}${digits}`;
+  if (point >= digits.length) return `${sign}${digits}${"0".repeat(point - digits.length)}`;
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
 }
 
 /** A list sent as one value joined with `|`, the form most filters read as OR. */

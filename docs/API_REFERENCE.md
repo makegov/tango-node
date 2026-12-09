@@ -17,7 +17,7 @@ All methods are async and return Promises.
 
 A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A typed filter that takes a list (its type says `string | string[]`) is encoded the way the API reads it: OR filters joined with `|`, `ordering`, metrics `group_by`, and the budget `*__in` filters joined with commas, and `listOrganizations()`'s `type` as repeated keys.
 
-A filter passed through an options object's index signature (one the SDK doesn't type yet) must be a string, number, boolean, or `Date`. To send a list there, wrap it in the encoding the API reads, since the SDK can't know it; a plain array throws `TangoValidationError`:
+A filter passed through an options object's index signature (one the SDK doesn't type yet) must be a string, number, or boolean. A boolean goes out as `true` or `false` and a number in plain decimal (`1000000000000000000000`, never `1e+21`); `NaN`, `Infinity`, a `Date`, an object, and a plain array throw `TangoValidationError`. To send a list there, wrap it in the encoding the API reads, since the SDK can't know it:
 
 ```ts
 import { CommaParam, PipeParam, RepeatedParam } from "@makegov/tango-node";
