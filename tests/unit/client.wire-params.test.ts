@@ -219,3 +219,103 @@ describe("pagination mode per route", () => {
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25" });
   });
 });
+
+describe("per-route params", () => {
+  it("listAgencies sends search and no shaping params", async () => {
+    const { client, urls } = makeClient();
+    await client.listAgencies({ search: "defense", shape: "code", flat: true });
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25", search: "defense" });
+  });
+
+  const shaping = { shape: "code,name", flat: true, flatLists: true, joiner: "__" };
+  const shapingSent = { shape: "code,name", flat: "true", flat_lists: "true", joiner: "__" };
+
+  it.each([
+    ["getAgency", (c: TangoClient) => c.getAgency("4700", shaping), "/api/agencies/4700/"],
+    ["getAssistanceListing", (c: TangoClient) => c.getAssistanceListing("10.001", shaping), "/api/assistance_listings/10.001/"],
+    ["getBudgetAccount", (c: TangoClient) => c.getBudgetAccount(7, shaping), "/api/budget/accounts/7/"],
+    ["getBusinessType", (c: TangoClient) => c.getBusinessType("2X", shaping), "/api/business_types/2X/"],
+    ["getItDashboard", (c: TangoClient) => c.getItDashboard("UII1", shaping), "/api/itdashboard/UII1/"],
+    ["getMasSin", (c: TangoClient) => c.getMasSin("54151S", shaping), "/api/mas_sins/54151S/"],
+    ["getNaics", (c: TangoClient) => c.getNaics("541511", shaping), "/api/naics/541511/"],
+    ["getOrganization", (c: TangoClient) => c.getOrganization("ORG1", shaping), "/api/organizations/ORG1/"],
+    ["getOta", (c: TangoClient) => c.getOta("OTA1", shaping), "/api/otas/OTA1/"],
+    ["getOtidv", (c: TangoClient) => c.getOtidv("OT1", shaping), "/api/otidvs/OT1/"],
+    ["getProtest", (c: TangoClient) => c.getProtest("CASE1", shaping), "/api/protests/CASE1/"],
+    ["getPsc", (c: TangoClient) => c.getPsc("D302", shaping), "/api/psc/D302/"],
+    ["getSubaward", (c: TangoClient) => c.getSubaward("SUB1", shaping), "/api/subawards/SUB1/"],
+  ])("%s sends shape, flat, flat_lists, and joiner", async (_name, call, path) => {
+    const { client, urls } = makeClient({ code: "4700" });
+    await call(client);
+    expect(urls[0].pathname).toBe(path);
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual(shapingSent);
+  });
+
+  it.each([
+    ["listBusinessTypes", (c: TangoClient) => c.listBusinessTypes(shaping)],
+    ["listItDashboard", (c: TangoClient) => c.listItDashboard(shaping)],
+    ["listProtests", (c: TangoClient) => c.listProtests(shaping)],
+    ["listLcats", (c: TangoClient) => c.listLcats({ uei: "UEI1", ...shaping })],
+    ["listEntityLcats", (c: TangoClient) => c.listEntityLcats("UEI1", shaping)],
+    ["listIdvLcats", (c: TangoClient) => c.listIdvLcats("IDV1", shaping)],
+    ["listGsaElibraryContracts", (c: TangoClient) => c.listGsaElibraryContracts(shaping)],
+    ["getContractSubawards", (c: TangoClient) => c.getContractSubawards("K1", shaping)],
+  ])("%s sends shaping params with joiner", async (_name, call) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(Object.fromEntries(urls[0].searchParams)).toMatchObject(shapingSent);
+  });
+
+  it.each([
+    ["listContracts", (c: TangoClient) => c.listContracts({ exact: true })],
+    ["listIdvs", (c: TangoClient) => c.listIdvs({ exact: true })],
+    ["listNotices", (c: TangoClient) => c.listNotices({ exact: true })],
+    ["listOpportunities", (c: TangoClient) => c.listOpportunities({ exact: true })],
+    ["listAssistanceGrants", (c: TangoClient) => c.listAssistanceGrants({ exact: true })],
+    ["listAssistanceLoans", (c: TangoClient) => c.listAssistanceLoans({ exact: true })],
+    ["listAssistanceDirectPayments", (c: TangoClient) => c.listAssistanceDirectPayments({ exact: true })],
+    ["listAssistanceOther", (c: TangoClient) => c.listAssistanceOther({ exact: true })],
+  ])("%s sends exact", async (_name, call) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(urls[0].searchParams.get("exact")).toBe("true");
+  });
+
+  it("listSledOpportunities sends verbose", async () => {
+    const { client, urls } = makeClient();
+    await client.listSledOpportunities({ verbose: true });
+    expect(urls[0].searchParams.get("verbose")).toBe("true");
+  });
+
+  it("listVehicleAwardees sends search", async () => {
+    const { client, urls } = makeClient();
+    await client.listVehicleAwardees("V1", { search: "booz" });
+    expect(urls[0].searchParams.get("search")).toBe("booz");
+  });
+
+  it("listEntitySubawards sends its subaward filters", async () => {
+    const { client, urls } = makeClient();
+    await client.listEntitySubawards("UEI1", {
+      award_key: "AK",
+      awarding_agency: "9700",
+      funding_agency: "2100",
+      fiscal_year: 2025,
+      fiscal_year_gte: 2020,
+      fiscal_year_lte: 2026,
+      prime_uei: "P1",
+      sub_uei: "S1",
+      recipient: "acme",
+    });
+    expect(Object.fromEntries(urls[0].searchParams)).toMatchObject({
+      award_key: "AK",
+      awarding_agency: "9700",
+      funding_agency: "2100",
+      fiscal_year: "2025",
+      fiscal_year_gte: "2020",
+      fiscal_year_lte: "2026",
+      prime_uei: "P1",
+      sub_uei: "S1",
+      recipient: "acme",
+    });
+  });
+});

@@ -206,6 +206,15 @@ export interface CursorListOptionsBase {
   joiner?: string;
 }
 
+/** Shaping options for a detail (retrieve) route. */
+export interface ShapeOptions {
+  shape?: string | null;
+  flat?: boolean;
+  flatLists?: boolean;
+  /** Separator for flattened keys (default `.`). Sent only alongside `flat`. */
+  joiner?: string;
+}
+
 /** Options for a contract's or IDV's `/transactions/` list, which is page-numbered and reads nothing but `page` and `limit`. */
 export interface TransactionListOptions {
   page?: number;
@@ -216,6 +225,8 @@ export interface TransactionListOptions {
 export interface ListContractsOptions extends ListOptionsBase {
   /** Cursor-based pagination. /api/contracts/ is cursor-only; `page` is ignored. */
   cursor?: string | null;
+  /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
+  exact?: boolean;
   /** Bag of arbitrary filters (legacy passthrough). Prefer named kwargs below. */
   filters?: AnyRecord;
 
@@ -324,6 +335,8 @@ export interface ListIdvsOptions {
   flat?: boolean;
   flatLists?: boolean;
   joiner?: string;
+  /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
+  exact?: boolean;
 
   award_date?: string;
   award_date_gte?: string;
@@ -385,6 +398,8 @@ export interface ListForecastsOptions extends ListOptionsBase {
  * Opportunities list options — matches `tango_python.TangoClient.list_opportunities`.
  */
 export interface ListOpportunitiesOptions extends ListOptionsBase {
+  /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
+  exact?: boolean;
   active?: boolean;
   agency?: string;
   first_notice_date_after?: string;
@@ -419,6 +434,8 @@ export interface ListOpportunitiesOptions extends ListOptionsBase {
  * interface does not expose an `ordering` kwarg (mirrors Python v0.7.0 removal).
  */
 export interface ListNoticesOptions extends ListOptionsBase {
+  /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
+  exact?: boolean;
   active?: boolean;
   agency?: string;
   naics?: string;
@@ -816,6 +833,8 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   search?: string;
   /** Sort field (rank, response_deadline, posted_date, first_seen_at, last_seen_at, last_change_seen_at, modified). `rank` requires a non-empty `search`. */
   ordering?: string;
+  /** `true` adds the API's verbose detail to each row. */
+  verbose?: boolean;
   [key: string]: unknown;
 }
 
@@ -1014,15 +1033,11 @@ export interface ListGsaElibraryContractsOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
-export interface ListLcatsOptions {
-  page?: number;
-  limit?: number;
+export interface ListLcatsOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
-export interface ListProtestsOptions {
-  page?: number;
-  limit?: number;
+export interface ListProtestsOptions extends ListOptionsBase {
   source_system?: string;
   outcome?: string;
   case_type?: string;
@@ -1223,6 +1238,8 @@ export interface ListAssistanceAwardsOptions {
   flatLists?: boolean;
   /** Separator for flattened keys. Only meaningful alongside `flat`. */
   joiner?: string;
+  /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
+  exact?: boolean;
 
   /** Award key, exact. Multi-value OR via `|`. */
   key?: string;
@@ -1300,9 +1317,7 @@ export interface AssistanceAwardSubresourceOptions {
   limit?: number;
 }
 
-export interface ListItDashboardOptions {
-  page?: number;
-  limit?: number;
+export interface ListItDashboardOptions extends ListOptionsBase {
   search?: string;
   /** Agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Multi-value OR via `|`. Available at every plan. Requires Tango API 5.3.0. */
   agency?: string;
@@ -1367,9 +1382,16 @@ export interface EntitySubresourceOptions extends CursorListOptionsBase {
 }
 
 export interface EntitySubawardsOptions extends ListOptionsBase {
-  shape?: string | null;
-  flat?: boolean;
-  flatLists?: boolean;
+  award_key?: string;
+  prime_uei?: string;
+  sub_uei?: string;
+  awarding_agency?: string;
+  funding_agency?: string;
+  fiscal_year?: number | string;
+  fiscal_year_gte?: number | string;
+  fiscal_year_lte?: number | string;
+  recipient?: string;
+  /** `last_modified_date` or `-last_modified_date`. */
   ordering?: string;
   [key: string]: unknown;
 }
@@ -1466,23 +1488,19 @@ export class TangoClient {
   // Agencies
   // ---------------------------------------------------------------------------
 
+  /** List agencies (`/api/agencies/`). The list is unshaped, so `shape`, `flat`, `flatLists`, and `joiner` are not sent. */
   async listAgencies(options: ListAgenciesOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
-    const { page = 1, limit = 25 } = options;
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const data = await this.http.get<AnyRecord>("/api/agencies/", params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
+    void [_shape, _flat, _flatLists, _joiner];
+    return this._genericPaginatedList("/api/agencies/", rest);
   }
 
-  async getAgency(code: string): Promise<AgencyRecord> {
+  async getAgency(code: string, options: ShapeOptions = {}): Promise<AgencyRecord> {
     if (!code) {
       throw new TangoValidationError("Agency code is required");
     }
 
-    const data = await this.http.get<AnyRecord>(`/api/agencies/${encodeURIComponent(code)}/`);
+    const data = await this._rawGet(`/api/agencies/${encodeURIComponent(code)}/`, options);
 
     if (!data) {
       throw new TangoNotFoundError(`Agency '${code}' not found`, 404, data);
@@ -1492,15 +1510,8 @@ export class TangoClient {
     return data;
   }
 
-  async listBusinessTypes(options: { page?: number; limit?: number } = {}): Promise<PaginatedResponse<AnyRecord>> {
-    const { page = 1, limit = 25 } = options;
-    const params: AnyRecord = {
-      page,
-      limit,
-    };
-
-    const data = await this.http.get<AnyRecord>("/api/business_types/", params);
-    return buildPaginatedResponse<AnyRecord>(data);
+  async listBusinessTypes(options: ListOptionsBase = {}): Promise<PaginatedResponse<AnyRecord>> {
+    return this._genericPaginatedList("/api/business_types/", options as AnyRecord);
   }
 
   // ---------------------------------------------------------------------------
@@ -1965,18 +1976,28 @@ export class TangoClient {
 
   async listVehicleAwardees(
     uuid: string,
-    options: { page?: number; limit?: number; shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},
+    options: {
+      page?: number;
+      limit?: number;
+      shape?: string | null;
+      flat?: boolean;
+      flatLists?: boolean;
+      joiner?: string;
+      /** Full-text search over the vehicle's awardees. */
+      search?: string;
+    } = {},
   ): Promise<PaginatedResponse<Record<string, unknown>>> {
     if (!uuid) {
       throw new TangoValidationError("Vehicle uuid is required");
     }
 
-    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = "." } = options;
+    const { page = 1, limit = 25, shape, flat = false, flatLists = false, joiner = ".", search } = options;
 
     const params: AnyRecord = {
       page,
       limit,
     };
+    if (search) params.search = search;
 
     const shapeToUse = shape ?? ShapeConfig.VEHICLE_AWARDEES_MINIMAL;
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
@@ -2550,6 +2571,13 @@ export class TangoClient {
     if (flatLists) params.flat_lists = "true";
   }
 
+  /** Raw detail GET: sends only the shaping params (the caller's shape, else `defaultShape`) and returns the body as the API sent it. */
+  private async _rawGet(path: string, options: ShapeOptions = {}, defaultShape: string | null = null): Promise<AnyRecord> {
+    const params: AnyRecord = {};
+    this.applyShapeParams(params, options as AnyRecord, defaultShape);
+    return await this.http.get<AnyRecord>(path, params);
+  }
+
   /**
    * Shared page-based list flow for shape-materialized resources: default shape, `flat`/`flatLists`/`joiner` threading (joiner is sent only with `flat` and always drives unflattening), passthrough filters, and model materialization.
    */
@@ -2618,9 +2646,9 @@ export class TangoClient {
   }
 
   /** Get a single NAICS code by its 6-digit code. */
-  async getNaics(code: string): Promise<AnyRecord> {
+  async getNaics(code: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!code) throw new TangoValidationError("NAICS code is required");
-    return await this.http.get<AnyRecord>(`/api/naics/${encodeURIComponent(code)}/`);
+    return this._rawGet(`/api/naics/${encodeURIComponent(code)}/`, options);
   }
 
   /** List PSC (Product/Service) codes. */
@@ -2629,9 +2657,9 @@ export class TangoClient {
   }
 
   /** Get a single PSC code. */
-  async getPsc(code: string): Promise<AnyRecord> {
+  async getPsc(code: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!code) throw new TangoValidationError("PSC code is required");
-    return await this.http.get<AnyRecord>(`/api/psc/${encodeURIComponent(code)}/`);
+    return this._rawGet(`/api/psc/${encodeURIComponent(code)}/`, options);
   }
 
   /** List GSA MAS SINs. */
@@ -2640,9 +2668,9 @@ export class TangoClient {
   }
 
   /** Get a single MAS SIN by its identifier. */
-  async getMasSin(sin: string): Promise<AnyRecord> {
+  async getMasSin(sin: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!sin) throw new TangoValidationError("MAS SIN is required");
-    return await this.http.get<AnyRecord>(`/api/mas_sins/${encodeURIComponent(sin)}/`);
+    return this._rawGet(`/api/mas_sins/${encodeURIComponent(sin)}/`, options);
   }
 
   /** List CFDA / Assistance Listings. */
@@ -2651,9 +2679,9 @@ export class TangoClient {
   }
 
   /** Get a single Assistance Listing by CFDA number. */
-  async getAssistanceListing(number: string): Promise<AnyRecord> {
+  async getAssistanceListing(number: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!number) throw new TangoValidationError("Assistance listing number is required");
-    return await this.http.get<AnyRecord>(`/api/assistance_listings/${encodeURIComponent(number)}/`);
+    return this._rawGet(`/api/assistance_listings/${encodeURIComponent(number)}/`, options);
   }
 
   /** List organizations (the canonical agency/dept/office hierarchy). */
@@ -2666,9 +2694,9 @@ export class TangoClient {
    * Get a single organization by identifier. The API accepts multiple identifier
    * shapes (CGAC, FPDS, short code, slug, etc.).
    */
-  async getOrganization(identifier: string): Promise<AnyRecord> {
+  async getOrganization(identifier: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!identifier) throw new TangoValidationError("Organization identifier is required");
-    return await this.http.get<AnyRecord>(`/api/organizations/${encodeURIComponent(identifier)}/`);
+    return this._rawGet(`/api/organizations/${encodeURIComponent(identifier)}/`, options);
   }
 
   /** List offices. */
@@ -2703,9 +2731,9 @@ export class TangoClient {
   }
 
   /** Get a single OTA by its key. */
-  async getOta(key: string): Promise<AnyRecord> {
+  async getOta(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!key) throw new TangoValidationError("OTA key is required");
-    return await this.http.get<AnyRecord>(`/api/otas/${encodeURIComponent(key)}/`);
+    return this._rawGet(`/api/otas/${encodeURIComponent(key)}/`, options);
   }
 
   /** List OTIDV (Other Transaction IDV) parents. */
@@ -2714,9 +2742,9 @@ export class TangoClient {
   }
 
   /** Get a single OTIDV by its key. */
-  async getOtidv(key: string): Promise<AnyRecord> {
+  async getOtidv(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
-    return await this.http.get<AnyRecord>(`/api/otidvs/${encodeURIComponent(key)}/`);
+    return this._rawGet(`/api/otidvs/${encodeURIComponent(key)}/`, options);
   }
 
   /** List child awards under an OTIDV. */
@@ -2731,9 +2759,9 @@ export class TangoClient {
   }
 
   /** Get a single subaward by its key (`/api/subawards/{key}/`). */
-  async getSubaward(key: string): Promise<AnyRecord> {
+  async getSubaward(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!key) throw new TangoValidationError("Subaward key is required");
-    return await this.http.get<AnyRecord>(`/api/subawards/${encodeURIComponent(key)}/`);
+    return this._rawGet(`/api/subawards/${encodeURIComponent(key)}/`, options);
   }
 
   /** List GSA eLibrary contracts. */
@@ -2791,16 +2819,11 @@ export class TangoClient {
   }
 
   /** Get a single budget account by id (`/api/budget/accounts/{id}/`). */
-  async getBudgetAccount(id: string | number, options: { shape?: string | null; flat?: boolean; flatLists?: boolean } = {}): Promise<AnyRecord> {
+  async getBudgetAccount(id: string | number, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    const { shape, flat, flatLists } = options;
-    const params: AnyRecord = {};
-    if (shape) params.shape = shape;
-    if (flat) params.flat = "true";
-    if (flatLists) params.flat_lists = "true";
-    return await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/`, params);
+    return this._rawGet(`/api/budget/accounts/${encodeURIComponent(String(id))}/`, options);
   }
 
   /**
@@ -3062,9 +3085,9 @@ export class TangoClient {
    *
    * The route accepts only the UUID. A case number such as `B-423456` or `26-1391` is not an id — find the case with `listProtests({ case_number })` and use its `case_id`.
    */
-  async getProtest(caseId: string): Promise<ProtestRecord> {
+  async getProtest(caseId: string, options: ShapeOptions = {}): Promise<ProtestRecord> {
     if (!caseId) throw new TangoValidationError("Protest case_id is required");
-    return await this.http.get<AnyRecord>(`/api/protests/${encodeURIComponent(caseId)}/`);
+    return this._rawGet(`/api/protests/${encodeURIComponent(caseId)}/`, options);
   }
 
   /**
@@ -3421,9 +3444,9 @@ export class TangoClient {
   }
 
   /** Get a single IT Dashboard investment by UII. */
-  async getItDashboard(uii: string): Promise<AnyRecord> {
+  async getItDashboard(uii: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!uii) throw new TangoValidationError("IT Dashboard UII is required");
-    return await this.http.get<AnyRecord>(`/api/itdashboard/${encodeURIComponent(uii)}/`);
+    return this._rawGet(`/api/itdashboard/${encodeURIComponent(uii)}/`, options);
   }
 
   /**
@@ -3511,9 +3534,9 @@ export class TangoClient {
   }
 
   /** Get a single business type by code. */
-  async getBusinessType(code: string): Promise<AnyRecord> {
+  async getBusinessType(code: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!code) throw new TangoValidationError("Business type code is required");
-    return await this.http.get<AnyRecord>(`/api/business_types/${encodeURIComponent(code)}/`);
+    return this._rawGet(`/api/business_types/${encodeURIComponent(code)}/`, options);
   }
 
   // ---------------------------------------------------------------------------
@@ -3548,22 +3571,7 @@ export class TangoClient {
   /** List subawards for an entity (`/api/entities/{uei}/subawards/`). */
   async listEntitySubawards(uei: string, options: EntitySubawardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    const { page = 1, limit = 25, shape, flat, flatLists, joiner, ordering, ...rest } = options;
-    const params: AnyRecord = { page, limit };
-    if (shape) {
-      params.shape = shape;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
-    if (ordering) params.ordering = ordering;
-    for (const [k, v] of Object.entries(rest)) {
-      if (v !== undefined && v !== null) params[k] = v;
-    }
-    const data = await this.http.get<AnyRecord>(`/api/entities/${encodeURIComponent(uei)}/subawards/`, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/subawards/`, options);
   }
 
   /** List Labor Categories (LCATs) for an entity (`/api/entities/{uei}/lcats/`). */

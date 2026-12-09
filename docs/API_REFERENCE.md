@@ -26,15 +26,18 @@ A filter given as a string goes out verbatim, so `"A|B"` reaches the API as type
 List federal departments and subagencies.
 
 ```ts
-const resp = await client.listAgencies({ page: 1, limit: 25 });
+const resp = await client.listAgencies({ search: "defense", page: 1, limit: 25 });
 ```
 
 #### Parameters
 
-| Name    | Type     | Description                                 |
-| ------- | -------- | ------------------------------------------- |
-| `page`  | `number` | Page number (default 1).                    |
-| `limit` | `number` | Max results per page (default 25; the API caps it at 100). |
+| Name     | Type     | Description                                                |
+| -------- | -------- | ---------------------------------------------------------- |
+| `search` | `string` | Search agencies by name, abbreviation, or code.            |
+| `page`   | `number` | Page number (default 1).                                   |
+| `limit`  | `number` | Max results per page (default 25; the API caps it at 100). |
+
+The agency list is unshaped, so it sends no `shape`, `flat`, `flatLists`, or `joiner`.
 
 #### Returns (Agencies)
 
@@ -42,15 +45,15 @@ const resp = await client.listAgencies({ page: 1, limit: 25 });
 
 ---
 
-### `getAgency(code)`
+### `getAgency(code, options?)`
 
 Fetch a single agency by its code.
 
 ```ts
-const agency = await client.getAgency("2000");
+const agency = await client.getAgency("2000", { shape: "code,name,abbreviation" });
 ```
 
-Returns a shaped Agency object. Responses are materialized via the dynamic model pipeline (dates parsed, nested objects built).
+Takes `shape`, `flat`, `flatLists`, and `joiner`. Returns the agency (`code`, `name`, `abbreviation`, `department`) as the API sent it.
 
 ---
 
@@ -190,8 +193,11 @@ Notes:
 ```ts
 const awardees = await client.listVehicleAwardees("00000000-0000-0000-0000-000000000001", {
   shape: ShapeConfig.VEHICLE_AWARDEES_MINIMAL,
+  search: "booz",
 });
 ```
+
+`search` narrows the awardees by full-text search.
 
 ---
 
@@ -362,7 +368,7 @@ const orgs = await client.listOrganizations({
 });
 ```
 
-### `getOrganization(identifier)`
+### `getOrganization(identifier, options?)`
 
 ```ts
 const org = await client.getOrganization("ORG_KEY");
@@ -408,7 +414,7 @@ Uses **keyset pagination** (`cursor` + `limit`).
 const otas = await client.listOtas({ limit: 25, awarding_agency: "4700" });
 ```
 
-### `getOta(key)`
+### `getOta(key, options?)`
 
 ```ts
 const ota = await client.getOta("OTA_KEY");
@@ -428,7 +434,7 @@ Uses **keyset pagination** (`cursor` + `limit`).
 const otidvs = await client.listOtidvs({ limit: 25 });
 ```
 
-### `getOtidv(key)`
+### `getOtidv(key, options?)`
 
 ```ts
 const otidv = await client.getOtidv("OTIDV_KEY");
@@ -450,7 +456,10 @@ Uses **keyset pagination** (`cursor` + `limit`), like `listOtas()` and `listOtid
 
 ```ts
 const subs = await client.listSubawards({ prime_uei: "ABC123DEF456", limit: 25 });
+const sub = await client.getSubaward("SUBAWARD_KEY", { shape: "award_key,subaward_details(amount)" });
 ```
+
+`getSubaward(key, options?)` takes `shape`, `flat`, `flatLists`, and `joiner`, like the other detail methods.
 
 ---
 
@@ -666,7 +675,7 @@ const protests = await client.listProtests({ source_system: "gao", limit: 25 });
 
 `naics_code` is a typed filter sent to the API verbatim (it is **not** remapped to `naics`, unlike the contracts alias).
 
-### `getProtest(caseId)`
+### `getProtest(caseId, options?)`
 
 ```ts
 const protest = await client.getProtest("CASE_UUID");
@@ -860,7 +869,7 @@ Alerts: create one with `createWebhookAlert({ query_type: "award_announcement", 
 const investments = await client.listItDashboard({ search: "cloud", limit: 25 });
 ```
 
-### `getItDashboard(uii)`
+### `getItDashboard(uii, options?)`
 
 ```ts
 const investment = await client.getItDashboard("023-000001234");
@@ -1000,7 +1009,7 @@ const open = await client.listSledOpportunities({
 });
 ```
 
-Typed filters: `state`, `jurisdiction`, `status`, `active`, `agency`, `solicitation_number`, `solicitation_type`, `has_documents`, `revision_kind`, `naics`, `nigp`, `unspsc`, `category`, `category_code`, `posted_after` / `posted_before`, `response_deadline_after` / `response_deadline_before`, `first_seen_after` / `first_seen_before`, `change_seen_after`, `modified_after` / `modified_before`, `platform`, `native_id`, `external_id`, `search`, `ordering`.
+Typed filters: `state`, `jurisdiction`, `status`, `active`, `agency`, `solicitation_number`, `solicitation_type`, `has_documents`, `revision_kind`, `naics`, `nigp`, `unspsc`, `category`, `category_code`, `posted_after` / `posted_before`, `response_deadline_after` / `response_deadline_before`, `first_seen_after` / `first_seen_before`, `change_seen_after`, `modified_after` / `modified_before`, `platform`, `native_id`, `external_id`, `search`, `ordering`, and `verbose`.
 
 **Two defaults to know before your first call:**
 
@@ -1195,14 +1204,16 @@ const m = await client.getEntityMetrics("ABCDEF123456", 12, "month", { fiscal_ye
 
 ## Reference Lookups
 
-### `listNaics(options?)` / `getNaics(code)`
+Every list and detail method here takes `shape`, `flat`, `flatLists`, and `joiner`; the lists also take `page` and `limit`.
+
+### `listNaics(options?)` / `getNaics(code, options?)`
 
 ```ts
 const naics = await client.listNaics({ search: "software" });
 const code = await client.getNaics("541511");
 ```
 
-### `listPsc(options?)` / `getPsc(code)`
+### `listPsc(options?)` / `getPsc(code, options?)`
 
 ```ts
 const psc = await client.listPsc({ has_awards: true });
@@ -1211,21 +1222,21 @@ const code = await client.getPsc("D302");
 
 `has_awards: true` restricts the list to PSC codes that actually appear on awards.
 
-### `listMasSins(options?)` / `getMasSin(sin)`
+### `listMasSins(options?)` / `getMasSin(sin, options?)`
 
 ```ts
 const sins = await client.listMasSins();
 const sin = await client.getMasSin("54151S");
 ```
 
-### `listAssistanceListings(options?)` / `getAssistanceListing(number)`
+### `listAssistanceListings(options?)` / `getAssistanceListing(number, options?)`
 
 ```ts
 const listings = await client.listAssistanceListings();
 const listing = await client.getAssistanceListing("10.310");
 ```
 
-### `listBusinessTypes(options?)` / `getBusinessType(code)`
+### `listBusinessTypes(options?)` / `getBusinessType(code, options?)`
 
 ```ts
 const types = await client.listBusinessTypes();
@@ -1280,8 +1291,10 @@ const idvs = await client.listEntityIdvs("ABCDEF123456");
 ### `listEntitySubawards(uei, options?)` / `listEntityLcats(uei, options?)`
 
 ```ts
-const subawards = await client.listEntitySubawards("ABCDEF123456");
+const subawards = await client.listEntitySubawards("ABCDEF123456", { fiscal_year: 2025, prime_uei: "PRIMEUEI1234" });
 ```
+
+`listEntitySubawards()` takes the subaward filters `award_key`, `awarding_agency`, `funding_agency`, `fiscal_year` (and `_gte` / `_lte`), `prime_uei`, `sub_uei`, `recipient`, and `ordering`, plus the shaping options.
 
 ### `getEntityBudgetFlows(uei, options?)`
 
@@ -1568,6 +1581,8 @@ interface PaginatedResponse<T> {
 ```
 
 You can follow `next` / `previous` manually, pass `cursor` back on keyset-paginated endpoints, or use the `iterate*` helpers.
+
+On the lists that may report an estimated `count` (contracts, IDVs, opportunities, notices, and the four assistance award lists), `exact: true` asks for an exact count, at the cost of a slower query.
 
 The SDK sends `limit` as you pass it, with no client-side cap: the API clamps it to the route's maximum (100 on most lists, 500 on transactions, 10,000 on the reference lists, and up to 1,000 on keyset lists for enterprise plans).
 

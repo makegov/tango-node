@@ -22,6 +22,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`TangoRateLimitError.waitInSeconds`**: the full wait the API asked for, from the body's `wait_in_seconds` or else `Retry-After`, never capped.
 - **`ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`, `CONTRACT_APPEALS_MINIMAL`, `CONTRACT_APPEALS_COMPREHENSIVE`, `EBUY_REQUESTS_MINIMAL`, `EBUY_REQUESTS_COMPREHENSIVE`, and `SUBGRANTS_MINIMAL`**, with tango-python's values; `BUDGET_ACCOUNTS_MINIMAL` equals the API's own budget-account default.
 - **`joiner` on `ListOptionsBase` and `getEntity()`**, so every shaped list types it; it is sent only alongside `flat`.
+- **`shape`, `flat`, `flatLists`, and `joiner` on twelve detail methods** that took none: `getAgency()`, `getNaics()`, `getPsc()`, `getMasSin()`, `getAssistanceListing()`, `getBusinessType()`, `getOrganization()`, `getOta()`, `getOtidv()`, `getSubaward()`, `getProtest()`, and `getItDashboard()`.
+- **Shaping options on `listBusinessTypes()`, `listItDashboard()`, `listProtests()`, and `listLcats()`**, which could not send `shape`, `flat`, `flatLists`, or `joiner` through typed options.
+- **`exact` on `listContracts()`, `listIdvs()`, `listOpportunities()`, `listNotices()`, and the four assistance award lists**: `true` asks for an exact `count` instead of the query planner's estimate.
+- **`verbose` on `listSledOpportunities()`, `search` on `listVehicleAwardees()`, `joiner` on `getBudgetAccount()`**, and the subaward filters (`award_key`, `awarding_agency`, `funding_agency`, `fiscal_year` and its bounds, `prime_uei`, `sub_uei`, `recipient`) typed on `listEntitySubawards()`.
 
 ### Changed
 
@@ -29,7 +33,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: only a `GET` is retried.** A failed `POST`, `PATCH`, or `DELETE` (`createWebhookEndpoint()`, `createWebhookAlert()`, `resolve()`, `validate()`, every `update*` and `delete*`) used to be retried up to 3 times, which could repeat a write that had already landed.
 - **Behavior change: a 429 asking for more than 10 seconds raises at once.** `Retry-After` was capped at 10 seconds, so a daily-limit lockout was slept on and retried 3 times before failing; it now throws `TangoRateLimitError` immediately with the full wait in `waitInSeconds`.
 - **`limitType` reports `"premium_daily"`** for a per-endpoint premium daily budget, matching tango-python; it used to report `"daily"`.
-- **Behavior change: `limit` is no longer capped client-side.** Every list sent at most 100 (500 on transactions) whatever the caller passed; the SDK now sends `limit` as given and the API clamps it to the route's own maximum, which is higher on reference lists and on keyset lists for enterprise plans.
+- **Behavior change: `limit` is no longer capped client-side.** Every list sent at most 100 (500 on transactions); the SDK now sends `limit` as given, and the API clamps it to the route's own maximum, which is higher on reference lists and on enterprise keyset lists.
 - **`ShapeConfig.SLED_OPPORTUNITIES_MINIMAL` and `SLED_OPPORTUNITIES_COMPREHENSIVE` include `delisted_at`**, matching tango-python, so the SLED defaults say when a portal stopped listing a solicitation.
 
 ### Deprecated
@@ -43,7 +47,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK still parsed every row against it, so an eBuy row came back with little more than `title`, and a combined listing's SAM row lost `domain`, `notice_id`, and every other field outside the shape. Those rows now come back as the API sent them (eBuy rows as `EbuyOpportunityRecord`), in the API's order, and `iterateOpportunities()` inherits the fix. A row with no `domain` key is shaped exactly as before.
 - **Array filters go out the way the API reads them.** An array value was sent as repeated keys, which most filters read as only the last value; it is now joined with `|`, or with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters.
 - **`listOrganizations()` takes several `type` values.** `type` accepts an array, sent as repeated keys, the one form that filter reads.
-- **Behavior change: `listSledOpportunityRevisions()` sends no shape and returns rows as the API sent them.** The route is not shaped, so the SDK's default `shape` (and any `flat`, `flatLists`, or `joiner`) was ignored by the API but still used to parse each row; `observed_at` is now the ISO string the API sends rather than a `Date`.
+- **Behavior change: `listSledOpportunityRevisions()` sends no shape and returns rows as the API sent them.** The route is unshaped, yet the SDK sent a default `shape` and parsed rows against it; `observed_at` is now the ISO string the API sends, not a `Date`.
 - **`resolve()` posts only `name`, `target_type`, `state`, `city`, and `context`.** `ResolveInput` took any key and sent it in the body, which the API is moving to reject; it no longer has an index signature.
 - **Metrics methods send `group_by`, `fiscal_year`, and `rolling`.** `getNaicsMetrics()`, `getPscMetrics()`, and `getEntityMetrics()` take them as a new `options` argument, and `listMetrics()` types them and drops its index signature; `group_by` takes an array, sent comma-separated.
 - **`ValidateResult.errors` is `string[]`**, the list of messages the API sends for a PIID; it was typed as objects, and `result` is documented as `valid`, `not_valid`, or `low_confidence` (not `invalid`).
@@ -54,6 +58,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`getContractTransactions()` takes only `page` and `limit`.** It forwarded `shape`, `flat`, and `flatLists`, and the API rejects a `shape` on transactions.
 - **`getBudgetAccountQuarters()` and `getBudgetAccountRecipients()` take `page`**, so pages past the first are reachable.
 - **`getEntityBudgetFlows()` takes `fiscal_year`, `page`, and `limit`**; it sent no params at all.
+- **`listAgencies()` sends `search`.** The option was typed but dropped, along with every option except `page` and `limit`.
 
 ## [1.5.0] - 2026-10-29
 
