@@ -4,6 +4,7 @@
 
 import { TangoClient } from "../../src/client.js";
 import { ShapeConfig } from "../../src/config.js";
+import { CommaParam, PipeParam, RepeatedParam } from "../../src/index.js";
 
 function makeClient(body: unknown = { count: 0, next: null, previous: null, results: [] }): {
   client: TangoClient;
@@ -47,10 +48,37 @@ describe("array filters", () => {
     expect(urls[0].searchParams.get("bea_category__in")).toBe("discretionary,mandatory");
   });
 
-  it("joins any other array filter with |", async () => {
+  it.each([
+    ["listContracts", (c: TangoClient) => c.listContracts({ naics: ["541511", "541512"] }), "naics"],
+    ["listContracts alias", (c: TangoClient) => c.listContracts({ recipient_uei: ["UEI1", "UEI2"] }), "uei"],
+    ["listIdvs", (c: TangoClient) => c.listIdvs({ awarding_agency: ["9700", "4700"] }), "awarding_agency"],
+    ["listAssistanceGrants", (c: TangoClient) => c.listAssistanceGrants({ pop_state: ["VA", "MD"] }), "pop_state"],
+    ["listSledOpportunities", (c: TangoClient) => c.listSledOpportunities({ state: ["TX", "OK"] }), "state"],
+    ["listEbuyRequests", (c: TangoClient) => c.listEbuyRequests({ request_type: ["RFQ", "RFP"] }), "request_type"],
+  ])("%s joins a typed OR filter's list with |", async (_name, call, key) => {
     const { client, urls } = makeClient();
-    await client.listContracts({ naics: ["541511", "541512"] as unknown as string });
-    expect(urls[0].searchParams.get("naics")).toBe("541511|541512");
+    await call(client);
+    expect(urls[0].searchParams.get(key)).toMatch(/^[^|]+\|[^|]+$/);
+  });
+
+  it("joins a multi-field ordering with commas", async () => {
+    const { client, urls } = makeClient();
+    await client.listGrants({ ordering: ["-posted_date", "grant_id"] });
+    expect(urls[0].searchParams.get("ordering")).toBe("-posted_date,grant_id");
+  });
+
+  it("rejects a plain list in a passthrough filter rather than guessing its encoding", async () => {
+    const { client, urls } = makeClient();
+    await expect(client.listEntities({ not_yet_typed: ["a", "b"] })).rejects.toThrow('Query param "not_yet_typed" is an array');
+    expect(urls).toHaveLength(0);
+  });
+
+  it("sends a passthrough list wrapped in the encoding the caller names", async () => {
+    const { client, urls } = makeClient();
+    await client.listEntities({ not_yet_typed: new PipeParam(["a", "b"]), other: new CommaParam(["c", "d"]), many: new RepeatedParam(["e", "f"]) });
+    expect(urls[0].searchParams.get("not_yet_typed")).toBe("a|b");
+    expect(urls[0].searchParams.get("other")).toBe("c,d");
+    expect(urls[0].searchParams.getAll("many")).toEqual(["e", "f"]);
   });
 });
 

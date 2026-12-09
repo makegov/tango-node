@@ -23,26 +23,32 @@ export interface RequestOptions {
   redirect?: "manual";
 }
 
-function isSafePrimitive(value: unknown): value is string | number | boolean | symbol | bigint {
-  const type = typeof value;
-  return type === "string" || type === "number" || type === "boolean" || type === "symbol" || type === "bigint";
-}
-
-function toParamValue(value: unknown): string {
+function toParamValue(key: string, value: unknown): string {
   if (value instanceof Date) return value.toISOString();
-  if (value === null || value === undefined) return "";
-  if (isSafePrimitive(value)) return String(value);
-  return JSON.stringify(value);
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+  const type = typeof value;
+  throw new TangoValidationError(
+    `Query param "${key}" is ${Array.isArray(value) ? "an array" : `of type ${type}`}; pass a string, or wrap a list in PipeParam, CommaParam, or RepeatedParam to say how the API reads it`,
+  );
 }
 
-/** A query value sent as one `key=value` pair per item, for the one filter the API reads from repeated keys (organizations `type`). */
+/** A list sent as one value joined with `|`, the form most filters read as OR. */
+export class PipeParam {
+  constructor(readonly values: readonly unknown[]) {}
+}
+
+/** A list sent as one comma-joined value, the form multi-field `ordering`, metrics `group_by`, and the budget `*__in` filters read. */
+export class CommaParam {
+  constructor(readonly values: readonly unknown[]) {}
+}
+
+/** A list sent as one `key=value` pair per item, the form organizations `type` reads. */
 export class RepeatedParam {
   constructor(readonly values: readonly unknown[]) {}
 }
 
-// The API reads a list as `a|b`, except multi-field `ordering`, metrics `group_by`, and the budget `*__in` filters, which split on commas.
-function listSeparator(key: string): string {
-  return key === "ordering" || key === "group_by" || key.endsWith("__in") ? "," : "|";
+function present(values: readonly unknown[]): unknown[] {
+  return values.filter((item) => item !== undefined && item !== null);
 }
 
 function buildSearchParams(params?: Record<string, unknown>): string {
@@ -53,20 +59,16 @@ function buildSearchParams(params?: Record<string, unknown>): string {
     if (value === undefined || value === null) continue;
 
     if (value instanceof RepeatedParam) {
-      for (const item of value.values) {
-        if (item === undefined || item === null) continue;
-        search.append(key, toParamValue(item));
-      }
-    } else if (Array.isArray(value)) {
-      const items = value.filter((item) => item !== undefined && item !== null).map(toParamValue);
-      if (items.length) search.append(key, items.join(listSeparator(key)));
+      for (const item of present(value.values)) search.append(key, toParamValue(key, item));
+    } else if (value instanceof PipeParam || value instanceof CommaParam) {
+      const items = present(value.values).map((item) => toParamValue(key, item));
+      if (items.length) search.append(key, items.join(value instanceof PipeParam ? "|" : ","));
     } else {
-      search.append(key, toParamValue(value));
+      search.append(key, toParamValue(key, value));
     }
   }
 
-  const queryString = search.toString();
-  return queryString;
+  return search.toString();
 }
 
 const MAX_BACKOFF_MS = 10_000;

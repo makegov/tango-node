@@ -4,7 +4,7 @@ import { ModelFactory } from "./shapes/factory.js";
 import { ShapeParser } from "./shapes/parser.js";
 import type { ShapeSpec } from "./shapes/types.js";
 import { isRecord } from "./utils/guards.js";
-import { COUNT_TYPE_KEY, HttpClient, RepeatedParam } from "./utils/http.js";
+import { CommaParam, COUNT_TYPE_KEY, HttpClient, PipeParam, RepeatedParam } from "./utils/http.js";
 import { unflattenResponse } from "./utils/unflatten.js";
 import {
   ApiKeyRecord,
@@ -71,9 +71,77 @@ interface ListRoute {
   model?: string | null;
   defaultShape?: string | null;
   defaultLimit?: number;
+  /** How the route's typed list filters go out; a list in any other option is an error. */
+  lists?: ListEncoding;
   /** Materializes the rows itself, for a route whose rows don't all take one model. */
   rows?: (shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean, joiner: string) => AnyRecord[];
 }
+
+/** Which of a route's typed filters take a list, by how the API reads one: joined with `|` (OR), joined with commas, or as repeated keys. */
+interface ListEncoding {
+  pipe?: readonly string[];
+  comma?: readonly string[];
+  repeated?: readonly string[];
+}
+
+/** Wrap a typed filter's list in the encoding its route declares; a list the route doesn't declare goes out unwrapped, which the transport rejects. */
+function encodeList(key: string, values: unknown[], lists: ListEncoding = {}): unknown {
+  if (lists.pipe?.includes(key)) return new PipeParam(values);
+  if (lists.comma?.includes(key)) return new CommaParam(values);
+  if (lists.repeated?.includes(key)) return new RepeatedParam(values);
+  return values;
+}
+
+const ORDERING: ListEncoding = { comma: ["ordering"] };
+const AGENCY_LISTS: ListEncoding = { pipe: ["agency"], comma: ["ordering"] };
+const FSC_LISTS: ListEncoding = { pipe: ["fsc"], comma: ["ordering"] };
+const SUBGRANT_LISTS: ListEncoding = { pipe: ["key", "prime_assistance_group"], comma: ["ordering"] };
+const AWARD_PIPE = [
+  "uei",
+  "naics",
+  "psc",
+  "set_aside",
+  "awarding_agency",
+  "funding_agency",
+  "key",
+  "solicitation_identifier",
+  "commercial_item_acquisition_procedures",
+];
+const AWARD_LISTS: ListEncoding = { pipe: AWARD_PIPE, comma: ["ordering"] };
+const OTA_LISTS: ListEncoding = { pipe: ["uei", "psc", "awarding_agency", "funding_agency", "key"], comma: ["ordering"] };
+const ASSISTANCE_AWARD_LISTS: ListEncoding = {
+  pipe: [
+    "key",
+    "fain",
+    "uri",
+    "funding_opportunity_number",
+    "uei",
+    "recipient",
+    "awarding_agency",
+    "funding_agency",
+    "cfda_number",
+    "assistance_type",
+    "record_type",
+    "disaster_emergency_fund_code",
+    "pop_state",
+    "pop_country",
+    "pop_zip",
+  ],
+  comma: ["ordering"],
+};
+const BUDGET_ACCOUNT_LISTS: ListEncoding = {
+  pipe: ["agency"],
+  comma: [
+    "federal_account_symbol__in",
+    "fiscal_year__in",
+    "agency_code__in",
+    "bureau_name__in",
+    "bea_category__in",
+    "subfunction_code__in",
+    "account_category__in",
+    "ordering",
+  ],
+};
 
 /**
  * Normalize a webhook-endpoint create/update input into the wire body.
@@ -322,31 +390,40 @@ export interface ListContractsOptions extends CursorListOptionsBase {
   expiring_lte?: string;
 
   // Agencies / identifiers
-  awarding_agency?: string;
-  funding_agency?: string;
-  /** Exact award key (the detail-endpoint identifier). */
-  key?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  awarding_agency?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  funding_agency?: string | string[];
+  /** Exact award key (the detail-endpoint identifier). Several values OR together: pass an array, or join them with `|`. */
+  key?: string | string[];
   piid?: string;
-  solicitation_identifier?: string;
-  naics?: string;
-  naics_code?: string; // SDK-friendly alias mapped to `naics`
-  psc?: string;
-  psc_code?: string; // SDK-friendly alias mapped to `psc`
+  /** Several values OR together: pass an array, or join them with `|`. */
+  solicitation_identifier?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  naics?: string | string[];
+  /** SDK-friendly alias mapped to `naics`. Several values OR together: pass an array, or join them with `|`. */
+  naics_code?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  psc?: string | string[];
+  /** SDK-friendly alias mapped to `psc`. Several values OR together: pass an array, or join them with `|`. */
+  psc_code?: string | string[];
   recipient?: string;
   recipient_name?: string; // SDK-friendly alias mapped to `recipient`
-  /** Vendor UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0). */
-  uei?: string;
-  /** SDK-friendly alias mapped to `uei`. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0). */
-  recipient_uei?: string;
-  set_aside?: string;
-  set_aside_type?: string; // SDK-friendly alias mapped to `set_aside`
-  /** FPDS commercial item acquisition procedures code, case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). Multi-value OR via `|`, e.g. `"A|E"`; an unknown or multi-character code matches nothing. Not offered on OTAs or OT IDVs. Requires Tango API 5.10.0. */
-  commercial_item_acquisition_procedures?: string;
+  /** Vendor UEI. Several UEIs OR together, up to 500 (Tango API 5.11.0): pass an array, or join them with `|`. */
+  uei?: string | string[];
+  /** SDK-friendly alias mapped to `uei`. Several UEIs OR together, up to 500 (Tango API 5.11.0): pass an array, or join them with `|`. */
+  recipient_uei?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  set_aside?: string | string[];
+  /** SDK-friendly alias mapped to `set_aside`. Several values OR together: pass an array, or join them with `|`. */
+  set_aside_type?: string | string[];
+  /** FPDS commercial item acquisition procedures code, case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). An unknown or multi-character code matches nothing. Not offered on OTAs or OT IDVs. Requires Tango API 5.10.0. Several values OR together: pass an array, or join them with `|`. */
+  commercial_item_acquisition_procedures?: string | string[];
 
   // Search + ordering
   search?: string;
   keyword?: string; // SDK-friendly alias mapped to `search`
-  ordering?: string;
+  ordering?: string | string[];
   sort?: string; // SDK-friendly alias combined with `order` → `ordering`
   order?: "asc" | "desc";
 
@@ -396,7 +473,7 @@ export interface ListVehiclesOptions extends ListOptionsBase {
   last_date_to_order_after?: string;
   last_date_to_order_before?: string;
   /** Server enforces a strict 8-field allowlist; passing other values 400s. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -415,32 +492,38 @@ export interface ListIdvsOptions {
   award_date?: string;
   award_date_gte?: string;
   award_date_lte?: string;
-  awarding_agency?: string;
-  funding_agency?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  awarding_agency?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  funding_agency?: string | string[];
   expiring_gte?: string;
   expiring_lte?: string;
   fiscal_year?: number | string;
   fiscal_year_gte?: number | string;
   fiscal_year_lte?: number | string;
   idv_type?: string;
-  /** Exact award key (the detail-endpoint identifier). */
-  key?: string;
+  /** Exact award key (the detail-endpoint identifier). Several values OR together: pass an array, or join them with `|`. */
+  key?: string | string[];
   last_date_to_order_gte?: string;
   last_date_to_order_lte?: string;
-  naics?: string;
-  ordering?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  naics?: string | string[];
+  ordering?: string | string[];
   piid?: string;
   pop_start_date_gte?: string;
   pop_start_date_lte?: string;
-  psc?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  psc?: string | string[];
   recipient?: string;
   search?: string;
-  set_aside?: string;
-  solicitation_identifier?: string;
-  /** Vendor UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0). */
-  uei?: string;
-  /** FPDS commercial item acquisition procedures code, case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). Multi-value OR via `|`, e.g. `"A|E"`; an unknown or multi-character code matches nothing. Not offered on OTAs or OT IDVs. Requires Tango API 5.10.0. */
-  commercial_item_acquisition_procedures?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  set_aside?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  solicitation_identifier?: string | string[];
+  /** Vendor UEI. Several UEIs OR together, up to 500 (Tango API 5.11.0): pass an array, or join them with `|`. */
+  uei?: string | string[];
+  /** FPDS commercial item acquisition procedures code, case-insensitive: `A` (commercial products/services), `B` (products or services pursuant to FAR 12.102(f)), `C` (services pursuant to FAR 12.102(g)), `D` (commercial procedures not used) or `E` (DoD Section 803 Commercial Solutions Opening). An unknown or multi-character code matches nothing. Not offered on OTAs or OT IDVs. Requires Tango API 5.10.0. Several values OR together: pass an array, or join them with `|`. */
+  commercial_item_acquisition_procedures?: string | string[];
 
   [key: string]: unknown;
 }
@@ -461,7 +544,7 @@ export interface ListForecastsOptions extends ListOptionsBase {
   modified_before?: string;
   naics_code?: string;
   naics_starts_with?: string;
-  ordering?: string;
+  ordering?: string | string[];
   search?: string;
   source_system?: string;
   status?: string;
@@ -486,11 +569,11 @@ export interface ListOpportunitiesOptions extends ListOptionsBase {
   opportunity_id?: string;
   /** Whether the opportunity has an award, either posted on it or linked to it from a separate award notice. Searches every opportunity rather than only active ones. Requires Tango API 5.5.0. */
   awarded?: boolean;
-  /** The awardee's UEI (case-insensitive). Multi-value OR via `|`. Searches every opportunity rather than only active ones. Requires Tango API 5.5.0. */
-  awardee_uei?: string;
+  /** The awardee's UEI (case-insensitive). Searches every opportunity rather than only active ones. Requires Tango API 5.5.0. Several values OR together: pass an array, or join them with `|`. */
+  awardee_uei?: string | string[];
   /** Which listing to search; the API defaults to `"sam"` and returns 400 for a value it doesn't accept. */
   domain?: string;
-  ordering?: string;
+  ordering?: string | string[];
   place_of_performance?: string;
   psc?: string;
   response_deadline_after?: string;
@@ -534,12 +617,12 @@ export interface ListGrantsOptions extends ListOptionsBase {
   cfda_number?: string;
   funding_categories?: string;
   funding_instruments?: string;
-  /** SDK-friendly alias for `grant_id`. Supports multi-value OR via `|`. */
-  grantId?: string;
-  /** Filter by grant ID (detail-endpoint identifier). Multi-value OR via `|`. */
-  grant_id?: string;
+  /** SDK-friendly alias for `grant_id`. Several values OR together: pass an array, or join them with `|`. */
+  grantId?: string | string[];
+  /** Filter by grant ID (detail-endpoint identifier). Several values OR together: pass an array, or join them with `|`. */
+  grant_id?: string | string[];
   opportunity_number?: string;
-  ordering?: string;
+  ordering?: string | string[];
   posted_date_after?: string;
   posted_date_before?: string;
   response_date_after?: string;
@@ -590,8 +673,8 @@ export interface ListBudgetAccountsOptions extends ListOptionsBase {
   account_category?: string;
   /** Comma-separated list of account categories, or an array the SDK joins with commas. */
   account_category__in?: string | string[];
-  /** Agency by name, abbreviation, or code; a department rolls up across its bureaus. Multi-value OR via `|`. */
-  agency?: string;
+  /** Agency by name, abbreviation, or code; a department rolls up across its bureaus. Several values OR together: pass an array, or join them with `|`. */
+  agency?: string | string[];
 
   // President's-budget requested BA
   requested_ba?: number | string;
@@ -689,7 +772,7 @@ export interface ListBudgetAccountsOptions extends ListOptionsBase {
 
   /** Full-text search over account_title / agency_name / bureau_name. */
   search?: string;
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -700,8 +783,8 @@ export interface ListDibbsRfqsOptions extends ListOptionsBase {
   joiner?: string;
   nsn?: string;
   part_number?: string;
-  /** Federal Supply Class: the first four digits of the NSN. Exactly four digits; OR several with `|`, e.g. `"6515|6530"`. */
-  fsc?: string;
+  /** Federal Supply Class: the first four digits of the NSN. Exactly four digits. Several values OR together: pass an array, or join them with `|`. */
+  fsc?: string | string[];
   solicitation?: string;
   purchase_request?: string;
   organization?: string;
@@ -717,7 +800,7 @@ export interface ListDibbsRfqsOptions extends ListOptionsBase {
   return_by_date_before?: string;
   search?: string;
   /** Sort field (issue_date, return_by_date, quantity, rank, modified). */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -728,8 +811,8 @@ export interface ListDibbsRfpsOptions extends ListOptionsBase {
   joiner?: string;
   nsn?: string;
   part_number?: string;
-  /** Federal Supply Class: the first four digits of the NSN. Exactly four digits; OR several with `|`, e.g. `"6515|6530"`. */
-  fsc?: string;
+  /** Federal Supply Class: the first four digits of the NSN. Exactly four digits. Several values OR together: pass an array, or join them with `|`. */
+  fsc?: string | string[];
   solicitation?: string;
   organization?: string;
   buyer_code?: string;
@@ -741,7 +824,7 @@ export interface ListDibbsRfpsOptions extends ListOptionsBase {
   closes_date_before?: string;
   search?: string;
   /** Sort field (issued_date, closes_date, rank, modified). */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -756,8 +839,8 @@ export interface ListDibbsAwardsOptions extends ListOptionsBase {
   purchase_request?: string;
   nsn?: string;
   part_number?: string;
-  /** Federal Supply Class: the first four digits of the NSN. Exactly four digits; OR several with `|`, e.g. `"6515|6530"`. */
-  fsc?: string;
+  /** Federal Supply Class: the first four digits of the NSN. Exactly four digits. Several values OR together: pass an array, or join them with `|`. */
+  fsc?: string | string[];
   awardee_cage?: string;
   entity?: string;
   organization?: string;
@@ -769,7 +852,7 @@ export interface ListDibbsAwardsOptions extends ListOptionsBase {
   posted_date_before?: string;
   search?: string;
   /** Sort field (award_date, posted_date, total_contract_price, rank, modified). */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -787,8 +870,8 @@ export interface ListExclusionsOptions extends ListOptionsBase {
   exclusion_program?: string;
   excluding_agency_code?: string;
   excluding_agency_name?: string;
-  /** The excluding agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Multi-value OR via `|`. Requires Tango API 5.3.0. */
-  agency?: string;
+  /** The excluding agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Requires Tango API 5.3.0. Several values OR together: pass an array, or join them with `|`. */
+  agency?: string | string[];
   /** True returns only records currently in effect. `is_currently_excluded` is derived at query time, so filter with this rather than shaping on it. */
   active?: boolean;
   delisted?: boolean;
@@ -800,7 +883,7 @@ export interface ListExclusionsOptions extends ListOptionsBase {
   update_date_before?: string;
   search?: string;
   /** Sort field (activate_date, termination_date, create_date, update_date, rank, modified). */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -825,7 +908,7 @@ export interface ListSbirTopicsOptions extends ListOptionsBase {
   release_date_before?: string;
   search?: string;
   /** Sort field (open_date, close_date, release_date, year, activity, modified). */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -847,7 +930,7 @@ export interface ListSbirSolicitationsOptions extends ListOptionsBase {
   end_date_before?: string;
   search?: string;
   /** Sort field (start_date, end_date, year, activity, modified). */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -862,12 +945,12 @@ export interface ListSbirSolicitationsOptions extends ListOptionsBase {
  */
 export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   joiner?: string;
-  /** Two-letter state or territory code. Multi-value: `"TX|OK"`. */
-  state?: string;
+  /** Two-letter state or territory code. Several values OR together: pass an array, or join them with `|`. */
+  state?: string | string[];
   /** `state`, `local`, `education`, or `unknown` for aggregator rows that cannot tell state from local. */
   jurisdiction?: string;
-  /** `open`, `closed`, `awarded`, `cancelled` or `unknown`. Absent (with `active` also absent) the API returns open only; `unknown` is hidden by that default and reachable with `"open|unknown"`. */
-  status?: string;
+  /** `open`, `closed`, `awarded`, `cancelled` or `unknown`. Absent (with `active` also absent) the API returns open only; `unknown` is hidden by that default and reachable with `"open|unknown"`. Several values OR together: pass an array, or join them with `|`. */
+  status?: string | string[];
   /** Sugar for federal-shaped callers: true is `status=open`, false is its complement (so it includes `unknown`). */
   active?: boolean;
   /** Substring match on the buyer's published text (min 2 characters). No code resolution behind it — state agencies have no entry in the federal organization tree. */
@@ -906,7 +989,7 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   /** Ranked full-text search over title, agency, identifiers, category labels and description, widened by the solicitations whose ATTACHMENT text matched (min 2 characters). Adds a `snippet` to rows that matched on their description. */
   search?: string;
   /** Sort field (rank, response_deadline, posted_date, first_seen_at, last_seen_at, last_change_seen_at, modified). `rank` requires a non-empty `search`. */
-  ordering?: string;
+  ordering?: string | string[];
   /** `true` swaps the API's list default for its wider verbose default. It applies only when no shape is sent, so pair it with `shape: ""`. */
   verbose?: boolean;
   [key: string]: unknown;
@@ -914,8 +997,8 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
 
 /** SLED revision list options, for the nested `/revisions/` route, which is not shaped and reads only these. */
 export interface ListSledOpportunityRevisionsOptions extends UnshapedListOptions {
-  /** Revision kind, plus `enrichment` — which the `revisions(*)` expand excludes and this route serves. Multi-value: use `|`. */
-  kind?: string;
+  /** Revision kind, plus `enrichment` — which the `revisions(*)` expand excludes and this route serves. Several values OR together: pass an array, or join them with `|`. */
+  kind?: string | string[];
   /** Whether the portal's own amendment marker moved at this emission. True on about 5% of revisions; everything else is Tango inferring the change from the diff. */
   source_declared?: boolean;
   observed_after?: string;
@@ -929,8 +1012,8 @@ export interface ListSledOpportunityRevisionsOptions extends UnshapedListOptions
  */
 export interface ListSledForecastsOptions extends ListOptionsBase {
   joiner?: string;
-  /** Two-letter state code. Multi-value: use `|`. */
-  state?: string;
+  /** Two-letter state code. Several values OR together: pass an array, or join them with `|`. */
+  state?: string | string[];
   /** Substring match on the buyer's published text (min 2 characters). */
   agency?: string;
   /** The portal's own category word, verbatim. */
@@ -949,7 +1032,7 @@ export interface ListSledForecastsOptions extends ListOptionsBase {
   modified_before?: string;
   search?: string;
   /** Sort field (rank, estimated_advertisement_date, first_seen_at, last_seen_at, modified). `rank` requires a non-empty `search`. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1099,14 +1182,16 @@ export interface ListDepartmentsOptions extends ListOptionsBase {
 }
 
 export interface ListOtasOptions extends CursorListOptionsBase {
-  /** Awardee UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0). */
-  uei?: string;
-  /** Exact award key (the detail-endpoint identifier). */
-  key?: string;
+  /** Awardee UEI. Several UEIs OR together, up to 500 (Tango API 5.11.0): pass an array, or join them with `|`. */
+  uei?: string | string[];
+  /** Exact award key (the detail-endpoint identifier). Several values OR together: pass an array, or join them with `|`. */
+  key?: string | string[];
   piid?: string;
   search?: string;
-  awarding_agency?: string;
-  funding_agency?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  awarding_agency?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  funding_agency?: string | string[];
   fiscal_year?: number | string;
   fiscal_year_gte?: number | string;
   fiscal_year_lte?: number | string;
@@ -1119,9 +1204,10 @@ export interface ListOtasOptions extends CursorListOptionsBase {
   pop_start_date_lte?: string;
   pop_end_date_gte?: string;
   pop_end_date_lte?: string;
-  psc?: string;
+  /** Several values OR together: pass an array, or join them with `|`. */
+  psc?: string | string[];
   recipient?: string;
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1174,10 +1260,10 @@ export interface ListSubgrantsOptions extends ListOptionsBase {
   fiscal_year_lte?: number | string;
   /** `true` includes reports USAspending has retired (they carry `retired_at`); a list hides them otherwise. */
   include_retired?: boolean;
-  /** Subgrant report UUID, the id `getSubgrant()` takes. Multi-value OR via `|`. */
-  key?: string;
-  /** Which assistance resource holds the prime award: `grant`, `loan`, `direct_payment`, or `other`. Multi-value OR via `|`. */
-  prime_assistance_group?: string;
+  /** Subgrant report UUID, the id `getSubgrant()` takes. Several values OR together: pass an array, or join them with `|`. */
+  key?: string | string[];
+  /** Which assistance resource holds the prime award: `grant`, `loan`, `direct_payment`, or `other`. Several values OR together: pass an array, or join them with `|`. */
+  prime_assistance_group?: string | string[];
   /** The prime awardee's UEI. */
   prime_uei?: string;
   /** Search by recipient, at least 2 characters. */
@@ -1195,7 +1281,7 @@ export interface ListGsaElibraryContractsOptions extends ListOptionsBase {
   uei?: string;
   sin?: string;
   search?: string;
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1245,7 +1331,7 @@ export interface ListContractAppealsOptions extends ListOptionsBase {
   /** The board's own document identifier. */
   document_id?: string;
   /** Sort field (decision_date, appellant, first_listed_at, rank). Defaults to `-decision_date`; `rank` is only meaningful with a non-empty `search`. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1259,14 +1345,14 @@ export interface ListFederalRegisterDocumentsOptions extends ListOptionsBase {
   joiner?: string;
   /** Ranked full-text search over the title, abstract and action. Wrap in double quotes for a phrase. */
   search?: string;
-  /** Exact FR document number, e.g. `2016-31922`. Multi-value OR via `|`. A number the Federal Register reused before 2016 matches every document that carries it. */
-  document_number?: string;
-  /** `Notice`, `Rule`, `Proposed Rule`, `Presidential Document`, `Correction`, `Sunshine Act Document` or `Uncategorized Document` (case-insensitive). Multi-value OR via `|`. An unknown type is an error, not an empty page. Documents published before 2008 are mostly `Uncategorized Document`, so a type filter undercounts that era. */
-  type?: string;
-  /** A Tango agency name, abbreviation, code or organization key, e.g. `EPA`. Matches a document when any agency it lists falls within that organization, so a department includes its sub-agencies. Multi-value OR via `|`. */
-  agency?: string;
-  /** The Federal Register's own agency slug, e.g. `environmental-protection-agency`. Multi-value OR via `|`. */
-  fr_agency?: string;
+  /** Exact FR document number, e.g. `2016-31922`. A number the Federal Register reused before 2016 matches every document that carries it. Several values OR together: pass an array, or join them with `|`. */
+  document_number?: string | string[];
+  /** `Notice`, `Rule`, `Proposed Rule`, `Presidential Document`, `Correction`, `Sunshine Act Document` or `Uncategorized Document` (case-insensitive). An unknown type is an error, not an empty page. Documents published before 2008 are mostly `Uncategorized Document`, so a type filter undercounts that era. Several values OR together: pass an array, or join them with `|`. */
+  type?: string | string[];
+  /** A Tango agency name, abbreviation, code or organization key, e.g. `EPA`. Matches a document when any agency it lists falls within that organization, so a department includes its sub-agencies. Several values OR together: pass an array, or join them with `|`. */
+  agency?: string | string[];
+  /** The Federal Register's own agency slug, e.g. `environmental-protection-agency`. Several values OR together: pass an array, or join them with `|`. */
+  fr_agency?: string | string[];
   /** Published on or after (YYYY-MM-DD). */
   publication_date_after?: string;
   /** Published on or before (YYYY-MM-DD). */
@@ -1287,12 +1373,12 @@ export interface ListFederalRegisterDocumentsOptions extends ListOptionsBase {
   cfr_part?: string | number;
   /** Significant under Executive Order 12866. */
   significant?: boolean;
-  /** A Regulation Identifier Number, e.g. `2060-AV16`. Multi-value OR via `|`. */
-  rin?: string;
+  /** A Regulation Identifier Number, e.g. `2060-AV16`. Several values OR together: pass an array, or join them with `|`. */
+  rin?: string | string[];
   /** Exact executive order number. */
   executive_order_number?: string | number;
   /** Sort field (publication_date, effective_on, comments_close_on, document_number, rank). Defaults to `-publication_date`; `rank` requires a non-empty `search`. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1308,10 +1394,10 @@ export interface ListAwardAnnouncementsOptions extends ListOptionsBase {
   search?: string;
   /** `official_release` or `makegov_generated`. */
   source?: "official_release" | "makegov_generated";
-  /** A Tango agency name, abbreviation, code or organization key, e.g. `Navy`. Multi-value OR via `|`. */
-  agency?: string;
-  /** The section header of the official release as printed, e.g. `NAVY`. Case-insensitive exact match, multi-value OR via `|`. Generated announcements have no component. */
-  component?: string;
+  /** A Tango agency name, abbreviation, code or organization key, e.g. `Navy`. Several values OR together: pass an array, or join them with `|`. */
+  agency?: string | string[];
+  /** The section header of the official release as printed, e.g. `NAVY`. Case-insensitive exact match. Generated announcements have no component. Several values OR together: pass an array, or join them with `|`. */
+  component?: string | string[];
   /** Published on or after (YYYY-MM-DD). */
   published_date_after?: string;
   /** Published on or before (YYYY-MM-DD). */
@@ -1324,16 +1410,16 @@ export interface ListAwardAnnouncementsOptions extends ListOptionsBase {
   amount_min?: number | string;
   /** Amount at most, in USD. */
   amount_max?: number | string;
-  /** A contract number named in the announcement, e.g. `N00019-25-C-0070` or `N0001925C0070`. Dashes and case are ignored. Multi-value OR via `|`. */
-  piid?: string;
+  /** A contract number named in the announcement, e.g. `N00019-25-C-0070` or `N0001925C0070`. Dashes and case are ignored. Several values OR together: pass an array, or join them with `|`. */
+  piid?: string | string[];
   /** Case-insensitive substring match on the awardee names, at least 3 characters. */
   awardee?: string;
   /** An exact UEI of an awardee. Official releases print no UEI, so this matches only where one was resolved. */
   uei?: string;
-  /** Action type, e.g. `new_award`. Multi-value OR via `|`. */
-  action_type?: string;
-  /** Announcement type. Multi-value OR via `|`. */
-  announcement_type?: string;
+  /** Action type, e.g. `new_award`. Several values OR together: pass an array, or join them with `|`. */
+  action_type?: string | string[];
+  /** Announcement type. Several values OR together: pass an array, or join them with `|`. */
+  announcement_type?: string | string[];
   /** Announces a civilian award. */
   civilian?: boolean;
   /** `true` keeps announcements with at least one small-business awardee, `false` keeps those whose awardees are stated not to be small. Generated announcements state neither, so both exclude them. */
@@ -1345,7 +1431,7 @@ export interface ListAwardAnnouncementsOptions extends ListOptionsBase {
   /** Include announcements DoD later withdrew, which a list otherwise hides. */
   include_withdrawn?: boolean;
   /** Sort field (published_date, amount, rank). Defaults to `-published_date`, or `-rank` under `search`; `rank` requires a non-empty `search`. Announcements with no stated amount sort last under `-amount`. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1360,20 +1446,22 @@ export interface ListEbuyRequestsOptions extends ListOptionsBase {
   joiner?: string;
   /** Full-text search over title, description, reference number, request id and attachment text. Results rank by relevance unless `ordering` is given. */
   search?: string;
-  /** eBuy request id, exact (e.g. `RFQ1835158`). */
-  rfq_id?: string;
-  /** The buyer's own solicitation number; matches dashed and undashed spellings. */
-  reference_number?: string;
-  /** `RFQ`, `RFP` or `RFI`. */
-  request_type?: string;
-  /** `Open` or `Cancelled`. Frozen at the last-seen state, so `Open` is not proof a request is still open — use `last_seen` for staleness. */
-  status?: string;
-  sin?: string;
-  schedule?: string;
-  /** Buying department as fed, free text. */
-  buyer_agency?: string;
-  /** Agency name, abbreviation or code, including every sub-agency and office beneath it. */
-  agency?: string;
+  /** eBuy request id, exact (e.g. `RFQ1835158`). Several values OR together: pass an array, or join them with `|`. */
+  rfq_id?: string | string[];
+  /** The buyer's own solicitation number; matches dashed and undashed spellings. Several values OR together: pass an array, or join them with `|`. */
+  reference_number?: string | string[];
+  /** `RFQ`, `RFP` or `RFI`. Several values OR together: pass an array, or join them with `|`. */
+  request_type?: string | string[];
+  /** `Open` or `Cancelled`. Frozen at the last-seen state, so `Open` is not proof a request is still open — use `last_seen` for staleness. Several values OR together: pass an array, or join them with `|`. */
+  status?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  sin?: string | string[];
+  /** Several values OR together: pass an array, or join them with `|`. */
+  schedule?: string | string[];
+  /** Buying department as fed, free text. Several values OR together: pass an array, or join them with `|`. */
+  buyer_agency?: string | string[];
+  /** Agency name, abbreviation or code, including every sub-agency and office beneath it. Several values OR together: pass an array, or join them with `|`. */
+  agency?: string | string[];
   /** Narrow to one of your own linked contracts; a contract you do not hold returns nothing rather than an error. */
   contract_number?: string;
   /** YYYY-MM-DD, inclusive. */
@@ -1385,7 +1473,7 @@ export interface ListEbuyRequestsOptions extends ListOptionsBase {
   /** YYYY-MM-DD, inclusive. */
   close_date_before?: string;
   /** Sort field (issue_date, close_date, last_seen, modified); prefix `-` for descending. Defaults to `-issue_date`. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1409,35 +1497,35 @@ export interface ListAssistanceAwardsOptions {
   /** `true` asks for an exact `count` rather than the query planner's estimate, at the cost of a slower query. */
   exact?: boolean;
 
-  /** Award key, exact. Multi-value OR via `|`. */
-  key?: string;
-  /** Federal Award Identification Number, exact. Multi-value OR via `|`. */
-  fain?: string;
-  /** Unique Record Identifier, carried by aggregate records, exact. Multi-value OR via `|`. */
-  uri?: string;
-  /** The funding opportunity number the award was made under, as on the Grants.gov opportunity, exact. Multi-value OR via `|`. */
-  funding_opportunity_number?: string;
+  /** Award key, exact. Several values OR together: pass an array, or join them with `|`. */
+  key?: string | string[];
+  /** Federal Award Identification Number, exact. Several values OR together: pass an array, or join them with `|`. */
+  fain?: string | string[];
+  /** Unique Record Identifier, carried by aggregate records, exact. Several values OR together: pass an array, or join them with `|`. */
+  uri?: string | string[];
+  /** The funding opportunity number the award was made under, as on the Grants.gov opportunity, exact. Several values OR together: pass an array, or join them with `|`. */
+  funding_opportunity_number?: string | string[];
 
-  /** Recipient UEI, exact. Multi-value OR via `|`. */
-  uei?: string;
-  /** Recipient name or UEI. Each term matches the recipients closest to it by name among those with an award in this group; a term under three characters returns 400. Multi-value OR via `|` only (not the word `OR`). To pin one recipient, filter on `uei`. */
-  recipient?: string;
+  /** Recipient UEI, exact. Several values OR together: pass an array, or join them with `|`. */
+  uei?: string | string[];
+  /** Recipient name or UEI. Each term matches the recipients closest to it by name among those with an award in this group; a term under three characters returns 400. Several terms OR together: pass an array, or join them with `|` (not the word `OR`). To pin one recipient, filter on `uei`. */
+  recipient?: string | string[];
 
-  /** Awarding agency by code, name or abbreviation (best-effort matching). Multi-value OR via `|`. */
-  awarding_agency?: string;
-  /** Funding agency or department, matched like `awarding_agency`. Multi-value OR via `|`. */
-  funding_agency?: string;
+  /** Awarding agency by code, name or abbreviation (best-effort matching). Several values OR together: pass an array, or join them with `|`. */
+  awarding_agency?: string | string[];
+  /** Funding agency or department, matched like `awarding_agency`. Several values OR together: pass an array, or join them with `|`. */
+  funding_agency?: string | string[];
 
-  /** The award's primary assistance listing (CFDA) number, e.g. `93.778`. Multi-value OR via `|`. */
-  cfda_number?: string;
-  /** GSDM assistance type code (`F001`-`F010`), case-insensitive. Multi-value OR via `|`. A code outside the group's types matches nothing. */
-  assistance_type?: string;
-  /** Record type: `1` aggregate, `2` non-aggregate, `3` individual recipient (PII-redacted). Multi-value OR via `|`. */
-  record_type?: string;
+  /** The award's primary assistance listing (CFDA) number, e.g. `93.778`. Several values OR together: pass an array, or join them with `|`. */
+  cfda_number?: string | string[];
+  /** GSDM assistance type code (`F001`-`F010`), case-insensitive. A code outside the group's types matches nothing. Several values OR together: pass an array, or join them with `|`. */
+  assistance_type?: string | string[];
+  /** Record type: `1` aggregate, `2` non-aggregate, `3` individual recipient (PII-redacted). Several values OR together: pass an array, or join them with `|`. */
+  record_type?: string | string[];
   /** Business funds indicator: `NON` (not Recovery Act) or `REC` (Recovery Act), case-insensitive. */
   business_funds_indicator?: string;
-  /** Disaster Emergency Fund Code, e.g. `L`, case-insensitive; matches the code as a whole within the award's list. Multi-value OR via `|`. */
-  disaster_emergency_fund_code?: string;
+  /** Disaster Emergency Fund Code, e.g. `L`, case-insensitive; matches the code as a whole within the award's list. Several values OR together: pass an array, or join them with `|`. */
+  disaster_emergency_fund_code?: string | string[];
 
   /** Award date, exact (YYYY-MM-DD). */
   award_date?: string;
@@ -1458,12 +1546,12 @@ export interface ListAssistanceAwardsOptions {
   /** Period of performance current end date on or before (YYYY-MM-DD). */
   pop_end_date_lte?: string;
 
-  /** Place of performance state code, e.g. `VA`, case-insensitive. Multi-value OR via `|`. */
-  pop_state?: string;
-  /** Place of performance country code, ISO 3166 alpha-3, e.g. `USA`, case-insensitive. Multi-value OR via `|`. */
-  pop_country?: string;
-  /** Place of performance five-digit ZIP code, exact. Multi-value OR via `|`. */
-  pop_zip?: string;
+  /** Place of performance state code, e.g. `VA`, case-insensitive. Several values OR together: pass an array, or join them with `|`. */
+  pop_state?: string | string[];
+  /** Place of performance country code, ISO 3166 alpha-3, e.g. `USA`, case-insensitive. Several values OR together: pass an array, or join them with `|`. */
+  pop_country?: string | string[];
+  /** Place of performance five-digit ZIP code, exact. Several values OR together: pass an array, or join them with `|`. */
+  pop_zip?: string | string[];
 
   /** Obligated amount greater than or equal to (USD). */
   obligated_gte?: number | string;
@@ -1473,7 +1561,7 @@ export interface ListAssistanceAwardsOptions {
   /** Full-text search over identifiers, recipient names, assistance listing titles and award descriptions. Web-search syntax: `a b`, `a or b`, `a -b`. */
   search?: string;
   /** `award_date`, `obligated` or `pragmatic_obligations`; prefix `-` for descending. Defaults to `-award_date`. Order by `pragmatic_obligations` to compare across groups. */
-  ordering?: string;
+  ordering?: string | string[];
 
   [key: string]: unknown;
 }
@@ -1487,8 +1575,8 @@ export interface AssistanceAwardSubresourceOptions {
 
 export interface ListItDashboardOptions extends ListOptionsBase {
   search?: string;
-  /** Agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Multi-value OR via `|`. Available at every plan. Requires Tango API 5.3.0. */
-  agency?: string;
+  /** Agency by name, abbreviation, code or organization key (e.g. `EPA`); a department includes its sub-agencies. Available at every plan. Requires Tango API 5.3.0. Several values OR together: pass an array, or join them with `|`. */
+  agency?: string | string[];
   agency_code?: string;
   agency_name?: string;
   type_of_investment?: string;
@@ -1544,7 +1632,7 @@ export interface ValidateInput {
 // ---------------------------------------------------------------------------
 
 export interface EntitySubresourceOptions extends CursorListOptionsBase {
-  ordering?: string;
+  ordering?: string | string[];
   search?: string;
   [key: string]: unknown;
 }
@@ -1560,7 +1648,7 @@ export interface EntitySubawardsOptions extends ListOptionsBase {
   fiscal_year_lte?: number | string;
   recipient?: string;
   /** `last_modified_date` or `-last_modified_date`. */
-  ordering?: string;
+  ordering?: string | string[];
   [key: string]: unknown;
 }
 
@@ -1573,13 +1661,13 @@ export interface EntityBudgetFlowsOptions {
 }
 
 export interface EntityLcatsOptions extends ListOptionsBase {
-  ordering?: string;
+  ordering?: string | string[];
   search?: string;
   [key: string]: unknown;
 }
 
 export interface AgencyContractsOptions extends CursorListOptionsBase {
-  ordering?: string;
+  ordering?: string | string[];
   search?: string;
   [key: string]: unknown;
 }
@@ -1701,6 +1789,7 @@ export class TangoClient {
       paging: "cursor",
       model: "Contract",
       defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+      lists: AWARD_LISTS,
     });
   }
 
@@ -1716,6 +1805,7 @@ export class TangoClient {
     return this._list(`/api/contracts/${encodeURIComponent(key)}/subawards/`, options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
+      lists: ORDERING,
     });
   }
 
@@ -1745,7 +1835,12 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listForecasts(options: ListForecastsOptions = {}): Promise<PaginatedResponse<Forecast>> {
-    return this._list("/api/forecasts/", options, { paging: "page", model: "Forecast", defaultShape: ShapeConfig.FORECASTS_MINIMAL });
+    return this._list("/api/forecasts/", options, {
+      paging: "page",
+      model: "Forecast",
+      defaultShape: ShapeConfig.FORECASTS_MINIMAL,
+      lists: ORDERING,
+    });
   }
 
   /** Get a single forecast by id (`/api/forecasts/{id}/`). */
@@ -1806,7 +1901,12 @@ export class TangoClient {
     const { grantId, ...rest } = options;
     // SDK-friendly camelCase alias maps to the snake_case API param.
     if (grantId !== undefined && rest.grant_id === undefined) rest.grant_id = grantId;
-    return this._list("/api/grants/", rest, { paging: "page", model: "Grant", defaultShape: ShapeConfig.GRANTS_MINIMAL });
+    return this._list("/api/grants/", rest, {
+      paging: "page",
+      model: "Grant",
+      defaultShape: ShapeConfig.GRANTS_MINIMAL,
+      lists: { pipe: ["grant_id"], comma: ["ordering"] },
+    });
   }
 
   /** Get a single grant by its grant id (`/api/grants/{grant_id}/`). */
@@ -1820,7 +1920,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listVehicles(options: ListVehiclesOptions = {}): Promise<PaginatedResponse<Vehicle>> {
-    return this._list("/api/vehicles/", options, { paging: "page", model: "Vehicle", defaultShape: ShapeConfig.VEHICLES_MINIMAL });
+    return this._list("/api/vehicles/", options, { paging: "page", model: "Vehicle", defaultShape: ShapeConfig.VEHICLES_MINIMAL, lists: ORDERING });
   }
 
   async getVehicle(uuid: string, options: ShapeOptions & { search?: string } = {}): Promise<Vehicle> {
@@ -1869,7 +1969,7 @@ export class TangoClient {
       flat?: boolean;
       flatLists?: boolean;
       joiner?: string;
-      ordering?: string;
+      ordering?: string | string[];
     } = {},
   ): Promise<PaginatedResponse<Contract>> {
     if (!uuid) {
@@ -1879,6 +1979,7 @@ export class TangoClient {
       paging: "page",
       model: "Contract",
       defaultShape: ShapeConfig.VEHICLE_ORDERS_MINIMAL,
+      lists: ORDERING,
     });
   }
 
@@ -1887,7 +1988,7 @@ export class TangoClient {
   // ---------------------------------------------------------------------------
 
   async listIdvs(options: ListIdvsOptions = {}): Promise<PaginatedResponse<IDV>> {
-    return this._list("/api/idvs/", options, { paging: "cursor", model: "IDV", defaultShape: ShapeConfig.IDVS_MINIMAL });
+    return this._list("/api/idvs/", options, { paging: "cursor", model: "IDV", defaultShape: ShapeConfig.IDVS_MINIMAL, lists: AWARD_LISTS });
   }
 
   async getIdv(key: string, options: ShapeOptions = {}): Promise<IDV> {
@@ -1905,6 +2006,7 @@ export class TangoClient {
       paging: "cursor",
       model: "Contract",
       defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+      lists: AWARD_LISTS,
     });
   }
 
@@ -1913,7 +2015,12 @@ export class TangoClient {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-    return this._list(`/api/idvs/${encodeURIComponent(key)}/idvs/`, rest, { paging: "cursor", model: "IDV", defaultShape: ShapeConfig.IDVS_MINIMAL });
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/idvs/`, rest, {
+      paging: "cursor",
+      model: "IDV",
+      defaultShape: ShapeConfig.IDVS_MINIMAL,
+      lists: AWARD_LISTS,
+    });
   }
 
   /** List an IDV's transactions (`/api/idvs/{key}/transactions/`), page-numbered like every other transactions route. */
@@ -2554,7 +2661,7 @@ export class TangoClient {
     const shapeSpec = this.parseShape(shapeToUse, Boolean(flat), Boolean(flatLists));
 
     for (const [k, v] of Object.entries(filters)) {
-      if (v !== undefined && v !== null) params[k] = v;
+      if (v !== undefined && v !== null) params[k] = Array.isArray(v) ? encodeList(k, v, route.lists) : v;
     }
 
     const data = await this.http.get<AnyRecord>(path, params);
@@ -2642,8 +2749,8 @@ export class TangoClient {
     const { type, ...rest } = options;
     return this._list(
       "/api/organizations/",
-      { ...rest, type: Array.isArray(type) ? new RepeatedParam(type) : type },
-      { paging: "page", defaultShape: ShapeConfig.ORGANIZATIONS_MINIMAL },
+      { ...rest, type },
+      { paging: "page", defaultShape: ShapeConfig.ORGANIZATIONS_MINIMAL, lists: { repeated: ["type"] } },
     );
   }
 
@@ -2684,7 +2791,7 @@ export class TangoClient {
 
   /** List OTA (Other Transaction Authority) award actions. */
   async listOtas(options: ListOtasOptions = {}): Promise<PaginatedResponse<OTA>> {
-    return this._list("/api/otas/", options, { paging: "cursor", defaultShape: ShapeConfig.OTAS_MINIMAL });
+    return this._list("/api/otas/", options, { paging: "cursor", defaultShape: ShapeConfig.OTAS_MINIMAL, lists: OTA_LISTS });
   }
 
   /** Get a single OTA by its key. */
@@ -2695,7 +2802,7 @@ export class TangoClient {
 
   /** List OTIDV (Other Transaction IDV) parents. */
   async listOtidvs(options: ListOtidvsOptions = {}): Promise<PaginatedResponse<OTIDV>> {
-    return this._list("/api/otidvs/", options, { paging: "cursor", defaultShape: ShapeConfig.OTIDVS_MINIMAL });
+    return this._list("/api/otidvs/", options, { paging: "cursor", defaultShape: ShapeConfig.OTIDVS_MINIMAL, lists: OTA_LISTS });
   }
 
   /** Get a single OTIDV by its key. */
@@ -2707,12 +2814,16 @@ export class TangoClient {
   /** List child awards under an OTIDV. */
   async listOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): Promise<PaginatedResponse<OTA>> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
-    return this._list(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options, { paging: "cursor", defaultShape: ShapeConfig.CONTRACTS_MINIMAL });
+    return this._list(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options, {
+      paging: "cursor",
+      defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+      lists: OTA_LISTS,
+    });
   }
 
   /** List subawards (FSRS / USAspending-derived). */
   async listSubawards(options: ListSubawardsOptions = {}): Promise<PaginatedResponse<Subaward>> {
-    return this._list("/api/subawards/", options, { paging: "page", defaultShape: ShapeConfig.SUBAWARDS_MINIMAL });
+    return this._list("/api/subawards/", options, { paging: "page", defaultShape: ShapeConfig.SUBAWARDS_MINIMAL, lists: ORDERING });
   }
 
   /** Get a single subaward by its key (`/api/subawards/{key}/`). */
@@ -2727,7 +2838,7 @@ export class TangoClient {
 
   /** List subgrants (`/api/assistance/subgrants/`). Defaults to `ShapeConfig.SUBGRANTS_MINIMAL`; retired reports are hidden unless `include_retired` is `true`. */
   async listSubgrants(options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<Subgrant>> {
-    return this._list("/api/assistance/subgrants/", options, { paging: "page", defaultShape: ShapeConfig.SUBGRANTS_MINIMAL });
+    return this._list("/api/assistance/subgrants/", options, { paging: "page", defaultShape: ShapeConfig.SUBGRANTS_MINIMAL, lists: SUBGRANT_LISTS });
   }
 
   /** Get a single subgrant by its report UUID (`/api/assistance/subgrants/{key}/`). Answers retired reports too. */
@@ -2762,6 +2873,7 @@ export class TangoClient {
     return this._list(`/api/entities/${encodeURIComponent(uei)}/subgrants/`, options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBGRANTS_MINIMAL,
+      lists: SUBGRANT_LISTS,
     });
   }
 
@@ -2774,12 +2886,17 @@ export class TangoClient {
     return this._list(`/api/assistance/${group}/${encodeURIComponent(key)}/subgrants/`, options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBGRANTS_MINIMAL,
+      lists: SUBGRANT_LISTS,
     });
   }
 
   /** List GSA eLibrary contracts. */
   async listGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): Promise<PaginatedResponse<GsaElibraryContract<WireValues>>> {
-    return this._list("/api/gsa_elibrary_contracts/", options, { paging: "page", defaultShape: ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL });
+    return this._list("/api/gsa_elibrary_contracts/", options, {
+      paging: "page",
+      defaultShape: ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL,
+      lists: ORDERING,
+    });
   }
 
   /** Get a single GSA eLibrary contract by uuid (`/api/gsa_elibrary_contracts/{uuid}/`). */
@@ -2826,7 +2943,11 @@ export class TangoClient {
     if (fiscal_year_gte !== undefined && params.fiscal_year__gte === undefined) params.fiscal_year__gte = fiscal_year_gte;
     if (fiscal_year_lte !== undefined && params.fiscal_year__lte === undefined) params.fiscal_year__lte = fiscal_year_lte;
     if (account_title !== undefined && params.account_title__icontains === undefined) params.account_title__icontains = account_title;
-    return this._list("/api/budget/accounts/", params, { paging: "page", defaultShape: ShapeConfig.BUDGET_ACCOUNTS_MINIMAL });
+    return this._list("/api/budget/accounts/", params, {
+      paging: "page",
+      defaultShape: ShapeConfig.BUDGET_ACCOUNTS_MINIMAL,
+      lists: BUDGET_ACCOUNT_LISTS,
+    });
   }
 
   /** Get a single budget account by id (`/api/budget/accounts/{id}/`). */
@@ -2879,7 +3000,12 @@ export class TangoClient {
    * `is_open` is derived at query time from `return_by_date`, so filter with the `open` option rather than shaping on `is_open`.
    */
   async listDibbsRfqs(options: ListDibbsRfqsOptions = {}): Promise<PaginatedResponse<DibbsRfq>> {
-    return this._list("/api/dibbs/rfqs/", options, { paging: "page", model: "DibbsRfq", defaultShape: ShapeConfig.DIBBS_RFQS_MINIMAL });
+    return this._list("/api/dibbs/rfqs/", options, {
+      paging: "page",
+      model: "DibbsRfq",
+      defaultShape: ShapeConfig.DIBBS_RFQS_MINIMAL,
+      lists: FSC_LISTS,
+    });
   }
 
   /** Get a single DIBBS RFQ by uuid (`/api/dibbs/rfqs/{uuid}/`). */
@@ -2894,7 +3020,12 @@ export class TangoClient {
    * `is_open` is derived at query time from `closes_date`, so filter with the `open` option rather than shaping on `is_open`.
    */
   async listDibbsRfps(options: ListDibbsRfpsOptions = {}): Promise<PaginatedResponse<DibbsRfp>> {
-    return this._list("/api/dibbs/rfps/", options, { paging: "page", model: "DibbsRfp", defaultShape: ShapeConfig.DIBBS_RFPS_MINIMAL });
+    return this._list("/api/dibbs/rfps/", options, {
+      paging: "page",
+      model: "DibbsRfp",
+      defaultShape: ShapeConfig.DIBBS_RFPS_MINIMAL,
+      lists: FSC_LISTS,
+    });
   }
 
   /** Get a single DIBBS RFP by uuid (`/api/dibbs/rfps/{uuid}/`). */
@@ -2911,7 +3042,12 @@ export class TangoClient {
    * Deduplicate on `award_number` + `delivery_order_number` first.
    */
   async listDibbsAwards(options: ListDibbsAwardsOptions = {}): Promise<PaginatedResponse<DibbsAward>> {
-    return this._list("/api/dibbs/awards/", options, { paging: "page", model: "DibbsAward", defaultShape: ShapeConfig.DIBBS_AWARDS_MINIMAL });
+    return this._list("/api/dibbs/awards/", options, {
+      paging: "page",
+      model: "DibbsAward",
+      defaultShape: ShapeConfig.DIBBS_AWARDS_MINIMAL,
+      lists: FSC_LISTS,
+    });
   }
 
   /** Get a single DIBBS award by uuid (`/api/dibbs/awards/{uuid}/`). */
@@ -2936,7 +3072,12 @@ export class TangoClient {
    * `is_currently_excluded` is derived at query time from the activate/termination dates, so filter with the `active` option rather than shaping on `is_currently_excluded`.
    */
   async listExclusions(options: ListExclusionsOptions = {}): Promise<PaginatedResponse<Exclusion>> {
-    return this._list("/api/exclusions/", options, { paging: "page", model: "Exclusion", defaultShape: ShapeConfig.EXCLUSIONS_MINIMAL });
+    return this._list("/api/exclusions/", options, {
+      paging: "page",
+      model: "Exclusion",
+      defaultShape: ShapeConfig.EXCLUSIONS_MINIMAL,
+      lists: AGENCY_LISTS,
+    });
   }
 
   /** Get a single exclusion by its deterministic exclusion_key (`/api/exclusions/{exclusion_key}/`). */
@@ -2957,7 +3098,12 @@ export class TangoClient {
 
   /** List SBIR/STTR topics (`/api/sbir/topics/`). */
   async listSbirTopics(options: ListSbirTopicsOptions = {}): Promise<PaginatedResponse<SbirTopic>> {
-    return this._list("/api/sbir/topics/", options, { paging: "page", model: "SbirTopic", defaultShape: ShapeConfig.SBIR_TOPICS_MINIMAL });
+    return this._list("/api/sbir/topics/", options, {
+      paging: "page",
+      model: "SbirTopic",
+      defaultShape: ShapeConfig.SBIR_TOPICS_MINIMAL,
+      lists: ORDERING,
+    });
   }
 
   /** Get a single SBIR/STTR topic by topic_id (`/api/sbir/topics/{topic_id}/`). */
@@ -2978,6 +3124,7 @@ export class TangoClient {
       paging: "page",
       model: "SbirSolicitation",
       defaultShape: ShapeConfig.SBIR_SOLICITATIONS_MINIMAL,
+      lists: ORDERING,
     });
   }
 
@@ -3009,6 +3156,7 @@ export class TangoClient {
       paging: "page",
       model: "SledOpportunity",
       defaultShape: ShapeConfig.SLED_OPPORTUNITIES_MINIMAL,
+      lists: { pipe: ["state", "status"], comma: ["ordering"] },
     });
   }
 
@@ -3042,7 +3190,11 @@ export class TangoClient {
     options: ListSledOpportunityRevisionsOptions = {},
   ): Promise<PaginatedResponse<Record<string, unknown>>> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
-    return this._list(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, options, { paging: "page", shaped: false });
+    return this._list(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, options, {
+      paging: "page",
+      shaped: false,
+      lists: { pipe: ["kind"] },
+    });
   }
 
   /**
@@ -3062,7 +3214,12 @@ export class TangoClient {
    * Forecasts carry no liveness at all — there is no deadline to have passed, so there is no `status` option and no open-only default. Currency is the caller's call from `estimated_advertisement_date`, which is the START of the published quarter rather than a posting date.
    */
   async listSledForecasts(options: ListSledForecastsOptions = {}): Promise<PaginatedResponse<SledForecast>> {
-    return this._list("/api/sled/forecasts/", options, { paging: "page", model: "SledForecast", defaultShape: ShapeConfig.SLED_FORECASTS_MINIMAL });
+    return this._list("/api/sled/forecasts/", options, {
+      paging: "page",
+      model: "SledForecast",
+      defaultShape: ShapeConfig.SLED_FORECASTS_MINIMAL,
+      lists: { pipe: ["state"], comma: ["ordering"] },
+    });
   }
 
   /** Get a single SLED forecast by `forecast_id` (`/api/sled/forecasts/{forecast_id}/`). */
@@ -3104,7 +3261,7 @@ export class TangoClient {
    * Without a `shape` the API returns a core subset of the decision, so shape explicitly for the rest. `decision_text` is Enterprise-only and its key is absent, not null, below that tier.
    */
   async listContractAppeals(options: ListContractAppealsOptions = {}): Promise<PaginatedResponse<ContractAppealRecord>> {
-    return this._list("/api/contract_appeals/", options, { paging: "page", defaultShape: ShapeConfig.CONTRACT_APPEALS_MINIMAL });
+    return this._list("/api/contract_appeals/", options, { paging: "page", defaultShape: ShapeConfig.CONTRACT_APPEALS_MINIMAL, lists: ORDERING });
   }
 
   /** Get a single contract-appeal decision by uuid (`/api/contract_appeals/{uuid}/`). */
@@ -3128,6 +3285,7 @@ export class TangoClient {
       paging: "page",
       model: "FederalRegisterDocument",
       defaultShape: ShapeConfig.FEDERAL_REGISTER_MINIMAL,
+      lists: { pipe: ["document_number", "type", "agency", "fr_agency", "rin"], comma: ["ordering"] },
     });
   }
 
@@ -3284,6 +3442,7 @@ export class TangoClient {
       paging: "cursor",
       model: "AssistanceAward",
       defaultShape: ShapeConfig.ASSISTANCE_AWARDS_MINIMAL,
+      lists: ASSISTANCE_AWARD_LISTS,
     });
   }
 
@@ -3322,6 +3481,7 @@ export class TangoClient {
       paging: "page",
       model: "AwardAnnouncement",
       defaultShape: ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL,
+      lists: { pipe: ["agency", "component", "piid", "action_type", "announcement_type"], comma: ["ordering"] },
     });
   }
 
@@ -3349,7 +3509,11 @@ export class TangoClient {
    * `status` is frozen at the last-seen state — a request that closes stops appearing rather than getting a final row, so `Open` means "open the last time it was seen". Use `last_seen` for staleness.
    */
   async listEbuyRequests(options: ListEbuyRequestsOptions = {}): Promise<PaginatedResponse<EbuyRequestRecord>> {
-    return this._list("/api/ebuy/requests/", options, { paging: "page", defaultShape: ShapeConfig.EBUY_REQUESTS_MINIMAL });
+    return this._list("/api/ebuy/requests/", options, {
+      paging: "page",
+      defaultShape: ShapeConfig.EBUY_REQUESTS_MINIMAL,
+      lists: { pipe: ["rfq_id", "reference_number", "request_type", "status", "sin", "schedule", "buyer_agency", "agency"], comma: ["ordering"] },
+    });
   }
 
   /**
@@ -3400,7 +3564,11 @@ export class TangoClient {
 
   /** List IT Dashboard investments. */
   async listItDashboard(options: ListItDashboardOptions = {}): Promise<PaginatedResponse<ITDashboardInvestment>> {
-    return this._list("/api/itdashboard/", options, { paging: "page", defaultShape: ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL });
+    return this._list("/api/itdashboard/", options, {
+      paging: "page",
+      defaultShape: ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL,
+      lists: AGENCY_LISTS,
+    });
   }
 
   /** Get a single IT Dashboard investment by UII. */
@@ -3445,7 +3613,8 @@ export class TangoClient {
 
     const { group_by, fiscal_year, rolling } = options ?? {};
     const params: AnyRecord = {};
-    if (group_by !== undefined && group_by !== null && group_by !== "") params.group_by = group_by;
+    if (group_by !== undefined && group_by !== null && group_by !== "")
+      params.group_by = Array.isArray(group_by) ? new CommaParam(group_by) : group_by;
     if (fiscal_year !== undefined && fiscal_year !== null) params.fiscal_year = fiscal_year;
     if (rolling !== undefined && rolling !== null) params.rolling = rolling;
     return await this.http.get<AnyRecord>(path, params);
@@ -3510,7 +3679,11 @@ export class TangoClient {
     defaultShape: string,
   ): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return this._list(`/api/entities/${encodeURIComponent(uei)}/${segment}/`, options, { paging: "cursor", defaultShape: defaultShape });
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/${segment}/`, options, {
+      paging: "cursor",
+      defaultShape: defaultShape,
+      lists: ORDERING,
+    });
   }
 
   /** List contracts awarded to an entity (`/api/entities/{uei}/contracts/`). */
@@ -3539,13 +3712,14 @@ export class TangoClient {
     return this._list(`/api/entities/${encodeURIComponent(uei)}/subawards/`, options, {
       paging: "page",
       defaultShape: ShapeConfig.SUBAWARDS_MINIMAL,
+      lists: ORDERING,
     });
   }
 
   /** List Labor Categories (LCATs) for an entity (`/api/entities/{uei}/lcats/`). */
   async listEntityLcats(uei: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<Lcat>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return this._list(`/api/entities/${encodeURIComponent(uei)}/lcats/`, options, { paging: "page" });
+    return this._list(`/api/entities/${encodeURIComponent(uei)}/lcats/`, options, { paging: "page", lists: ORDERING });
   }
 
   /**
@@ -3574,7 +3748,7 @@ export class TangoClient {
   /** List Labor Categories under an IDV (`/api/idvs/{key}/lcats/`). */
   async listIdvLcats(key: string, options: EntityLcatsOptions = {}): Promise<PaginatedResponse<Lcat>> {
     if (!key) throw new TangoValidationError("IDV key is required");
-    return this._list(`/api/idvs/${encodeURIComponent(key)}/lcats/`, options, { paging: "page" });
+    return this._list(`/api/idvs/${encodeURIComponent(key)}/lcats/`, options, { paging: "page", lists: ORDERING });
   }
 
   // ---------------------------------------------------------------------------
@@ -3590,6 +3764,7 @@ export class TangoClient {
     return this._list(`/api/agencies/${encodeURIComponent(code)}/contracts/${which}/`, options, {
       paging: "cursor",
       defaultShape: ShapeConfig.CONTRACTS_MINIMAL,
+      lists: ORDERING,
     });
   }
 

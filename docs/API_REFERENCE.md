@@ -15,7 +15,15 @@ import type { Contract } from "@makegov/tango-node/models";
 
 All methods are async and return Promises.
 
-A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A filter given as an array is joined the way the API splits it: with `|` (OR) by default, with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters, and as repeated keys for `listOrganizations()`'s `type`.
+A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A typed filter that takes a list (its type says `string | string[]`) is encoded the way the API reads it: OR filters joined with `|`, `ordering`, metrics `group_by`, and the budget `*__in` filters joined with commas, and `listOrganizations()`'s `type` as repeated keys.
+
+A filter passed through an options object's index signature (one the SDK doesn't type yet) must be a string, number, boolean, or `Date`. To send a list there, wrap it in the encoding the API reads, since the SDK can't know it; a plain array throws `TangoValidationError`:
+
+```ts
+import { CommaParam, PipeParam, RepeatedParam } from "@makegov/tango-node";
+
+await client.listEntities({ some_new_filter: new PipeParam(["a", "b"]) }); // some_new_filter=a|b
+```
 
 Every list and get method of a shaped resource returns that resource's model from `@makegov/tango-node/models` (`Contract`, `Entity`, `Opportunity`, and so on), wrapped in `PaginatedResponse` for lists. See [Typed models](#typed-models).
 

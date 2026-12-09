@@ -1,4 +1,4 @@
-import { HttpClient, RepeatedParam } from "../../src/utils/http.js";
+import { CommaParam, HttpClient, PipeParam, RepeatedParam } from "../../src/utils/http.js";
 import { TangoAPIError, TangoAuthError, TangoNotFoundError, TangoRateLimitError, TangoTimeoutError, TangoValidationError } from "../../src/errors.js";
 
 describe("HttpClient", () => {
@@ -128,20 +128,31 @@ describe("HttpClient", () => {
       },
     });
 
-    await client.get("/api/contracts/", {
-      page: 1,
-      tags: ["a", "b"],
-      since: date,
-      meta: { foo: "bar" },
-    } as any);
+    await client.get("/api/contracts/", { page: 1, since: date, exact: true });
 
     const search = new URL(calls[0].url).searchParams;
-    expect(search.getAll("tags")).toEqual(["a|b"]);
-    expect(search.get("since")).toBe(date.toISOString());
-    expect(search.get("meta")).toBe(JSON.stringify({ foo: "bar" }));
+    expect(Object.fromEntries(search)).toEqual({ page: "1", since: date.toISOString(), exact: "true" });
   });
 
-  it("joins lists the way the API splits them", async () => {
+  it.each([
+    ["a plain array", ["a", "b"], 'Query param "tags" is an array'],
+    ["an object", { foo: "bar" }, 'Query param "tags" is of type object'],
+  ])("rejects %s rather than guessing how the API reads it", async (_name, value, message) => {
+    const calls: string[] = [];
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      retries: 0,
+      fetchImpl: async (url: string | URL): Promise<any> => {
+        calls.push(String(url));
+        return { ok: true, status: 200, text: async () => "{}" };
+      },
+    });
+
+    await expect(client.get("/api/contracts/", { tags: value })).rejects.toThrow(message);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("sends each wrapper's list the way it names", async () => {
     const calls: string[] = [];
     const client = new HttpClient({
       baseUrl: "https://example.test",
@@ -158,18 +169,16 @@ describe("HttpClient", () => {
     });
 
     await client.get("/api/budget/accounts/", {
-      naics: ["541511", "541512"],
-      ordering: ["-fiscal_year", "enacted_ba"],
-      group_by: ["agency", "naics"],
-      fiscal_year__in: [2024, 2025],
+      naics: new PipeParam(["541511", "541512"]),
+      ordering: new CommaParam(["-fiscal_year", "enacted_ba"]),
+      fiscal_year__in: new CommaParam([2024, 2025]),
       type: new RepeatedParam(["DEPARTMENT", "AGENCY"]),
-      empty: [],
+      empty: new PipeParam([]),
     });
 
     const search = new URL(calls[0]).searchParams;
     expect(search.get("naics")).toBe("541511|541512");
     expect(search.get("ordering")).toBe("-fiscal_year,enacted_ba");
-    expect(search.get("group_by")).toBe("agency,naics");
     expect(search.get("fiscal_year__in")).toBe("2024,2025");
     expect(search.getAll("type")).toEqual(["DEPARTMENT", "AGENCY"]);
     expect(search.has("empty")).toBe(false);
