@@ -18,12 +18,22 @@ This project follows [Semantic Versioning](https://semver.org/).
 
   The lists are keyset-only, so they take a `cursor` and ignore `page`; the sub-routes are page-numbered, with transactions capped at 500 per page and listings at 100. A retired award key still resolves to the award that carries it now. To compare dollar amounts across groups, use `pragmatic_obligations`: the obligation for grants and payments, the subsidy cost for loans. These are awards already obligated; grant opportunities remain `listGrants()`.
 
+- **Models for every shaped resource**, adding `OTA`, `OTIDV`, `Subaward`, `Subgrant`, `GsaElibraryContract`, `Lcat`, `Organization`, `Office`, `ITDashboardInvestment`, and one per lookup resource, plus `CodeDescription`, `ParsedValues`, `WireValues`, and `ValueMode`.
+
 ### Changed
 
 - The vendored API contract now tracks Tango API 5.20.0. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines.
+- **List, get, and iterate methods return typed models, not `Record<string, unknown>`.** Fields follow the API's shape tree, all optional, and an index signature keeps aliased or new keys readable (see `docs/API_REFERENCE.md#typed-models`).
+- **Model dates and decimals match what each method returns.** Methods that parse the shaped response type them as `Date` and decimal strings, methods that return the API's JSON as sent as ISO strings and numbers, and `Contract`, `IDV`, and `GsaElibraryContract` take a `ValueMode` for both.
+- **The existing model interfaces changed shape.** Formerly required fields such as `IDV.key` and `Opportunity.title` are optional and most fields admit `null`, so code reading them as always present may need a check; `getAgency()` returns `Agency`, not `AgencyRecord`.
+
+### Deprecated
+
+- **`AssistanceCodeDescription`, `AssistanceOfficers`, and `DibbsOrganizationPayload`** — use the shared `CodeDescription`, `AwardOfficers`, and `OrganizationOfficePayload`; `Entity.key` is deprecated too, since the API's entity shape has no such field.
 
 ### Fixed
 
+- **Aliased shape fields come back.** A `name::alias` field was dropped from parsed responses because the client looked it up by name; it now reads the alias the API returns it under.
 - **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK still parsed every row against it, so an eBuy row came back with little more than `title`, and a combined listing's SAM row lost `domain`, `notice_id`, and every other field outside the shape. Those rows now come back as the API sent them (eBuy rows as `EbuyOpportunityRecord`), in the API's order, and `iterateOpportunities()` inherits the fix. A row with no `domain` key is shaped exactly as before.
 
 ## [1.5.0] - 2026-10-29

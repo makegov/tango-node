@@ -11,7 +11,7 @@ A modern Node.js SDK for the [Tango API](https://tango.makegov.com), featuring d
 ## Features
 
 - **Dynamic Response Shaping** – Ask Tango for exactly the fields you want using a simple shape syntax.
-- **Type-Safe by Design** – Shape strings are validated against Tango schemas and mapped to generated TypeScript types.
+- **Type-Safe by Design** – Shape strings are validated against Tango schemas, and every list and get method returns a typed model of its resource.
 - **Full Tango API surface** – Awards (contracts, IDVs, OTAs, OTIDVs, subawards, vehicles, GSA eLibrary), opportunities + notices, forecasts, grants, protests, IT Dashboard, budget accounts, exclusions, SBIR/STTR, DIBBS, entities (with sub-resources), agencies/organizations/offices/departments, lookups (NAICS, PSC, MAS SINs, assistance listings, business types), metrics, resolve/validate, webhooks. See `## API Methods` below for the full list.
 - **Flexible Data Access** – Plain JavaScript objects backed by runtime validation and parsing, materialized via the dynamic model pipeline.
 - **Modern Node.js** – Built for Node.js 20+ with native `fetch` and ESM-first design.
