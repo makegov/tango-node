@@ -422,13 +422,20 @@ describe("TangoClient — filter-surface catch-up", () => {
 });
 
 describe("TangoClient — misc parity methods", () => {
-  it("searchOpportunityAttachments", async () => {
-    const { client, calls } = makeClient({ results: [] });
-    await client.searchOpportunityAttachments({ q: "cybersecurity", topK: 5, includeExtractedText: true });
-    expect(calls[0].url).toContain("/api/opportunities/attachment-search/");
-    expect(calls[0].url).toContain("q=cybersecurity");
-    expect(calls[0].url).toContain("top_k=5");
-    expect(calls[0].url).toContain("include_extracted_text=true");
+  it("searchOpportunityAttachments sends only q and warns once that it is deprecated", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client, calls } = makeClient({ results: [] });
+      await client.searchOpportunityAttachments({ q: "cybersecurity", topK: 5, includeExtractedText: true });
+      await client.searchOpportunityAttachments({ q: "cloud" });
+      const url = new URL(calls[0].url);
+      expect(url.pathname).toBe("/api/opportunities/attachment-search/");
+      expect(Object.fromEntries(url.searchParams)).toEqual({ q: "cybersecurity" });
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain("deprecated");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("searchOpportunityAttachments requires q", async () => {

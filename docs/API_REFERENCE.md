@@ -1365,23 +1365,9 @@ const contracts = await client.listAgencyFundingContracts("4700", { limit: 25 })
 
 ## Opportunities (attachments)
 
-### `searchOpportunityAttachments(options)`
+### `searchOpportunityAttachments(options)` _(deprecated)_
 
-Semantic search over opportunity attachments. `q` is required.
-
-```ts
-const results = await client.searchOpportunityAttachments({
-  q: "cybersecurity",
-  topK: 10, // max results (optional)
-  includeExtractedText: false, // include raw extracted text (optional)
-});
-```
-
-| Name                   | Type      | Description                            |
-| ---------------------- | --------- | -------------------------------------- |
-| `q`                    | `string`  | **Required.** Search query.            |
-| `topK`                 | `number`  | Maximum number of results to return.   |
-| `includeExtractedText` | `boolean` | Whether to include raw extracted text. |
+The API retired attachment search: it answers 404 for every query, so this throws `TangoNotFoundError`. The method sends only `q` (`topK` and `includeExtractedText` are ignored), warns once per process, and will be removed in the next major version. To read a document's text, name `attachments(extracted_text)` in an opportunity or notice `shape` instead.
 
 ---
 

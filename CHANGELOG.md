@@ -45,6 +45,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sends it; it will be removed in the next major version.
 - **`AgencyRecord.agency_id`.** The API's agency payload has no such field, so it was never set; use `code`.
 - **`listIdvTransactions()`'s `cursor` option.** The route is page-numbered and never read it; the SDK no longer sends it. Pass `page`.
+- **`searchOpportunityAttachments()`.** The API retired attachment search and answers 404 for every query; the method now sends only `q`, warns once, and will be removed in the next major version.
 
 ### Fixed
 

@@ -214,7 +214,7 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 - `listForecasts(options)` / `listOpportunities(options)` / `listNotices(options)` / `listGrants(options)`
 - `getForecast(id, options)` / `getOpportunity(opportunityId, options)` / `getNotice(noticeId, options)` / `getGrant(grantId, options)`
-- `searchOpportunityAttachments(options)`
+- `searchOpportunityAttachments(options)` (deprecated: the API retired attachment search)
 - `isEbuyOpportunity(row)` — narrows a `listOpportunities()` row from the eBuy listing to `EbuyOpportunityRecord`; the API doesn't apply `shape` to eBuy or combined-listing rows, so they come back as it sent them
 
 **GSA eLibrary / GSA eBuy / Protests / Contract Appeals / Federal Register / Award Announcements / IT Dashboard / LCATs**
