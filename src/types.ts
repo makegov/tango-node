@@ -213,6 +213,8 @@ export interface ProtestDecision {
 /** One entry of `ProtestRecord.dockets`. */
 export interface ProtestDocket {
   agency?: string | null;
+  /** The case number every docket of a consolidated protest shares. */
+  base_case_number?: string | null;
   case_number?: string | null;
   case_type?: string | null;
   challenged_party?: string | null;

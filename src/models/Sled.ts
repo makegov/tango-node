@@ -14,8 +14,8 @@ export interface SledOpportunity {
   attachments?: SledAttachmentPayload[] | null;
   bid_opening_date?: Date | null;
   bid_opening_raw?: string | null;
-  /** `{scheme, code}` entries over `nigp`, `unspsc`, `naics`, `text`, `unknown`. Scheme tagging is mid-migration, so roughly half of all entries carry no scheme. */
-  category_codes?: unknown[] | null;
+  /** Scheme tagging is mid-migration, so roughly half of all entries carry no scheme. */
+  category_codes?: SledCategoryCode[] | null;
   contact?: SledContactPayload | null;
   /** When a complete crawl of the portal first omitted the solicitation, stamped only if that was before its deadline. Null when it was never delisted or has been seen again since. A set value derives `status_reason=delisted`. */
   delisted_at?: Date | null;
@@ -203,3 +203,12 @@ export interface SledEstimatedValuePayload {
 
 /** One row of `listSledOpportunityRevisions()`, the `/api/sled/opportunities/{opportunity_id}/revisions/` route; the same fields as a `revisions(*)` expand entry. */
 export type SledOpportunityRevision = SledRevisionPayload;
+
+/** One entry of `SledOpportunity.category_codes`. */
+export interface SledCategoryCode {
+  code?: string | null;
+  /** `nigp`, `unspsc`, `naics`, `text`, or `unknown`. */
+  scheme?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}

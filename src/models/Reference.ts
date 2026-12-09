@@ -16,7 +16,7 @@ export interface Naics {
 
 /** The payload of `Naics.size_standards`. */
 export interface NaicsSizeStandards {
-  employee_limit?: number | null;
+  employee_limit?: number | string | null;
   revenue_limit?: number | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -77,7 +77,7 @@ export interface MasSin {
   expiration_date?: string | null;
   large_category_code?: string | null;
   large_category_name?: string | null;
-  naics_codes?: number[] | null;
+  naics_codes?: string[] | null;
   olm?: boolean | null;
   psc_code?: string | null;
   service_comm_code?: string | null;

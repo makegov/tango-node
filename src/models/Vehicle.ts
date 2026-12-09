@@ -1,4 +1,5 @@
 import type {
+  AwardNaics,
   AwardOfficers,
   AwardPeriodOfPerformance,
   CodeDescription,
@@ -31,7 +32,7 @@ import type {
  * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Vehicle {
-  agency_details?: Record<string, unknown> | null;
+  agency_details?: VehicleAgencyDetails | null;
   agency_id?: string | null;
   award_date?: Date | null;
   /** @deprecated Same value as `order_winner_count`; the API removes this alias at its next major version. */
@@ -48,7 +49,7 @@ export interface Vehicle {
   is_synthetic_solicitation?: boolean | null;
   last_date_to_order?: Date | null;
   latest_award_date?: Date | null;
-  metrics?: Record<string, unknown> | null;
+  metrics?: VehicleMetrics | null;
   naics_code?: number | null;
   name?: string | null;
   opportunity?: VehicleOpportunity | null;
@@ -109,15 +110,15 @@ export interface VehicleAwardee {
   cost_or_pricing_data?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: string | null;
+  dod_transaction_number?: number | string | null;
   domestic_or_foreign_entity?: string | null;
   email_address?: string | null;
   epa_designated_product?: string | null;
   evaluated_preference?: string | null;
   fair_opportunity_limited_sources?: string | null;
   fed_biz_opps?: string | null;
-  fee_range_lower_value?: string | null;
-  fee_range_upper_value?: string | null;
+  fee_range_lower_value?: number | string | null;
+  fee_range_upper_value?: number | string | null;
   fiscal_year?: number | null;
   fixed_fee_value?: string | null;
   foreign_funding?: string | null;
@@ -132,9 +133,9 @@ export interface VehicleAwardee {
   local_area_set_aside?: string | null;
   major_program?: string | null;
   multiple_or_single_award_idv?: CodeDescription | string | null;
-  naics?: CodeDescription | null;
+  naics?: AwardNaics | null;
   naics_code?: number | null;
-  number_of_actions?: string | null;
+  number_of_actions?: number | string | null;
   number_of_offers_source?: string | null;
   obligated?: string | null;
   obligations_by_fiscal_year?: FiscalYearObligation[] | null;
@@ -190,7 +191,7 @@ export interface VehicleAwardeeOrder {
   cost_or_pricing_data?: CodeDescription | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | null;
+  dod_transaction_number?: number | string | null;
   domestic_or_foreign_entity?: CodeDescription | null;
   epa_designated_product?: CodeDescription | null;
   evaluated_preference?: CodeDescription | null;
@@ -206,7 +207,7 @@ export interface VehicleAwardeeOrder {
   legislative_mandates?: LegislativeMandates | null;
   local_area_set_aside?: string | null;
   major_program?: string | null;
-  naics?: CodeDescription | null;
+  naics?: AwardNaics | null;
   naics_code?: number | null;
   number_of_actions?: number | null;
   number_of_offers_source?: string | null;
@@ -259,7 +260,7 @@ export interface VehicleOpportunity {
   awardee_uei?: string | null;
   awards?: OpportunityAward[] | null;
   department?: OpportunityDepartment | null;
-  department_id?: string | null;
+  department_id?: number | null;
   description?: string | null;
   first_notice_date?: Date | null;
   last_notice_date?: Date | null;
@@ -297,6 +298,32 @@ export interface VehicleOpportunityAttachment {
   resource_id?: string | null;
   type?: string | null;
   url?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `Vehicle.agency_details`. The API sends each office as an object on some rows and as that object JSON-encoded into a string on others. */
+export interface VehicleAgencyDetails {
+  awarding_office?: OrganizationOfficePayload | string | null;
+  funding_office?: OrganizationOfficePayload | string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `Vehicle.metrics`. */
+export interface VehicleMetrics {
+  avg_offers_received?: number | null;
+  avg_order_value?: number | null;
+  award_concentration_hhi?: number | null;
+  competed_rate?: number | null;
+  days_since_last_order?: number | null;
+  max_order_value?: number | null;
+  obligation_to_ceiling_ratio?: number | null;
+  order_concentration_hhi?: number | null;
+  recent_obligations_24mo?: number | null;
+  recent_orders_24mo?: number | null;
+  top_recipient_share?: number | null;
+  using_agency_count?: number | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

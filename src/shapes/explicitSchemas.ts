@@ -206,18 +206,18 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   construction_wage_rate_requirements: {
     name: "construction_wage_rate_requirements",
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   employment_eligibility_verification: {
     name: "employment_eligibility_verification",
-    type: "dict",
+    type: "bool",
     isOptional: false,
     isList: false,
     nestedModel: null,
@@ -227,32 +227,32 @@ export const LEGISLATIVE_MANDATES_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   labor_standards: {
     name: "labor_standards",
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   materials_supplies_articles_equipment: {
     name: "materials_supplies_articles_equipment",
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   other_statutory_authority: {
     name: "other_statutory_authority",
     type: "dict",
     isOptional: false,
     isList: false,
-    nestedModel: null,
+    nestedModel: "CodeDescription",
   },
   service_contract_inventory: {
     name: "service_contract_inventory",
-    type: "dict",
+    type: "bool",
     isOptional: false,
     isList: false,
     nestedModel: null,
@@ -3288,6 +3288,13 @@ export const SUBAWARD_SCHEMA: FieldSchemaMap = {
 };
 
 export const PROTEST_DOCKET_SCHEMA: FieldSchemaMap = {
+  base_case_number: {
+    name: "base_case_number",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
   source_system: {
     name: "source_system",
     type: "str",

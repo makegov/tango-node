@@ -20,7 +20,7 @@ export interface Forecast {
   organization?: AgencyOfficePayload | null;
   organization_id?: string | null;
   place_of_performance?: string | null;
-  primary_contact?: Record<string, unknown> | null;
+  primary_contact?: ForecastContact | null;
   raw_data?: Record<string, unknown> | null;
   set_aside?: string | null;
   source_system?: string | null;
@@ -40,7 +40,7 @@ export interface ForecastDisplay {
   fiscal_year?: number | null;
   naics_code?: string | null;
   place_of_performance?: string | null;
-  primary_contact?: Record<string, unknown> | null;
+  primary_contact?: ForecastContact | null;
   set_aside?: string | null;
   status?: string | null;
   title?: string | null;
@@ -57,6 +57,16 @@ export interface AgencyOfficePayload {
   office_code?: string | null;
   office_name?: string | null;
   organization_id?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `Forecast.primary_contact` and `ForecastDisplay.primary_contact`. */
+export interface ForecastContact {
+  email?: string | null;
+  name?: string | null;
+  phone?: string | null;
+  title?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

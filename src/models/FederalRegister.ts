@@ -10,7 +10,7 @@
 export interface FederalRegisterDocument {
   abstract?: string | null;
   action?: string | null;
-  agencies?: Record<string, unknown>[] | null;
+  agencies?: FederalRegisterAgency[] | null;
   body_html_url?: string | null;
   cfr_references?: Record<string, unknown>[] | null;
   citation?: string | null;
@@ -55,6 +55,20 @@ export interface FederalRegisterDocument {
   volume?: number | null;
   /** The document's plain text. Served by `getFederalRegisterDocument()` only, and only when named in `shape`; it can run to several MB. */
   full_text?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One entry of `FederalRegisterDocument.agencies`, as the Federal Register publishes it. */
+export interface FederalRegisterAgency {
+  /** The Federal Register's own agency id, not a Tango organization key. */
+  id?: number | null;
+  json_url?: string | null;
+  name?: string | null;
+  parent_id?: number | null;
+  raw_name?: string | null;
+  slug?: string | null;
+  url?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

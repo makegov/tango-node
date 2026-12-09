@@ -140,13 +140,23 @@ export interface AssistanceRecipient {
   congressional_district_original?: string | null;
   county?: string | null;
   duns?: string | null;
-  /** The recipient's highest owner as filed (`uei`, `duns`, `legal_business_name`, `legal_business_name_raw`). */
-  highest_owner?: Record<string, unknown> | null;
+  /** The recipient's highest owner as filed. */
+  highest_owner?: AssistanceRecipientOwner | null;
   legal_business_name?: string | null;
   legal_business_name_raw?: string | null;
   uei?: string | null;
   /** Tango's recipient identifier; for a recipient with a UEI it is the entity's uuid. */
   uuid?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `AssistanceRecipient.highest_owner`. */
+export interface AssistanceRecipientOwner {
+  duns?: string | null;
+  legal_business_name?: string | null;
+  legal_business_name_raw?: string | null;
+  uei?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

@@ -47,6 +47,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Breaking
 
+- **29 `BudgetAccount` money and ratio fields, `OTATransaction.obligated`, and `GrantFundingDetails.award_ceiling` come back as decimal strings**, parsed like every other amount, where they were numbers.
+- **Award `naics` expands are typed `AwardNaics`, whose `code` is a number**, as the API sends it on contracts, IDVs, and vehicle awardees and orders; `CodeDescription.code` stays a string.
+- **Fourteen objects typed `Record<string, unknown>` have interfaces**, such as `ExclusionAddress`, `FederalObligationTotals`, `ForecastContact`, and `VehicleMetrics`, and the legislative mandates are `CodeDescription`; keys the interfaces don't declare go in `extra`.
+- **Fields prod has sent as two JSON types accept both**: a number or string (`dod_transaction_number`, `number_of_actions`, `obligation_rank`, `employee_limit`, IDV fee ranges), an object or string (`more_locations`, `other_statutory_authority`, vehicle agency offices), and a boolean or string (`out_of_cycle`).
 - **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one, and shaping options on `listSledOpportunityRevisions()`.
 - **Removed the deprecated `cursor` on `listIdvTransactions()`.** The route is page-numbered and never read it; pass `page`.
 - **`listContracts()` and `listIdvAwards()` reject `page`, `cursor`, `limit`, or a shaping key in the `filters` bag**, naming the option to pass instead. A `cursor` there overrode the typed one, so an iterator re-fetched the same page forever.
@@ -62,6 +66,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Model types match prod's responses**, checked against a sample of every route: `MasSin.naics_codes` are strings, `ContractVehicle.solicitation_date` is a `Date`, vehicle awardee fee ranges and `VehicleOpportunity.department_id` are numbers, and protest dockets declare `base_case_number`.
 - **A wildcard or bare expand is parsed at every depth.** `awardees(*)` on a vehicle returned its orders' and transactions' dates and amounts as ISO strings and numbers, though the models type them `Date` and decimal strings.
 - **`(*)` on an ITDashboard sub-table, such as `cio_evaluation(*)`, no longer throws.** The client took the list field for a model named `list` and threw `ShapeValidationError`; the rows now come back as sent.
 - **`listOpportunities()` sends an `awardee_uei` or `ordering` array.** Both were typed to take one, but the method threw `TangoValidationError` on it.
@@ -76,7 +81,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Iterators start at the caller's `page` or `cursor`.** `iterate()` and every `iterate*` helper dropped both and always began at the first page, so a walk couldn't resume; the first request now sends them and later ones follow `next`.
 - **`flat`, `flatLists`, and `joiner` are sent when no shape is.** With `shape: ""` the shaped list and detail methods dropped them, though the API flattens unshaped responses too; they now go out in either `defaultShapeMode`, `joiner` still only with `flat`.
 - **`listExclusions()` and `getExclusion()` keep `more_locations` and `references`.** The API sends each as one JSON object, but the shape schema took them for lists, so the parsed response replaced them with `[]`; they now come back as sent, typed `Record<string, unknown>`.
-- **Model field types match what the API sends.** 116 fields typed from sampled responses now carry tango's own type: every `fh_key`, `fpds_org_id`, `topic_node_id`, `delivery_order_counter`, NAICS `code`, `modification_number`, and `AssistanceListing.number` is a string; `BudgetAccount`'s money, ratio, and count fields are numbers and its `*_flag` fields booleans; `Entity.registered`, `registration_status`, `uei_status`, `public_display_flag`, and `Subaward.amount_suspect` are booleans; IDV counts, `Office.department_code`, and `Opportunity.department_id` are numbers; and JSON objects or lists such as `Grant.synopsis`, `Forecast.primary_contact`, and `Entity.psc_codes` are typed as such rather than as strings.
+- **Model field types match what the API sends.** 116 fields typed from sampled responses now carry tango's own type: every `fh_key`, `fpds_org_id`, `topic_node_id`, `delivery_order_counter`, `Naics.code`, `modification_number`, and `AssistanceListing.number` is a string; `BudgetAccount`'s counts are numbers and its `*_flag` fields booleans; `Entity.registered`, `registration_status`, `uei_status`, `public_display_flag`, and `Subaward.amount_suspect` are booleans; IDV counts, `Office.department_code`, and `Opportunity.department_id` are numbers; and JSON objects or lists such as `Grant.synopsis`, `Forecast.primary_contact`, and `Entity.psc_codes` are typed as such rather than as strings.
 - **Aliased shape fields come back.** A `name::alias` field was dropped from parsed responses because the client looked it up by name; it now reads the alias the API returns it under and keeps it in `extra`.
 - **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK parsed every row against it, so an eBuy row came back with little more than `title`. A combined listing's SAM row now parses against the whole `Opportunity` schema and an eBuy row as `EbuyOpportunityRecord`, in the API's order.
 - **Array filters go out the way the API reads them.** An array value was sent as repeated keys, which most filters read as only the last value. Each method now encodes its typed list filters itself: OR filters joined with `|`, and `ordering`, metrics `group_by`, and the budget `*__in` filters with commas.
@@ -97,6 +102,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Internal / Infra
 
+- **`npm run observe-shape-types` derives `contracts/observed_shape_types.json` from recorded prod responses**, dropping the earlier probe's `int` and `Decimal` readings, which counted digit strings as numbers, and the typed-model test now checks every sampled scalar's type (see `docs/DEVELOPERS.md`).
+- **The overlay generator types object-valued fields**: a `{code, description}` pair parses with `CodeDescription`, and any other object stays a freeform dict.
 - **`npm run check-or-filters` checks every typed filter against `contracts/or_filters.json`**, the pinned record of which params tango reads as a `|` list, a comma list, or repeated keys. CI fails when an option's type or wire encoding disagrees with it (see `docs/DEVELOPERS.md`).
 - **`scripts/smoke-parity.ts` expects the retired attachment search to answer 404**, so the live smoke no longer reports a guaranteed FAIL, and it stops sending the deprecated `topK`.
 - **`npm run check-model-contract` ties the models to the contract.** A CI gate diffs every model interface's keys against its routes' shape trees, and the typed-model decode test now builds rows from those trees with sampled value types and checks them against the real interfaces (see `docs/DEVELOPERS.md`).

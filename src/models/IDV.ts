@@ -1,4 +1,5 @@
 import type {
+  AwardNaics,
   AwardOfficers,
   CodeDescription,
   Competition,
@@ -30,15 +31,15 @@ export interface IDV {
   cost_or_pricing_data?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | null;
+  dod_transaction_number?: number | string | null;
   domestic_or_foreign_entity?: string | null;
   email_address?: string | null;
   epa_designated_product?: string | null;
   evaluated_preference?: string | null;
   fair_opportunity_limited_sources?: string | null;
   fed_biz_opps?: string | null;
-  fee_range_lower_value?: number | null;
-  fee_range_upper_value?: number | null;
+  fee_range_lower_value?: number | string | null;
+  fee_range_upper_value?: number | string | null;
   fiscal_year?: number | null;
   fixed_fee_value?: string | null;
   foreign_funding?: string | null;
@@ -53,9 +54,9 @@ export interface IDV {
   local_area_set_aside?: string | null;
   major_program?: string | null;
   multiple_or_single_award_idv?: CodeDescription | string | null;
-  naics?: CodeDescription | null;
+  naics?: AwardNaics | null;
   naics_code?: number | null;
-  number_of_actions?: number | null;
+  number_of_actions?: number | string | null;
   number_of_offers_source?: string | null;
   obligated?: string | null;
   /** The API always sends null on an IDV (read as `[]` by the client's shaped response), because an IDV's transactions report a running lifetime total rather than each action's obligation. Accepted in `shape` for parity with contracts. Requires Tango API 5.11.0. */

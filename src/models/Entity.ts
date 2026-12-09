@@ -84,8 +84,19 @@ export interface Entity {
 
 /** The payload of `Entity.federal_obligations` and `Naics.federal_obligations`. */
 export interface FederalObligations {
-  active?: Record<string, unknown> | null;
-  total?: Record<string, unknown> | null;
+  active?: FederalObligationTotals | null;
+  total?: FederalObligationTotals | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The totals in `FederalObligations.active` and `.total`; the subaward and IDV figures come on entities only. */
+export interface FederalObligationTotals {
+  awards_count?: number | null;
+  awards_obligated?: number | null;
+  idv_count?: number | null;
+  subawards_count?: number | null;
+  subawards_obligated?: number | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -126,8 +137,33 @@ export interface EntityNaicsCode {
 
 /** The payload of `Entity.past_performance`. */
 export interface EntityPastPerformance {
-  summary?: Record<string, unknown> | null;
-  top_agencies?: Record<string, unknown>[] | null;
+  summary?: EntityPastPerformanceSummary | null;
+  top_agencies?: EntityPastPerformanceAgency[] | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `EntityPastPerformance.summary`. */
+export interface EntityPastPerformanceSummary {
+  agency_count?: number | null;
+  naics_count?: number | null;
+  psc_count?: number | null;
+  total_awards?: number | null;
+  total_obligated?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One entry of `EntityPastPerformance.top_agencies`. */
+export interface EntityPastPerformanceAgency {
+  agency_code?: string | null;
+  agency_name?: string | null;
+  awards_count?: number | null;
+  department_code?: string | null;
+  department_name?: string | null;
+  obligations?: number | null;
+  top_naics?: number[] | null;
+  top_psc?: string[] | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

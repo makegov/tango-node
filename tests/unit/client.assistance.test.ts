@@ -203,7 +203,7 @@ describe("TangoClient: assistance award lists", () => {
     expect(row.assistance_type).toEqual({ code: "F001", description: "Grant", extra: {} });
     expect(row.period_of_performance).toEqual({ start_date: new Date("2026-10-16"), current_end_date: new Date("2028-08-31"), extra: {} });
     expect(row.recipient).toMatchObject({ uei: "EKPQAJKKV549", business_types: [{ code: "A", description: "State Government" }] });
-    expect((row.recipient as Record<string, unknown>).highest_owner).toEqual(AWARD.recipient?.highest_owner);
+    expect((row.recipient as Record<string, unknown>).highest_owner).toEqual({ ...AWARD.recipient?.highest_owner, extra: {} });
   });
 
   it("sends flat and joiner together and unflattens the response", async () => {

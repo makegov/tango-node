@@ -147,7 +147,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "uei",
       "uuid",
     ],
-    nested: { business_types: "CodeDescription" },
+    nested: { business_types: "CodeDescription", highest_owner: "AssistanceRecipientOwner" },
   },
   AssistanceRecipientAddress: {
     keys: [
@@ -166,6 +166,10 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "zip_code",
       "zip_code_plus4",
     ],
+    nested: {},
+  },
+  AssistanceRecipientOwner: {
+    keys: ["duns", "legal_business_name", "legal_business_name_raw", "uei"],
     nested: {},
   },
   AssistanceTransaction: {
@@ -225,6 +229,10 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   AwardAnnouncementAwardee: {
     keys: ["location", "name", "small_business", "uei"],
+    nested: {},
+  },
+  AwardNaics: {
+    keys: ["code", "description"],
     nested: {},
   },
   AwardOfficers: {
@@ -499,7 +507,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       information_technology_commercial_item_category: "CodeDescription",
       inherently_governmental_functions: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
-      naics: "CodeDescription",
+      naics: "AwardNaics",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       parent_award: "ParentAwardReference",
@@ -831,6 +839,14 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   EntityPastPerformance: {
     keys: ["summary", "top_agencies"],
+    nested: { summary: "EntityPastPerformanceSummary", top_agencies: "EntityPastPerformanceAgency" },
+  },
+  EntityPastPerformanceAgency: {
+    keys: ["agency_code", "agency_name", "awards_count", "department_code", "department_name", "obligations", "top_naics", "top_psc"],
+    nested: {},
+  },
+  EntityPastPerformanceSummary: {
+    keys: ["agency_count", "naics_count", "psc_count", "total_awards", "total_obligated"],
     nested: {},
   },
   EntityPhysicalAddress: {
@@ -909,10 +925,22 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "vessel_tonnage",
       "vessel_type",
     ],
-    nested: { organization: "OrganizationOfficePayload" },
+    nested: { organization: "OrganizationOfficePayload", primary_address: "ExclusionAddress", secondary_address: "ExclusionAddress" },
+  },
+  ExclusionAddress: {
+    keys: ["city", "countryCode", "stateOrProvinceCode", "zipCode"],
+    nested: {},
+  },
+  FederalObligationTotals: {
+    keys: ["awards_count", "awards_obligated", "idv_count", "subawards_count", "subawards_obligated"],
+    nested: {},
   },
   FederalObligations: {
     keys: ["active", "total"],
+    nested: { active: "FederalObligationTotals", total: "FederalObligationTotals" },
+  },
+  FederalRegisterAgency: {
+    keys: ["id", "json_url", "name", "parent_id", "raw_name", "slug", "url"],
     nested: {},
   },
   FederalRegisterDocument: {
@@ -962,7 +990,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "uuid",
       "volume",
     ],
-    nested: {},
+    nested: { agencies: "FederalRegisterAgency" },
   },
   FiscalYearObligation: {
     keys: ["fiscal_year", "obligated"],
@@ -993,7 +1021,11 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "status",
       "title",
     ],
-    nested: { display: "ForecastDisplay", organization: "AgencyOfficePayload" },
+    nested: { display: "ForecastDisplay", organization: "AgencyOfficePayload", primary_contact: "ForecastContact" },
+  },
+  ForecastContact: {
+    keys: ["email", "name", "phone", "title"],
+    nested: {},
   },
   ForecastDisplay: {
     keys: [
@@ -1010,7 +1042,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "status",
       "title",
     ],
-    nested: {},
+    nested: { primary_contact: "ForecastContact" },
   },
   Grant: {
     keys: [
@@ -1189,7 +1221,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       idv_type: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
       multiple_or_single_award_idv: "CodeDescription",
-      naics: "CodeDescription",
+      naics: "AwardNaics",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       parent_award: "ParentAwardReference",
@@ -1342,7 +1374,14 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "other_statutory_authority",
       "service_contract_inventory",
     ],
-    nested: {},
+    nested: {
+      clinger_cohen_act_planning: "CodeDescription",
+      construction_wage_rate_requirements: "CodeDescription",
+      interagency_contracting_authority: "CodeDescription",
+      labor_standards: "CodeDescription",
+      materials_supplies_articles_equipment: "CodeDescription",
+      other_statutory_authority: "CodeDescription",
+    },
   },
   MasSin: {
     keys: [
@@ -1723,10 +1762,53 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   OrganizationBudgetAppropriation: {
     keys: ["cgac", "fiscal_year", "n_accounts", "scope", "summary", "top_accounts"],
+    nested: { summary: "OrganizationBudgetAppropriationSummary", top_accounts: "OrganizationBudgetAppropriationAccount" },
+  },
+  OrganizationBudgetAppropriationAccount: {
+    keys: [
+      "account_title",
+      "ba_growth_next_year_pct",
+      "bea_category",
+      "bureau_name",
+      "contract_obligated",
+      "contract_share_of_obligated_capped",
+      "enacted_ba",
+      "federal_account_symbol",
+      "obligated_to_apportioned_pct_capped",
+      "obligated_total",
+      "outlayed_total",
+    ],
+    nested: {},
+  },
+  OrganizationBudgetAppropriationSummary: {
+    keys: [
+      "apportioned",
+      "apportioned_to_enacted_pct",
+      "assistance_obligated",
+      "contract_obligated",
+      "contract_share_of_obligated",
+      "enacted_ba",
+      "enacted_to_requested_pct",
+      "obligated_to_apportioned_pct",
+      "obligated_to_enacted_pct",
+      "obligated_total",
+      "outlayed_to_obligated_pct",
+      "outlayed_total",
+      "requested_ba",
+      "unobligated_balance",
+    ],
     nested: {},
   },
   OrganizationBudgetSpending: {
     keys: ["fiscal_year", "n_orgs_in_rollup", "organization_id", "summary", "top_accounts"],
+    nested: { summary: "OrganizationBudgetSpendingSummary", top_accounts: "OrganizationBudgetSpendingAccount" },
+  },
+  OrganizationBudgetSpendingAccount: {
+    keys: ["account_title", "contract_obligated", "contract_outlayed", "federal_account_symbol", "n_distinct_recipients"],
+    nested: {},
+  },
+  OrganizationBudgetSpendingSummary: {
+    keys: ["contract_obligated", "contract_outlayed", "n_contracts", "n_distinct_accounts", "n_distinct_funding_offices", "n_distinct_recipients"],
     nested: {},
   },
   OrganizationOfficePayload: {
@@ -1752,6 +1834,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   ProtestDocket: {
     keys: [
       "agency",
+      "base_case_number",
       "case_number",
       "case_type",
       "challenged_party",
@@ -1952,6 +2035,10 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     ],
     nested: {},
   },
+  SledCategoryCode: {
+    keys: ["code", "scheme"],
+    nested: {},
+  },
   SledContactPayload: {
     keys: ["email", "name", "phone"],
     nested: {},
@@ -2031,6 +2118,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     ],
     nested: {
       attachments: "SledAttachmentPayload",
+      category_codes: "SledCategoryCode",
       contact: "SledContactPayload",
       meta: "SledMetaPayload",
       organization: "SledOrganizationPayload",
@@ -2208,15 +2296,21 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "who_can_use",
     ],
     nested: {
+      agency_details: "VehicleAgencyDetails",
       awardees: "VehicleAwardee",
       competition_details: "VehicleCompetitionDetails",
       contract_type: "CodeDescription",
+      metrics: "VehicleMetrics",
       opportunity: "VehicleOpportunity",
       organization: "OrganizationOfficePayload",
       type_of_idc: "CodeDescription",
       vehicle_type: "CodeDescription",
       who_can_use: "CodeDescription",
     },
+  },
+  VehicleAgencyDetails: {
+    keys: ["awarding_office", "funding_office"],
+    nested: { awarding_office: "OrganizationOfficePayload", funding_office: "OrganizationOfficePayload" },
   },
   VehicleAwardee: {
     keys: [
@@ -2304,7 +2398,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       idv_type: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
       multiple_or_single_award_idv: "CodeDescription",
-      naics: "CodeDescription",
+      naics: "AwardNaics",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       orders: "VehicleAwardeeOrder",
@@ -2405,7 +2499,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       information_technology_commercial_item_category: "CodeDescription",
       inherently_governmental_functions: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
-      naics: "CodeDescription",
+      naics: "AwardNaics",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       parent_award: "ParentAwardReference",
@@ -2441,6 +2535,23 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "small_business_competitiveness_demonstration_program",
       "solicitation_identifier",
       "solicitation_procedures",
+    ],
+    nested: {},
+  },
+  VehicleMetrics: {
+    keys: [
+      "avg_offers_received",
+      "avg_order_value",
+      "award_concentration_hhi",
+      "competed_rate",
+      "days_since_last_order",
+      "max_order_value",
+      "obligation_to_ceiling_ratio",
+      "order_concentration_hhi",
+      "recent_obligations_24mo",
+      "recent_orders_24mo",
+      "top_recipient_share",
+      "using_agency_count",
     ],
     nested: {},
   },

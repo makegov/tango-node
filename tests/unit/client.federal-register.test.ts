@@ -116,7 +116,7 @@ describe("TangoClient: Federal Register documents", () => {
     expect(params(calls).get("shape")).toBe(ShapeConfig.FEDERAL_REGISTER_MINIMAL);
   });
 
-  it("parses dates and keeps the Federal Register's own structures as served", async () => {
+  it("parses dates, types the agencies, and keeps the CFR references as served", async () => {
     const { client } = makeClient({ count: 1, next: null, previous: null, results: [DOCUMENT] });
     const page = await client.listFederalRegisterDocuments({ type: "Proposed Rule" });
     const row = page.results[0];
@@ -127,7 +127,7 @@ describe("TangoClient: Federal Register documents", () => {
     expect(row.comments_close_on).toEqual(new Date("2026-04-01"));
     expect(row.effective_on).toBeNull();
     expect(row.significant).toBe(false);
-    expect(row.agencies).toEqual(DOCUMENT.agencies);
+    expect(row.agencies).toEqual(DOCUMENT.agencies.map((agency) => ({ ...agency, extra: {} })));
     expect(row.cfr_references).toEqual(DOCUMENT.cfr_references);
   });
 

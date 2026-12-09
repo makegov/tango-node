@@ -58,7 +58,7 @@ export interface GrantAttachment {
 
 /** The payload of `Grant.funding_details`. */
 export interface GrantFundingDetails {
-  award_ceiling?: number | null;
+  award_ceiling?: string | null;
   award_floor?: number | null;
   estimated_total_funding?: number | null;
   expected_number_of_awards?: number | null;

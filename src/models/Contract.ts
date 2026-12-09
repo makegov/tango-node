@@ -20,7 +20,7 @@ export interface Contract {
   cost_or_pricing_data?: CodeDescription | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | null;
+  dod_transaction_number?: number | string | null;
   domestic_or_foreign_entity?: CodeDescription | null;
   epa_designated_product?: CodeDescription | null;
   evaluated_preference?: CodeDescription | null;
@@ -36,7 +36,7 @@ export interface Contract {
   legislative_mandates?: LegislativeMandates | null;
   local_area_set_aside?: string | null;
   major_program?: string | null;
-  naics?: CodeDescription | null;
+  naics?: AwardNaics | null;
   naics_code?: number | null;
   number_of_actions?: number | null;
   number_of_offers_source?: string | null;
@@ -82,6 +82,14 @@ export interface CodeDescription {
   extra: Record<string, unknown>;
 }
 
+/** The `naics` expand on a contract, IDV, or vehicle awardee or order, whose code the API sends as a number, like `naics_code`. */
+export interface AwardNaics {
+  code?: number | null;
+  description?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
 /** An office as the API reports it on an award, an announcement, or a solicitation: `awarding_office`, `funding_office`, `organization`, or `office`. */
 export interface OrganizationOfficePayload {
   agency_code?: string | null;
@@ -108,15 +116,15 @@ export interface Competition {
   extra: Record<string, unknown>;
 }
 
-/** Legislative-mandate flags on an award. Each value is an opaque object as the API returns it. */
+/** Legislative-mandate flags on an award: most are FPDS `{code, description}` choices, two are booleans. */
 export interface LegislativeMandates {
-  clinger_cohen_act_planning?: Record<string, unknown> | null;
-  construction_wage_rate_requirements?: Record<string, unknown> | null;
+  clinger_cohen_act_planning?: CodeDescription | null;
+  construction_wage_rate_requirements?: CodeDescription | null;
   employment_eligibility_verification?: boolean | null;
-  interagency_contracting_authority?: Record<string, unknown> | null;
-  labor_standards?: Record<string, unknown> | null;
-  materials_supplies_articles_equipment?: Record<string, unknown> | null;
-  other_statutory_authority?: Record<string, unknown> | null;
+  interagency_contracting_authority?: CodeDescription | null;
+  labor_standards?: CodeDescription | null;
+  materials_supplies_articles_equipment?: CodeDescription | null;
+  other_statutory_authority?: CodeDescription | string | null;
   service_contract_inventory?: boolean | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -209,7 +217,7 @@ export interface ContractVehicle {
   naics_code?: number | null;
   psc_code?: string | null;
   set_aside?: string | null;
-  solicitation_date?: string | null;
+  solicitation_date?: Date | null;
   solicitation_description?: string | null;
   solicitation_identifier?: string | null;
   solicitation_title?: string | null;

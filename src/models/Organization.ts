@@ -34,7 +34,7 @@ export interface Organization {
   logo?: string | null;
   mod_status?: string | null;
   name?: string | null;
-  obligation_rank?: number | null;
+  obligation_rank?: number | string | null;
   obligations?: string | null;
   parent?: OrganizationRef | null;
   parent_fh_key?: string | null;
@@ -73,8 +73,8 @@ export interface OrganizationBudgetAppropriation {
   fiscal_year?: number | null;
   n_accounts?: number | null;
   scope?: string | null;
-  summary?: Record<string, unknown> | null;
-  top_accounts?: Record<string, unknown>[] | null;
+  summary?: OrganizationBudgetAppropriationSummary | null;
+  top_accounts?: OrganizationBudgetAppropriationAccount[] | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -84,8 +84,68 @@ export interface OrganizationBudgetSpending {
   fiscal_year?: number | null;
   n_orgs_in_rollup?: number | null;
   organization_id?: string | null;
-  summary?: Record<string, unknown> | null;
-  top_accounts?: Record<string, unknown>[] | null;
+  summary?: OrganizationBudgetSpendingSummary | null;
+  top_accounts?: OrganizationBudgetSpendingAccount[] | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `OrganizationBudgetAppropriation.summary`. */
+export interface OrganizationBudgetAppropriationSummary {
+  apportioned?: number | null;
+  apportioned_to_enacted_pct?: number | null;
+  assistance_obligated?: number | null;
+  contract_obligated?: number | null;
+  contract_share_of_obligated?: number | null;
+  enacted_ba?: number | null;
+  enacted_to_requested_pct?: number | null;
+  obligated_to_apportioned_pct?: number | null;
+  obligated_to_enacted_pct?: number | null;
+  obligated_total?: number | null;
+  outlayed_to_obligated_pct?: number | null;
+  outlayed_total?: number | null;
+  requested_ba?: number | null;
+  unobligated_balance?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One entry of `OrganizationBudgetAppropriation.top_accounts`. */
+export interface OrganizationBudgetAppropriationAccount {
+  account_title?: string | null;
+  ba_growth_next_year_pct?: number | null;
+  bea_category?: string | null;
+  bureau_name?: string | null;
+  contract_obligated?: number | null;
+  contract_share_of_obligated_capped?: number | null;
+  enacted_ba?: number | null;
+  federal_account_symbol?: string | null;
+  obligated_to_apportioned_pct_capped?: number | null;
+  obligated_total?: number | null;
+  outlayed_total?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `OrganizationBudgetSpending.summary`. */
+export interface OrganizationBudgetSpendingSummary {
+  contract_obligated?: number | null;
+  contract_outlayed?: number | null;
+  n_contracts?: number | null;
+  n_distinct_accounts?: number | null;
+  n_distinct_funding_offices?: number | null;
+  n_distinct_recipients?: number | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** One entry of `OrganizationBudgetSpending.top_accounts`. */
+export interface OrganizationBudgetSpendingAccount {
+  account_title?: string | null;
+  contract_obligated?: number | null;
+  contract_outlayed?: number | null;
+  federal_account_symbol?: string | null;
+  n_distinct_recipients?: number | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

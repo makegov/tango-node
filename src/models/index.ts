@@ -8,6 +8,7 @@ export type {
   AssistancePlaceOfPerformance,
   AssistanceRecipient,
   AssistanceRecipientAddress,
+  AssistanceRecipientOwner,
   AssistanceTransaction,
 } from "./AssistanceAward.js";
 export type { AwardAnnouncement, AwardAnnouncementAwardee } from "./AwardAnnouncement.js";
@@ -20,6 +21,7 @@ export type {
   BudgetSourceAnomalySource,
 } from "./BudgetAccount.js";
 export type {
+  AwardNaics,
   AwardOfficers,
   AwardPeriodOfPerformance,
   CodeDescription,
@@ -43,15 +45,18 @@ export type {
   EntityNaicsCode,
   EntityOwner,
   EntityPastPerformance,
+  EntityPastPerformanceAgency,
+  EntityPastPerformanceSummary,
   EntityPhysicalAddress,
   EntityRelationship,
   EntitySbaBusinessType,
   EntityWorkforce,
   FederalObligations,
+  FederalObligationTotals,
 } from "./Entity.js";
-export type { Exclusion } from "./Exclusion.js";
-export type { FederalRegisterDocument } from "./FederalRegister.js";
-export type { AgencyOfficePayload, Forecast, ForecastDisplay } from "./Forecast.js";
+export type { Exclusion, ExclusionAddress } from "./Exclusion.js";
+export type { FederalRegisterAgency, FederalRegisterDocument } from "./FederalRegister.js";
+export type { AgencyOfficePayload, Forecast, ForecastContact, ForecastDisplay } from "./Forecast.js";
 export type { Grant, GrantAdditionalInfo, GrantAttachment, GrantContact, GrantFundingDetails, GrantImportantDates } from "./Grant.js";
 export type { GsaElibraryContract, GsaElibraryContractIdv } from "./GsaElibraryContract.js";
 export type { IDV, IDVAward, IDVGsaElibrary, IDVPeriodOfPerformance, IDVTransaction } from "./IDV.js";
@@ -81,7 +86,11 @@ export type {
   Organization,
   OrganizationAncestor,
   OrganizationBudgetAppropriation,
+  OrganizationBudgetAppropriationAccount,
+  OrganizationBudgetAppropriationSummary,
   OrganizationBudgetSpending,
+  OrganizationBudgetSpendingAccount,
+  OrganizationBudgetSpendingSummary,
   OrganizationRef,
 } from "./Organization.js";
 export type { RecipientProfile } from "./RecipientProfile.js";
@@ -97,6 +106,7 @@ export type {
 } from "./Sbir.js";
 export type {
   SledAttachmentPayload,
+  SledCategoryCode,
   SledContactPayload,
   SledEstimatedValuePayload,
   SledForecast,
@@ -119,9 +129,11 @@ export type {
 export type { Subgrant, SubgrantDetails, SubgrantFsrsDetails, SubgrantOfficer } from "./Subgrant.js";
 export type {
   Vehicle,
+  VehicleAgencyDetails,
   VehicleAwardee,
   VehicleCompetitionDetails,
   VehicleAwardeeOrder,
+  VehicleMetrics,
   VehicleOpportunity,
   VehicleOpportunityAttachment,
 } from "./Vehicle.js";

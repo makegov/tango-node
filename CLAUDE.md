@@ -51,6 +51,7 @@ npm run check-shape-coverage   # contract shape fields -> SDK schemas
 npm run check-model-contract   # model interfaces <-> contract shape trees
 npm run check-or-filters       # typed filters' list types and wire encoding <-> contracts/or_filters.json
 npm run generate-shape-overlay # regenerate src/shapes/generatedOverlay.ts
+npm run observe-shape-types -- --from-samples DIR # rewrite contracts/observed_shape_types.json from recorded prod responses (never commit them)
 npm run generate-model-keys    # regenerate src/shapes/generatedModelKeys.ts from the model interfaces
 npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (projected to what the SDK consumes)
 ```

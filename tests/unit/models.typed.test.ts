@@ -1,5 +1,5 @@
-// Each row is built from the contract's shape tree for its route, with values of the type tango's live responses showed at that path, and checked against the model interface the method returns, read from src/models with the TypeScript compiler.
-// The check covers what the client produces: parsed dates and decimals, nesting, and extra. A plain scalar passes through as sent, so its type can only be checked against live responses.
+// Each row is built from the contract's shape tree for its route, with values of the JSON type prod sent at that path (contracts/observed_shape_types.json), and checked against the model interface the method returns, read from src/models with the TypeScript compiler.
+// The check covers what the client produces: parsed dates and decimals, nesting, extra, and every plain scalar's type.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ import { SchemaRegistry } from "../../src/shapes/schema.js";
 type Row = Record<string, unknown>;
 
 interface ObservedPath {
-  is_list: boolean;
+  is_list?: boolean;
   kind: "scalar" | "object" | "code_object";
   type?: string;
 }
@@ -35,11 +35,24 @@ const registry = new SchemaRegistry();
 const types = loadModelTypes();
 const MODEL_OF = new Map(MODEL_RESOURCES.map(({ registry: r, model }) => [r, model]));
 
-// The sampler read digit-only codes as integers; the API sends them as strings.
-const CODE = /(^|_)(code|cgac|fh_key|cage)$/;
+/** What prod sent at each path of a resource, falling back to the other routes the same model types, since a path one route only sent as null another may have filled. */
+function observedPaths(resource: string): Record<string, ObservedPath> {
+  const siblings = MODEL_RESOURCES.find((m) => m.resources.includes(resource))?.resources ?? [];
+  const merged: Record<string, ObservedPath> = {};
+  for (const other of [...siblings].reverse()) Object.assign(merged, OBSERVED[other]?.paths ?? {});
+  return { ...merged, ...(OBSERVED[resource]?.paths ?? {}) };
+}
+
+/** The keys of each fixture row whose value took the type prod sent, which are the ones a scalar's type is checked on. */
+const SAMPLED = new WeakMap<object, Set<string>>();
+
+function sampled(row: Row, name: string): void {
+  const names = SAMPLED.get(row) ?? new Set<string>();
+  names.add(name);
+  SAMPLED.set(row, names);
+}
 
 function realistic(type: string, name: string): unknown {
-  if (type === "int" && CODE.test(name)) return "097";
   switch (type) {
     case "date":
       return "2024-01-15";
@@ -62,7 +75,7 @@ function realistic(type: string, name: string): unknown {
 
 /** A row with every key the shape tree publishes, valued as the API sends it: the sampled type at that path, or the registry's where the path wasn't sampled. */
 function fixture(resource: string, node: ShapeNode, schemaName: string, path: string): Row {
-  const observed = OBSERVED[resource]?.paths ?? {};
+  const observed = observedPaths(resource);
   const schema = registry.getSchema(schemaName).fields;
   const row: Row = {};
   for (const name of node.fields ?? []) {
@@ -75,16 +88,41 @@ function fixture(resource: string, node: ShapeNode, schemaName: string, path: st
     const value =
       seen?.kind === "code_object"
         ? { code: "A1", description: `${name} description` }
-        : !seen && child
-          ? registryFixture(child)
-          : realistic(type, name);
+        : seen?.kind === "object"
+          ? observedObject(resource, at)
+          : !seen && child
+            ? registryFixture(child)
+            : realistic(type, name);
     row[name] = (seen?.is_list ?? field?.isList) && type !== "dict" ? [value] : value;
+    if (seen?.kind === "scalar" && seen.type) sampled(row, name);
   }
   for (const [name, child] of Object.entries(node.expands ?? {})) {
     const at = path ? `${path}.${name}` : name;
     const childSchema = nestedSchemaName(registry, schemaName, name);
-    const one = childSchema ? fixture(resource, child, childSchema, at) : { note: "freeform" };
+    const one = childSchema
+      ? fixture(resource, child, childSchema, at)
+      : observed[at]?.kind === "object"
+        ? observedObject(resource, at)
+        : { note: "freeform" };
     row[name] = (observed[at]?.is_list ?? schema[name]?.isList) ? [one] : one;
+  }
+  return row;
+}
+
+/** A dict-valued field the shape tree doesn't expand, with each key prod sent under it, valued by the type it arrived as. */
+function observedObject(resource: string, at: string): Row {
+  const row: Row = {};
+  for (const [path, seen] of Object.entries(observedPaths(resource))) {
+    const name = path.slice(at.length + 1);
+    if (!path.startsWith(`${at}.`) || name.includes(".")) continue;
+    const value =
+      seen.kind === "code_object"
+        ? { code: "A1", description: `${name} description` }
+        : seen.kind === "object"
+          ? observedObject(resource, path)
+          : realistic(seen.type ?? "str", name);
+    row[name] = seen.is_list ? [value] : value;
+    if (seen.kind === "scalar" && seen.type) sampled(row, name);
   }
   return row;
 }
@@ -150,6 +188,8 @@ function checkAgainst(type: ModelType, sent: Row, got: Row, where: string): numb
         expect(isDateString(sentLeaf) ? leaf : null, `${leafAt}: the model types a Date the client didn't parse`).toBeNull();
       } else {
         expect(leaf, leafAt).toEqual(sentLeaf);
+        if (SAMPLED.get(sent)?.has(name))
+          expect(admits(leafKinds, leaf), `${leafAt}: ${kindOf(leaf)} is not ${[...leafKinds].join(" | ")}`).toBe(true);
       }
     }
   }

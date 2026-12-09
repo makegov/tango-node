@@ -43,6 +43,7 @@
     "check-conformance": "tsx scripts/check-filter-shape-conformance.ts",
     "check-shape-coverage": "tsx scripts/check-shape-coverage.ts",
     "generate-shape-overlay": "tsx scripts/generate-shape-overlay.ts",
+    "observe-shape-types": "tsx scripts/observe-shape-types.ts",
     "generate-model-keys": "tsx scripts/generate-model-keys.ts",
     "check-model-contract": "tsx scripts/model-contract.ts",
     "check-or-filters": "tsx scripts/check-or-filters.ts",

@@ -242,6 +242,7 @@ export interface Finding {
  */
 export const UNPUBLISHED_KEYS: Readonly<Record<string, { keys: readonly string[]; why: string }>> = {
   FederalRegisterDocument: { keys: ["full_text"], why: "the retrieve action allows it in a shape; the contract publishes the list's shape tree" },
+  ProtestDocket: { keys: ["base_case_number"], why: "prod's `dockets(*)` rows carry it, but the contract's dockets tree doesn't list it" },
   IDV: {
     keys: ["uuid", "title", "order_count", "idv_obligations", "idv_contracts_value"],
     why: "listVehicleAwardees() rows carry them, and the contract publishes no tree for /vehicles/{uuid}/awardees/",

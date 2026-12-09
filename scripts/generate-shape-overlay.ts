@@ -8,12 +8,12 @@
  *
  * Inputs (both vendored — regenerates with no network/API key):
  *   contracts/filter_shape_contract.json   Tango's shape trees (names + nesting).
- *   contracts/observed_shape_types.json    per-path types/list-ness sampled from the live API (vendored from tango-python, which probes production).
+ *   contracts/observed_shape_types.json    per-path JSON types and list-ness from prod responses (scripts/observe-shape-types.ts).
  *
  * Reads the curated base directly from EXPLICIT_SCHEMAS — never through SchemaRegistry, which auto-merges this overlay (that would feed the generator its own output).
  *
  * Type resolution per field: live-API observation -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> name heuristic.
- * {code,description} expands point at the shared "CodeDescription" schema; freeform ("*") expands stay plain dicts.
+ * {code,description} expands and fields point at the shared "CodeDescription" schema; freeform ("*") expands and other object-valued fields stay plain dicts.
  * Identical nested shapes are interned to one schema.
  *
  * Output is deterministic: stable sort order everywhere, no timestamps.
@@ -131,6 +131,15 @@ function resolveScalar(res: string, nodePath: string, name: string): [string, bo
   return heuristic(name);
 }
 
+// A plain field can arrive as an object: a `{code, description}` pair parses with the shared schema, and any other object stays a freeform dict.
+function fieldEntry(res: string, nodePath: string, name: string): Entry {
+  const d = observedPaths(res)[fullPath(nodePath, name)] ?? equivLookup(res, nodePath, name);
+  if (d?.kind === "code_object") return entry("dict", Boolean(d.is_list), "CodeDescription");
+  if (d?.kind === "object") return entry("dict", Boolean(d.is_list));
+  const [t, lst] = resolveScalar(res, nodePath, name);
+  return entry(t, lst);
+}
+
 function isCodeObject(node: ShapeNode, res: string, nodePath: string, name: string): boolean {
   const fields = new Set(node.fields ?? []);
   const expands = node.expands ?? {};
@@ -193,8 +202,7 @@ function buildNested(res: string, nodePath: string, name: string, node: ShapeNod
   const schema: Record<string, Entry> = {};
   for (const f of node.fields ?? []) {
     if (f === "*") continue;
-    const [t, lst] = resolveScalar(res, npath, f);
-    schema[f] = entry(t, lst);
+    schema[f] = fieldEntry(res, npath, f);
   }
   for (const [cname, cnode] of Object.entries(node.expands ?? {})) {
     schema[cname] = expandEntry(res, npath, cname, cnode);
@@ -233,9 +241,9 @@ function walk(res: string, nodePath: string, node: ShapeNode, schema: FieldSchem
   if (!fields.includes("*")) {
     for (const f of fields) {
       if (f === "*" || f in schema) continue;
-      const [t, lst] = resolveScalar(res, nodePath, f);
-      (overlay[container] ??= {})[f] = entry(t, lst);
-      reportRows.push(`${res}:${nodePath || "(root)"}.${f}  ->  ${t}${lst ? "[]" : ""}`);
+      const e = fieldEntry(res, nodePath, f);
+      (overlay[container] ??= {})[f] = e;
+      reportRows.push(`${res}:${nodePath || "(root)"}.${f}  ->  ${e.nested ?? e.type}${e.isList ? "[]" : ""}`);
     }
   }
   for (const [ename, enode] of Object.entries(node.expands ?? {})) {
@@ -263,8 +271,7 @@ for (const [rkey, r] of Object.entries(contract.resources ?? {})) {
     const s: Record<string, Entry> = {};
     for (const f of shape.fields ?? []) {
       if (f === "*") continue;
-      const [t, lst] = resolveScalar(rkey, "", f);
-      s[f] = entry(t, lst);
+      s[f] = fieldEntry(rkey, "", f);
     }
     for (const [cname, cnode] of Object.entries(shape.expands ?? {})) {
       s[cname] = expandEntry(rkey, "", cname, cnode);

@@ -50,7 +50,7 @@ export interface OTATransaction {
   action_type?: string | null;
   description?: string | null;
   modification_number?: string | null;
-  obligated?: number | null;
+  obligated?: string | null;
   transaction_date?: Date | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;

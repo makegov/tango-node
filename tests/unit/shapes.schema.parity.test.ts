@@ -107,8 +107,9 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(PROTEST_SCHEMA.organization.nestedModel).toBe("OrganizationOffice");
   });
 
-  it("PROTEST_DOCKET_SCHEMA has 16 fields", () => {
-    expect(Object.keys(PROTEST_DOCKET_SCHEMA)).toHaveLength(16);
+  it("PROTEST_DOCKET_SCHEMA has 17 fields", () => {
+    expect(Object.keys(PROTEST_DOCKET_SCHEMA)).toHaveLength(17);
+    expect(PROTEST_DOCKET_SCHEMA.base_case_number).toBeDefined();
     expect(PROTEST_DOCKET_SCHEMA.docket_number).toBeDefined();
     expect(PROTEST_DOCKET_SCHEMA.case_number).toBeDefined();
     expect(PROTEST_DOCKET_SCHEMA.filed_date.type).toBe("datetime");
