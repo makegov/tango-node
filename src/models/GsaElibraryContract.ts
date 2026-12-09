@@ -5,7 +5,7 @@ import type { EntityRef } from "./Subaward.js";
  * A GSA eLibrary schedule contract, from `listGsaElibraryContracts()` and `getGsaElibraryContract()`.
  *
  * Every field is optional: the shape decides which ones the API returns.
- * `V` is how dates and decimals arrive: `ParsedValues` (the default; `Date` objects and decimal strings) from `getGsaElibraryContract()`, which parses the shaped response, and `WireValues` (ISO strings and JSON numbers) from `listGsaElibraryContracts()`, which returns the API's JSON as sent.
+ * `V` is how dates and decimals arrive: `ParsedValues` (the default) from `getGsaElibraryContract()`, `WireValues` from `listGsaElibraryContracts()`.
  */
 export interface GsaElibraryContract<V extends ValueMode = ParsedValues> {
   contract_number?: string | null;

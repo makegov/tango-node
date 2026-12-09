@@ -5,7 +5,7 @@ import type { EntityBasic } from "./Entity.js";
  * A contract, from `listContracts()`, `getContract()`, `listIdvAwards()`, `listVehicleOrders()`, `listEntityContracts()`, `listAgencyAwardingContracts()`, and `listAgencyFundingContracts()`.
  *
  * Every field is optional: the shape decides which ones the API returns.
- * `V` is how dates and decimals arrive: `ParsedValues` (the default; `Date` objects and decimal strings) from the methods that parse the shaped response, and `WireValues` (ISO strings and JSON numbers) from `listEntityContracts()` and the two agency lists, which return the API's JSON as sent.
+ * `V` is how dates and decimals arrive: `ParsedValues` (the default) where the client parses the response, `WireValues` from `listEntityContracts()` and the agency contract lists.
  */
 export interface Contract<V extends ValueMode = ParsedValues> {
   award_date?: V["date"] | null;

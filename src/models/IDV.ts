@@ -16,7 +16,7 @@ import type { EntityBasic } from "./Entity.js";
  * An indefinite-delivery vehicle (IDV), from `listIdvs()`, `getIdv()`, `listIdvChildIdvs()`, `listVehicleAwardees()`, and `listEntityIdvs()`.
  *
  * Every field is optional: the shape decides which ones the API returns.
- * `V` is how dates and decimals arrive: `ParsedValues` (the default; `Date` objects and decimal strings) from the methods that parse the shaped response, and `WireValues` (ISO strings and JSON numbers) from `listEntityIdvs()`, which returns the API's JSON as sent.
+ * `V` is how dates and decimals arrive: `ParsedValues` (the default) where the client parses the response, `WireValues` from `listEntityIdvs()`.
  */
 export interface IDV<V extends ValueMode = ParsedValues> {
   award_date?: V["date"] | null;

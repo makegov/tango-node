@@ -1,8 +1,4 @@
-/**
- * Decodes a representative response for every typed model through the method that returns it.
- *
- * The mock API answers each request with a row built from the shape the request sent (the method's default shape when the test passes none), typed from the SDK's schema registry, so a parsed method's dates must come back as `Date` and its decimals as strings, while a wire method's come back as the API sent them.
- */
+// The mock API builds each row from the shape the request sent, typed from the schema registry.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
