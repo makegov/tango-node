@@ -41,6 +41,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Array filters go out the way the API reads them.** An array value was sent as repeated keys, which most filters read as only the last value; it is now joined with `|`, or with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters.
 - **`listOrganizations()` takes several `type` values.** `type` accepts an array, sent as repeated keys, the one form that filter reads.
 - **Behavior change: `listSledOpportunityRevisions()` sends no shape and returns rows as the API sent them.** The route is not shaped, so the SDK's default `shape` (and any `flat`, `flatLists`, or `joiner`) was ignored by the API but still used to parse each row; `observed_at` is now the ISO string the API sends rather than a `Date`.
+- **`resolve()` posts only `name`, `target_type`, `state`, `city`, and `context`.** `ResolveInput` took any key and sent it in the body, which the API is moving to reject; it no longer has an index signature.
 
 ## [1.5.0] - 2026-10-29
 

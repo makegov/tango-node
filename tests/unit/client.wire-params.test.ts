@@ -4,10 +4,16 @@
 
 import { TangoClient } from "../../src/client.js";
 
-function makeClient(body: unknown = { count: 0, next: null, previous: null, results: [] }): { client: TangoClient; urls: URL[] } {
+function makeClient(body: unknown = { count: 0, next: null, previous: null, results: [] }): {
+  client: TangoClient;
+  urls: URL[];
+  bodies: unknown[];
+} {
   const urls: URL[] = [];
-  const fetchImpl = (async (url: string | URL) => {
+  const bodies: unknown[] = [];
+  const fetchImpl = (async (url: string | URL, init?: RequestInit) => {
     urls.push(new URL(String(url)));
+    bodies.push(init?.body === undefined ? undefined : JSON.parse(String(init.body)));
     return {
       ok: true,
       status: 200,
@@ -17,7 +23,7 @@ function makeClient(body: unknown = { count: 0, next: null, previous: null, resu
     };
   }) as unknown as typeof fetch;
   const client = new TangoClient({ apiKey: "k", baseUrl: "http://localhost:8000", fetchImpl, retries: 0 });
-  return { client, urls };
+  return { client, urls, bodies };
 }
 
 describe("array filters", () => {
@@ -44,5 +50,14 @@ describe("array filters", () => {
     const { client, urls } = makeClient();
     await client.listContracts({ naics: ["541511", "541512"] as unknown as string });
     expect(urls[0].searchParams.get("naics")).toBe("541511|541512");
+  });
+});
+
+describe("resolve body", () => {
+  it("posts only the five fields the API reads", async () => {
+    const { client, bodies } = makeClient({ count: 0, candidates: [] });
+    const input = { name: "Lockheed Martin", target_type: "entity" as const, state: "MD", context: "aerospace", limit: 3 };
+    await client.resolve(input);
+    expect(bodies[0]).toEqual({ name: "Lockheed Martin", target_type: "entity", state: "MD", context: "aerospace" });
   });
 });

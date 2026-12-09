@@ -1312,13 +1312,13 @@ export interface ListMetricsOptions {
   [key: string]: unknown;
 }
 
+/** The body of `resolve()`. These five fields are all the API reads; the SDK sends nothing else. */
 export interface ResolveInput {
   name: string;
   target_type: "entity" | "organization";
   state?: string;
   city?: string;
   context?: string;
-  [key: string]: unknown;
 }
 
 export interface ValidateInput {
@@ -3404,7 +3404,11 @@ export class TangoClient {
   async resolve(input: ResolveInput): Promise<ResolveResult> {
     if (!input || !input.name) throw new TangoValidationError("resolve: 'name' is required");
     if (!input?.target_type) throw new TangoValidationError("resolve: 'target_type' is required");
-    return await this.http.post<ResolveResult>("/api/resolve/", input);
+    const body: AnyRecord = { name: input.name, target_type: input.target_type };
+    for (const field of ["state", "city", "context"] as const) {
+      if (input[field] !== undefined && input[field] !== null) body[field] = input[field];
+    }
+    return await this.http.post<ResolveResult>("/api/resolve/", body);
   }
 
   /**

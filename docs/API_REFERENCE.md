@@ -1221,7 +1221,7 @@ const result = await client.resolve({ name: "Lockheed Martin", target_type: "ent
 // result.candidates[0].display_name, result.count
 ```
 
-Required fields: `name`, `target_type` (`"entity"` | `"organization"`).
+Required fields: `name`, `target_type` (`"entity"` | `"organization"`). Optional: `state`, `city`, `context`. The SDK posts only these five fields, since the API rejects any other body field.
 
 ### `validate(input)`
 
