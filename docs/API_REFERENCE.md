@@ -1707,7 +1707,7 @@ Each shaped resource has a model in `@makegov/tango-node/models`, and its list, 
 
 - **Every field is optional.** The shape decides which fields the API returns, so read each one as possibly absent or `null`.
 - **Every method parses.** Dates come back as `Date` and decimals as strings from every method that returns a model, whether the request sent a `ShapeConfig` preset, your own `shape`, or no shape at all (`defaultShapeMode: "api_default"` or `shape: ""`); a response without a shape is parsed against the resource's whole schema. A `flat` response is rebuilt into nested objects with your `joiner` first.
-- **Nothing is dropped from the type.** Every model has a `[key: string]: unknown` index signature, so an aliased field (`recipient::vendor(...)`) or a field the API adds later is still readable, as `unknown`.
+- **Nothing is dropped, and unknown keys are explicit.** A key the model doesn't declare, such as an aliased field (`recipient::vendor(...)`) or a field the API adds later, is kept in the object's `extra: Record<string, unknown>`; every nested object has its own. A typo such as `c.awrd_date` is a type error rather than an `unknown`.
 
 ```ts
 const page = await client.listContracts({ shape: "key,award_date,obligated,recipient(display_name)" });
@@ -1715,6 +1715,7 @@ const c = page.results[0];
 c.award_date; // Date | null | undefined
 c.obligated; // string | null | undefined
 c.recipient?.display_name; // string | null | undefined
+c.extra; // Record<string, unknown>: keys Contract doesn't declare
 
 const held = await client.listEntityContracts("ABCDEF123456");
 held.results[0].award_date; // Date | null | undefined, as on every method

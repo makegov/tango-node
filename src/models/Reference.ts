@@ -10,14 +10,16 @@ export interface Naics {
   description?: string | null;
   federal_obligations?: FederalObligations | null;
   size_standards?: NaicsSizeStandards | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Naics.size_standards`. */
 export interface NaicsSizeStandards {
   employee_limit?: number | null;
   revenue_limit?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -35,7 +37,8 @@ export interface Psc {
   level_2_category?: string | null;
   level_2_category_code?: string | null;
   parent?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Psc.current`. */
@@ -47,7 +50,8 @@ export interface PscCurrent {
   includes?: string | null;
   name?: string | null;
   start_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Psc.historical`. */
@@ -59,7 +63,8 @@ export interface PscHistorical {
   includes?: string | null;
   name?: string | null;
   start_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -83,7 +88,8 @@ export interface MasSin {
   sub_category_name?: string | null;
   tdr?: boolean | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -94,7 +100,8 @@ export interface MasSin {
 export interface BusinessType {
   code?: string | null;
   name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -111,5 +118,6 @@ export interface AssistanceListing {
   popular_name?: string | null;
   published_date?: Date | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

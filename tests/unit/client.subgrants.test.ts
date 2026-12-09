@@ -99,11 +99,20 @@ describe("subgrant lists", () => {
     };
     const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
     const page = await client.listSubgrants();
-    expect(page.results).toEqual([{ ...row, subgrant_details: { action_date: new Date("2024-01-15"), amount: 1234.5 } }]);
+    const { zz_extra, ...declared } = row;
+    expect(page.results).toEqual([
+      {
+        ...declared,
+        prime_recipient: { ...row.prime_recipient, extra: {} },
+        subgrant_details: { action_date: new Date("2024-01-15"), amount: 1234.5, extra: {} },
+        subgrant_recipient: { ...row.subgrant_recipient, extra: {} },
+        extra: { zz_extra },
+      },
+    ]);
     const first: Subgrant = page.results[0];
     expect(first.subgrant_details?.amount).toBe(1234.5);
     expect(first.subgrant_details?.action_date).toEqual(new Date("2024-01-15"));
-    expect(first.zz_extra).toBe("kept");
+    expect(first.extra.zz_extra).toBe("kept");
   });
 
   it.each(LISTS.slice(1))("%s rejects an empty parent key before sending", async (name) => {
@@ -119,7 +128,7 @@ describe("getSubgrant", () => {
     const row = await client.getSubgrant("6f1c");
     expect(urls[0].pathname).toBe("/api/assistance/subgrants/6f1c/");
     expect(urls[0].searchParams.get("shape")).toBe(ShapeConfig.SUBGRANTS_MINIMAL);
-    expect(row).toEqual({ key: "6f1c" });
+    expect(row).toEqual({ key: "6f1c", extra: {} });
   });
 
   it("threads shape, flat, flatLists, and joiner", async () => {
@@ -148,7 +157,7 @@ describe("subgrant iterators", () => {
     const client = new TangoClient({ apiKey: "k", baseUrl: "http://localhost:8000", fetchImpl, retries: 0 });
     const rows: unknown[] = [];
     for await (const row of walk(client)) rows.push(row);
-    expect(rows).toEqual([{ n: 1 }, { n: 2 }]);
+    expect(rows).toEqual([{ extra: { n: 1 } }, { extra: { n: 2 } }]);
     expect(urls[1].searchParams.get("page")).toBe("2");
     expect(urls[1].searchParams.get("limit")).toBe("7");
   });

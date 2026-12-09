@@ -90,6 +90,12 @@ jobs:
           npm run generate-shape-overlay
           git diff --exit-code src/shapes/generatedOverlay.ts
 
+      - name: Check generated model keys are current
+        # Regenerates the model-key table from the model interfaces and fails on drift, so a model change can't land without `npm run generate-model-keys`.
+        run: |
+          npm run generate-model-keys
+          git diff --exit-code src/shapes/generatedModelKeys.ts
+
       # --- Fresh-contract gates (token-gated hard checks against tango HEAD) --
       - name: Determine token availability
         id: gate

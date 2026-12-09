@@ -24,7 +24,8 @@ export interface Lcat {
   subcategory?: string | null;
   uuid?: string | null;
   worksite?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Lcat.idv`. */
@@ -32,5 +33,6 @@ export interface LcatIdv {
   award_date?: Date | null;
   key?: string | null;
   piid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

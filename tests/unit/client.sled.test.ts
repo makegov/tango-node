@@ -182,7 +182,7 @@ describe("TangoClient — SLED revisions", () => {
     };
     const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
     const page = await client.listSledOpportunityRevisions("abc");
-    expect(page.results).toEqual([{ ...row, observed_at: new Date("2026-09-12T14:03:00Z") }]);
+    expect(page.results).toEqual([{ ...row, observed_at: new Date("2026-09-12T14:03:00Z"), extra: {} }]);
     const revision: SledOpportunityRevision = page.results[0];
     expect(revision.observed_at?.getTime()).toBe(Date.UTC(2026, 8, 12, 14, 3));
   });

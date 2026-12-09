@@ -40,7 +40,8 @@ export interface Notice {
   set_aside?: CodeDescription | string | null;
   solicitation_number?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Notice.address`. */
@@ -49,14 +50,16 @@ export interface NoticeAddress {
   country?: string | null;
   state?: string | null;
   zip?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Notice.archive`. */
 export interface NoticeArchive {
   date?: Date | null;
   type?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Notice.attachments`. */
@@ -73,7 +76,8 @@ export interface NoticeAttachment {
   resource_id?: string | null;
   type?: string | null;
   url?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Notice.meta`. */
@@ -82,12 +86,14 @@ export interface NoticeMeta {
   notice_type?: NoticeType | null;
   parent_notice_id?: string | null;
   related_notice_id?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Notice.opportunity`. */
 export interface NoticeOpportunity {
   link?: string | null;
   opportunity_id?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

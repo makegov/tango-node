@@ -82,14 +82,16 @@ export interface Contract {
   awarding_agency?: unknown;
   /** @deprecated Never returned by the API. Use `funding_office`. Removed in v2.0.0. */
   funding_agency?: unknown;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** A code and its description: the form most FPDS and choice fields take when expanded. */
 export interface CodeDescription {
   code?: string | null;
   description?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** An office as the API reports it on an award, an announcement, or a solicitation: `awarding_office`, `funding_office`, `organization`, or `office`. */
@@ -101,7 +103,8 @@ export interface OrganizationOfficePayload {
   office_code?: string | null;
   office_name?: string | null;
   organization_id?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Contract.competition`, `IDV.competition`, `Vehicle.awardees.competition`, and `Vehicle.awardees.orders.competition`. */
@@ -113,7 +116,8 @@ export interface Competition {
   solicitation_date?: Date | null;
   solicitation_identifier?: string | null;
   solicitation_procedures?: Record<string, unknown> | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Legislative-mandate flags on an award. Each value is an opaque object as the API returns it. */
@@ -126,7 +130,8 @@ export interface LegislativeMandates {
   materials_supplies_articles_equipment?: Record<string, unknown> | null;
   other_statutory_authority?: Record<string, unknown> | null;
   service_contract_inventory?: boolean | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -137,7 +142,8 @@ export interface LegislativeMandates {
 export interface FiscalYearObligation {
   fiscal_year?: number | null;
   obligated?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Contract.officers`, `IDV.officers`, `Vehicle.awardees.officers`, `Vehicle.awardees.orders.officers`, and 1 more. */
@@ -152,14 +158,16 @@ export interface AwardOfficers {
   highly_compensated_officer_4_name?: string | null;
   highly_compensated_officer_5_amount?: string | null;
   highly_compensated_officer_5_name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Reference to a parent award (IDV) (API `ParentAwardReference` schema). */
 export interface ParentAwardReference {
   key?: string | null;
   piid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Contract.period_of_performance`, `OTA.period_of_performance`, `OTIDV.period_of_performance`, and `Vehicle.awardees.orders.period_of_performance`. */
@@ -167,7 +175,8 @@ export interface AwardPeriodOfPerformance {
   current_end_date?: Date | null;
   start_date?: Date | null;
   ultimate_completion_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Place-of-performance payload (API `PlaceOfPerformance` schema). */
@@ -178,14 +187,16 @@ export interface PlaceOfPerformance {
   state_code?: string | null;
   state_name?: string | null;
   zip_code?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Subaward rollup attached to a contract (API `SubawardsSummary` schema). */
 export interface SubawardsSummary {
   count?: number | null;
   total_amount?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Contract.transactions` and `Vehicle.awardees.orders.transactions`. */
@@ -195,7 +206,8 @@ export interface ContractTransaction {
   modification_number?: string | null;
   obligated?: string | null;
   transaction_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Contract.vehicle` and `Vehicle.awardees.orders.vehicle`. */
@@ -217,5 +229,6 @@ export interface ContractVehicle {
   uuid?: string | null;
   vehicle_type?: string | null;
   who_can_use?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

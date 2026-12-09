@@ -44,7 +44,8 @@ export interface Organization {
   total_obligations?: string | null;
   tree_obligations?: string | null;
   type?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Organization.agency`, `Organization.department`, and `Office.agency`. */
@@ -52,7 +53,8 @@ export interface AgencyRef {
   abbreviation?: string | null;
   code?: string | null;
   name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Organization.ancestors`. */
@@ -61,7 +63,8 @@ export interface OrganizationAncestor {
   level?: number | null;
   name?: string | null;
   short_name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Organization.budget_appropriation`. */
@@ -72,7 +75,8 @@ export interface OrganizationBudgetAppropriation {
   scope?: string | null;
   summary?: Record<string, unknown> | null;
   top_accounts?: Record<string, unknown>[] | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Organization.budget_spending`. */
@@ -82,7 +86,8 @@ export interface OrganizationBudgetSpending {
   organization_id?: string | null;
   summary?: Record<string, unknown> | null;
   top_accounts?: Record<string, unknown>[] | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Organization.children` and `Organization.parent`. */
@@ -96,5 +101,6 @@ export interface OrganizationRef {
   name?: string | null;
   short_name?: string | null;
   type?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

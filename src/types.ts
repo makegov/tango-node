@@ -225,7 +225,8 @@ export interface ProtestRecord {
   title?: string | null;
   /** @deprecated The API does not return `docket`; the per-docket rows are under `dockets`. */
   docket?: Array<Record<string, unknown>>;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `ProtestRecord.decisions`. */
@@ -237,7 +238,8 @@ export interface ProtestDecision {
   judges?: string | null;
   outcome?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `ProtestRecord.dockets`. */
@@ -265,7 +267,8 @@ export interface ProtestDocket {
   solicitation_number?: string | null;
   source_system?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `ProtestRecord.resolved_agency`. */
@@ -274,7 +277,8 @@ export interface ProtestResolvedAgency {
   match_confidence?: string | null;
   name?: string | null;
   rationale?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `ProtestRecord.resolved_protester`. */
@@ -283,7 +287,8 @@ export interface ProtestResolvedProtester {
   name?: string | null;
   rationale?: string | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -321,7 +326,8 @@ export interface ContractAppealRecord {
   text_status?: string | null;
   url?: string | null;
   uuid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One attachment or link on a GSA eBuy request. */
@@ -341,7 +347,8 @@ export interface EbuyAttachmentRecord {
   extracted_text?: string | null;
   /** `true` means the entry is an external link with no stored document behind it, so `getEbuyAttachmentUrl()` refuses it. */
   is_link?: boolean | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -407,15 +414,15 @@ export interface EbuyRequestRecord {
   /** `Open` or `Cancelled`, frozen at the last-seen state. */
   status?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
  * A row of `client.listOpportunities()` from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`), recognized by `domain: "ebuy"`. Narrow a row to it with `isEbuyOpportunity()`.
  *
  * The API ignores `shape` for these rows and always sends this fixed set of keys; every one except `domain` can be `null`.
- * Datetimes stay the ISO strings the API sent, as on `EbuyRequestRecord`.
- * A key the API adds later stays on the object under its own name.
+ * The client parses `posted_at` and `closes_at` to `Date`, as on `EbuyRequestRecord`, and puts a key the API adds later in `extra`.
  * A `type` alias rather than an interface, so a row stays assignable to `Record<string, unknown>`.
  */
 export type EbuyOpportunityRecord = {
@@ -434,11 +441,10 @@ export type EbuyOpportunityRecord = {
   buyer_name?: string | null;
   buyer_department?: string | null;
   buyer_agency?: string | null;
-  /** ISO datetime. */
-  posted_at?: string | null;
-  /** ISO datetime. */
-  closes_at?: string | null;
-  [key: string]: unknown;
+  posted_at?: Date | null;
+  closes_at?: Date | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 };
 
 /** Response of `client.getEbuyAccess()`: whether the caller can read eBuy requests, and through which of their own contracts. */

@@ -43,7 +43,8 @@ export interface Opportunity {
   solicitation_number?: string | null;
   solicitation_opportunity_id?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Opportunity.agency` and `Vehicle.opportunity.agency`. */
@@ -51,7 +52,8 @@ export interface OpportunityAgency {
   abbreviation?: string | null;
   code?: string | null;
   name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One document attached to a federal opportunity or notice (the `attachments(...)` expand). */
@@ -76,7 +78,8 @@ export interface OpportunityAttachment {
   /** `file` for a document, `link` for a URL the notice lists. Only a file has extracted text. */
   type?: string | null;
   url?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Opportunity.awards` and `Vehicle.opportunity.awards`. */
@@ -88,7 +91,8 @@ export interface OpportunityAward {
   awardee_uei?: string | null;
   notice_id?: string | null;
   opportunity_id?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Opportunity.department` and `Vehicle.opportunity.department`. */
@@ -100,14 +104,16 @@ export interface OpportunityDepartment {
   description?: string | null;
   name?: string | null;
   website?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Opportunity.latest_notice` and `Vehicle.opportunity.latest_notice`. */
 export interface OpportunityLatestNotice {
   link?: string | null;
   notice_id?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -124,14 +130,16 @@ export interface OpportunityMeta {
   links_count?: number | null;
   notice_type?: NoticeType | null;
   notices_count?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Opportunity.meta.notice_type`, `Notice.meta.notice_type`, and `Vehicle.opportunity.meta.notice_type`. */
 export interface NoticeType {
   code?: string | null;
   type?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Opportunity.notice_history` and `Vehicle.opportunity.notice_history`. */
@@ -146,7 +154,8 @@ export interface OpportunityNoticeHistoryEntry {
   related_notice_id?: string | null;
   solicitation_number?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Opportunity.place_of_performance`, `Notice.place_of_performance`, and `Vehicle.opportunity.place_of_performance`. */
@@ -156,7 +165,8 @@ export interface OpportunityPlaceOfPerformance {
   state?: string | null;
   street_address?: string | null;
   zip?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Opportunity.primary_contact`, `Opportunity.secondary_contact`, `Notice.primary_contact`, `Notice.secondary_contact`, and 2 more. */
@@ -166,7 +176,8 @@ export interface OpportunityContact {
   full_name?: string | null;
   phone?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** What job a document does inside its solicitation package, as the API labels it. */

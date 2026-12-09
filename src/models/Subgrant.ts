@@ -31,7 +31,8 @@ export interface Subgrant {
   subgrant_details?: SubgrantDetails | null;
   subgrant_recipient?: SubawardRecipient | null;
   usaspending_permalink?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subgrant.fsrs_details`. */
@@ -40,14 +41,16 @@ export interface SubgrantFsrsDetails {
   last_modified_date?: Date | null;
   month?: number | null;
   year?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Subgrant.highly_compensated_officers`. */
 export interface SubgrantOfficer {
   amount?: number | null;
   name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subgrant.subgrant_details`. */
@@ -58,5 +61,6 @@ export interface SubgrantDetails {
   fiscal_year?: number | null;
   number?: string | null;
   type?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

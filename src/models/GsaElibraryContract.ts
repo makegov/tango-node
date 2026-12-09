@@ -16,12 +16,14 @@ export interface GsaElibraryContract {
   sins?: unknown[] | null;
   uei?: string | null;
   uuid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `GsaElibraryContract.idv`. */
 export interface GsaElibraryContractIdv {
   award_date?: Date | null;
   key?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

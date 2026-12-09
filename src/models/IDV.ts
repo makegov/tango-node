@@ -95,7 +95,8 @@ export interface IDV {
   order_count?: number | null;
   idv_obligations?: string | null;
   idv_contracts_value?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `IDV.awards` and `Vehicle.awardees.awards`. */
@@ -111,7 +112,8 @@ export interface IDVAward {
   psc_code?: string | null;
   total_contract_value?: string | null;
   transactions?: Record<string, unknown>[] | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `IDV.gsa_elibrary` and `Vehicle.awardees.gsa_elibrary`. */
@@ -126,14 +128,16 @@ export interface IDVGsaElibrary {
   sins?: string[] | null;
   source_data?: Record<string, unknown> | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `IDV.period_of_performance` and `Vehicle.awardees.period_of_performance`. */
 export interface IDVPeriodOfPerformance {
   last_date_to_order?: Date | null;
   start_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `IDV.transactions` and `Vehicle.awardees.transactions`. */
@@ -143,5 +147,6 @@ export interface IDVTransaction {
   modification_number?: string | null;
   obligated?: string | null;
   transaction_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

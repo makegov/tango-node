@@ -56,7 +56,8 @@ export interface SledOpportunity {
   /** Which input decided `status`: `deadline_future`, `deadline_past`, `no_deadline`, `source_terminal`, `delisted`. */
   status_reason?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -88,7 +89,8 @@ export interface SledAttachmentPayload {
   /** The stored object's size. NULL means no blob is stored — never 0, which would read as an empty file. */
   size_bytes?: number | null;
   word_count?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Buyer contact as the portal publishes it. */
@@ -96,7 +98,8 @@ export interface SledContactPayload {
   email?: string | null;
   name?: string | null;
   phone?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Denormalized counts, costing no join. */
@@ -114,7 +117,8 @@ export interface SledMetaPayload {
   last_revision_kind?: string | null;
   /** Substantive revisions, excluding `enrichment`. */
   revision_count?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The buyer — the government and the body within it. Not the federal office payload: no code resolution and no `organization_id` to join on. */
@@ -123,7 +127,8 @@ export interface SledOrganizationPayload {
   /** `state`, `local` or `education`; null where the portal cannot distinguish. */
   level?: string | null;
   state?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -141,7 +146,8 @@ export interface SledRevisionPayload {
   /** 1-based within the record; what to page the history by. */
   sequence?: number | null;
   source_declared?: boolean | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -180,7 +186,8 @@ export interface SledForecast {
   source_url?: string | null;
   state?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** A `{min, max}` display range read off a forecast's free-text award band, with the portal's string kept beside it. */
@@ -190,7 +197,8 @@ export interface SledEstimatedValuePayload {
   min?: number | null;
   /** The portal's free-text award band, verbatim. Always there to check the parse against. */
   raw?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One row of `listSledOpportunityRevisions()`, the `/api/sled/opportunities/{opportunity_id}/revisions/` route; the same fields as a `revisions(*)` expand entry. */

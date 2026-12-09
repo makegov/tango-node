@@ -72,7 +72,8 @@ export interface Vehicle {
   vehicle_obligations?: string | null;
   vehicle_type?: Record<string, unknown> | null;
   who_can_use?: Record<string, unknown> | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Vehicle.awardees`. */
@@ -151,7 +152,8 @@ export interface VehicleAwardee {
   uuid?: string | null;
   vehicle_uuid?: string | null;
   who_can_use?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Vehicle.awardees.orders`. */
@@ -219,7 +221,8 @@ export interface VehicleAwardeeOrder {
   type_of_set_aside_source?: string | null;
   undefinitized_action?: CodeDescription | null;
   vehicle?: ContractVehicle | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Vehicle.opportunity`. */
@@ -261,7 +264,8 @@ export interface VehicleOpportunity {
   solicitation_number?: string | null;
   solicitation_opportunity_id?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Vehicle.opportunity.attachments`. */
@@ -275,5 +279,6 @@ export interface VehicleOpportunityAttachment {
   resource_id?: string | null;
   type?: string | null;
   url?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

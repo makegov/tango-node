@@ -28,7 +28,8 @@ export interface Subaward {
   subaward_details?: SubawardDetails | null;
   subaward_recipient?: SubawardRecipient | null;
   usaspending_permalink?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subaward.awarding_office`, `Subaward.funding_office`, `Subgrant.awarding_office`, and `Subgrant.funding_office`. */
@@ -39,7 +40,8 @@ export interface SubawardOffice {
   department_name?: string | null;
   office_code?: string | null;
   office_name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subaward.fsrs_details`. */
@@ -48,14 +50,16 @@ export interface SubawardFsrsDetails {
   last_modified_date?: Date | null;
   month?: number | null;
   year?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Subaward.highly_compensated_officers`. */
 export interface SubawardOfficer {
   amount?: string | null;
   name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subaward.place_of_performance` and `Subgrant.place_of_performance`. */
@@ -64,14 +68,16 @@ export interface SubawardPlaceOfPerformance {
   country_code?: string | null;
   state?: string | null;
   zip?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subaward.prime_recipient`, `GsaElibraryContract.recipient`, `Lcat.recipient`, and `Subgrant.prime_recipient`. */
 export interface EntityRef {
   display_name?: string | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subaward.subaward_details`. */
@@ -82,7 +88,8 @@ export interface SubawardDetails {
   fiscal_year?: number | null;
   number?: string | null;
   type?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Subaward.subaward_recipient` and `Subgrant.subgrant_recipient`. */
@@ -90,5 +97,6 @@ export interface SubawardRecipient {
   display_name?: string | null;
   duns?: string | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

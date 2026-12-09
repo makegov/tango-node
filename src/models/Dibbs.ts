@@ -24,7 +24,8 @@ export interface DibbsRfq {
   status_code?: string | null;
   unit_of_issue?: string | null;
   uuid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -47,7 +48,8 @@ export interface DibbsRfp {
   solicitation?: string | null;
   tech_docs_url?: string | null;
   uuid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -75,7 +77,8 @@ export interface DibbsAward {
   total_contract_price?: string | null;
   total_contract_price_text?: string | null;
   uuid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Awardee entity reference nested under DIBBS awards. */
@@ -83,7 +86,8 @@ export interface DibbsAwardeePayload {
   cage_code?: string | null;
   legal_business_name?: string | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** @deprecated DIBBS records carry the shared `OrganizationOfficePayload`. */

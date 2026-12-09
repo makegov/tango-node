@@ -558,15 +558,20 @@ describe("typed models decode through their methods", () => {
     if (hasDatesOrDecimals(c.resource, c.model)) expect(checked).toBeGreaterThan(0);
   });
 
-  it.each(CASES)("$method keeps a key the model does not name", async (c) => {
+  it.each(CASES)("$method puts a key the model does not name in extra", async (c) => {
     const { row } = await decode(c);
-    expect(row.zz_extra).toBe("kept");
+    expect(row).not.toHaveProperty("zz_extra");
+    expect((row.extra as Row).zz_extra).toBe("kept");
   });
 
-  it.each(CASES.filter((c) => !["listAgencies", "getDepartment", "getOffice"].includes(c.method)))("$method puts an aliased field under its alias", async (c) => {
-    const field = probeShape(c.resource, c.model).split(",")[0];
-    const { row } = await decode(c, `${field}::renamed`);
-    expect(Object.keys(row)).toEqual(["renamed", "zz_extra"]);
-    expect(row.renamed).not.toBeNull();
-  });
+  it.each(CASES.filter((c) => !["listAgencies", "getDepartment", "getOffice"].includes(c.method)))(
+    "$method puts an aliased field in extra under its alias",
+    async (c) => {
+      const field = probeShape(c.resource, c.model).split(",")[0];
+      const { row } = await decode(c, `${field}::renamed`);
+      expect(Object.keys(row)).toEqual(["extra"]);
+      expect(Object.keys(row.extra as Row)).toEqual(["renamed", "zz_extra"]);
+      expect((row.extra as Row).renamed).not.toBeNull();
+    },
+  );
 });

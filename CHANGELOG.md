@@ -41,7 +41,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ShapeConfig.SLED_OPPORTUNITIES_MINIMAL` and `SLED_OPPORTUNITIES_COMPREHENSIVE` include `delisted_at`**, matching tango-python, so the SLED defaults say when a portal stopped listing a solicitation.
 - **Behavior change: 28 more methods send a default shape**, as tango-python does, so a call with no `shape` returns that preset's fields rather than the API's wider default; `docs/SHAPES.md` lists each method's preset. Pass `shape: ""` for the API's default.
 - **Behavior change: default `limit` matches tango-python.** The four assistance `…Listings()` methods page at 10 (was 25) and `getContractTransactions()` at 100 (was 25).
-- **List, get, and iterate methods return typed models, not `Record<string, unknown>`.** Fields follow the API's shape tree, all optional, and an index signature keeps aliased or new keys readable (see `docs/API_REFERENCE.md#typed-models`).
+- **List, get, and iterate methods return typed models, not `Record<string, unknown>`.** Fields follow the API's shape tree, all optional (see `docs/API_REFERENCE.md#typed-models`).
 - **Breaking for type-checked callers: the existing model interfaces changed shape.** Formerly required fields such as `IDV.key` and `Opportunity.title` are optional and most fields admit `null`, so code reading them as always present may need a check; `getAgency()` returns `Agency`, not `AgencyRecord`.
 - **Typed OR filters take an array.** About 70 filters the API reads as OR, such as `naics`, `uei`, `awarding_agency`, and `state`, are typed `string | string[]`, and every `ordering` takes an array of fields.
 
@@ -51,6 +51,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`listContracts()` and `listIdvAwards()` reject `page`, `cursor`, `limit`, or a shaping key in the `filters` bag**, naming the option to pass instead. A `cursor` there overrode the typed one, so an iterator re-fetched the same page forever.
 - **A list in an untyped (index-signature) filter throws `TangoValidationError`.** The SDK can't know how the API reads it, so wrap it in the new `PipeParam`, `CommaParam`, or `RepeatedParam` (see `docs/API_REFERENCE.md`).
 - **Every method that returns a model parses its response**, `api_default` and `shape: ""` responses included, so dates are `Date`s and decimals strings. About 40 methods that returned ISO strings and numbers now parse, and validate a `shape` before sending it (see `docs/API_REFERENCE.md#typed-models`).
+- **Models carry an `extra` field instead of a `[key: string]: unknown` index signature**, at every level. A key the model doesn't declare, an alias included, moves into `extra`, so reading an undeclared key is a type error; `EbuyOpportunityRecord` rows parse `posted_at` and `closes_at` to `Date` too.
 
 ### Deprecated
 

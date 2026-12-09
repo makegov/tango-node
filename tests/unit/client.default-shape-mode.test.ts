@@ -112,7 +112,14 @@ describe("defaultShapeMode", () => {
     });
   });
 
-  const PARSED = { ...CONTRACT, award_date: new Date("2026-01-02"), total_contract_value: "1000", obligated: "750" };
+  const PARSED = {
+    ...CONTRACT,
+    award_date: new Date("2026-01-02"),
+    total_contract_value: "1000",
+    obligated: "750",
+    recipient: { ...CONTRACT.recipient, extra: {} },
+    extra: {},
+  };
 
   it("listContracts parses the API's wider rows in api_default mode, as the Contract type says", async () => {
     const { client } = makeClient("api_default");
@@ -126,7 +133,7 @@ describe("defaultShapeMode", () => {
     expect(await client.getContract("K1")).toEqual(PARSED);
   });
 
-  it("parses a shape: \"\" response the same way in minimal mode", async () => {
+  it('parses a shape: "" response the same way in minimal mode', async () => {
     const { client } = makeClient("minimal", CONTRACT);
     expect(await client.getContract("K1", { shape: "" })).toEqual(PARSED);
   });

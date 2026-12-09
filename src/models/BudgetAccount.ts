@@ -87,7 +87,8 @@ export interface BudgetAccount {
   unlinked_obligated?: number | null;
   unobligated_balance?: number | null;
   unobligated_pct?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `BudgetAccount.appendix`. */
@@ -104,7 +105,8 @@ export interface BudgetAccountAppendix {
   on_off_budget?: string | null;
   request?: Record<string, number | null> | null;
   subfunction_code?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `BudgetAccount.narratives`. */
@@ -131,7 +133,8 @@ export interface BudgetAccountNarrative {
   source_url?: string | null;
   subaccount_code?: string | null;
   subfunction_code?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One FY-specific File C source row behind a {@link BudgetSourceAnomaly}. Every property is optional. */

@@ -200,8 +200,8 @@ describe("TangoClient: assistance award lists", () => {
     expect(row.award_date).toEqual(new Date("2026-10-16"));
     expect(row.obligated).toBe("2003532");
     expect(row.face_value_of_loan).toBe("0");
-    expect(row.assistance_type).toEqual({ code: "F001", description: "Grant" });
-    expect(row.period_of_performance).toEqual({ start_date: new Date("2026-10-16"), current_end_date: new Date("2028-08-31") });
+    expect(row.assistance_type).toEqual({ code: "F001", description: "Grant", extra: {} });
+    expect(row.period_of_performance).toEqual({ start_date: new Date("2026-10-16"), current_end_date: new Date("2028-08-31"), extra: {} });
     expect(row.recipient).toMatchObject({ uei: "EKPQAJKKV549", business_types: [{ code: "A", description: "State Government" }] });
     expect((row.recipient as Record<string, unknown>).highest_owner).toEqual(AWARD.recipient?.highest_owner);
   });
@@ -218,7 +218,7 @@ describe("TangoClient: assistance award lists", () => {
     const p = url(calls).searchParams;
     expect(p.get("flat")).toBe("true");
     expect(p.get("joiner")).toBe("__");
-    expect(page.results[0]).toEqual({ key: KEY, recipient: { uei: "EKPQAJKKV549" } });
+    expect(page.results[0]).toEqual({ key: KEY, recipient: { uei: "EKPQAJKKV549", extra: {} }, extra: {} });
   });
 
   it("rejects a contract field the AssistanceAward schema doesn't have", async () => {
@@ -286,6 +286,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
         transaction_date: new Date("2026-10-16"),
         obligated: "2003532",
         last_modified_date: new Date("2026-10-19T17:21:07Z"),
+        extra: {},
       };
       expect(page.results[0]).toEqual(parsed);
     },
@@ -301,7 +302,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/listings/`);
     expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "10" });
     expect(url(calls, 1).searchParams.get("limit")).toBe("250");
-    expect(page.results).toEqual([{ ...row, obligated: "2003532", first_action_date: new Date("2026-10-16") }]);
+    expect(page.results).toEqual([{ ...row, obligated: "2003532", first_action_date: new Date("2026-10-16"), extra: {} }]);
   });
 
   it.each(GROUPS.flatMap(({ get, tx, listings }) => [get, tx, listings]))("%s rejects an empty key before issuing a request", async (name) => {

@@ -58,7 +58,7 @@ describe("PaginatedResponse.countType", () => {
       { headers: { "X-Results-CountType": "exact" }, body: { count: 1, next: null, previous: null, results: [{ key: "K1" }] } },
     ]);
     const res = await client.listOtas();
-    expect(Object.keys(res.results[0])).toEqual(["key"]);
+    expect(Object.keys(res.results[0])).toEqual(["key", "extra"]);
     expect(JSON.parse(JSON.stringify(res)).countType).toBe("exact");
   });
 });

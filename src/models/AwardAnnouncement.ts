@@ -52,7 +52,8 @@ export interface AwardAnnouncement {
   uuid?: string | null;
   /** What `amount` is, e.g. `face_value`, `ceiling`, `combined_ceiling`, `estimated_value`, `modification_value`, `cumulative_face_value` or `unknown`. */
   value_kind?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One awardee named in an announcement. */
@@ -63,5 +64,6 @@ export interface AwardAnnouncementAwardee {
   small_business?: boolean | null;
   /** Official releases print no UEI, so this is set only where one was resolved. */
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

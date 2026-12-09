@@ -26,7 +26,8 @@ export interface Forecast {
   source_system?: string | null;
   status?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Forecast.display`. */
@@ -43,7 +44,8 @@ export interface ForecastDisplay {
   set_aside?: string | null;
   status?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Forecast.organization`, `Grant.organization`, and `ProtestRecord.dockets.organization`. */
@@ -55,5 +57,6 @@ export interface AgencyOfficePayload {
   office_code?: string | null;
   office_name?: string | null;
   organization_id?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

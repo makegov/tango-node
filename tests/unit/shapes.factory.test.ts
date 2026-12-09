@@ -50,7 +50,7 @@ describe("ModelFactory", () => {
     const shaped = factory.createOne("Contract", spec, raw);
 
     expect(shaped.id).toBe("C-1");
-    expect(shaped.signed).toBeInstanceOf(Date);
-    expect(shaped.vendor).toEqual({ display_name: "Acme Corp" });
+    expect((shaped.extra as Record<string, unknown>).signed).toBeInstanceOf(Date);
+    expect((shaped.extra as Record<string, unknown>).vendor).toEqual({ display_name: "Acme Corp" });
   });
 });

@@ -8088,6 +8088,108 @@ export const LCAT_SCHEMA: FieldSchemaMap = {
   },
 };
 
+/** An eBuy row of `listOpportunities()`, which the API sends in a fixed form whatever the shape. */
+export const EBUY_OPPORTUNITY_SCHEMA: FieldSchemaMap = {
+  award_method: {
+    name: "award_method",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_agency: {
+    name: "buyer_agency",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_department: {
+    name: "buyer_department",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_name: {
+    name: "buyer_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  closes_at: {
+    name: "closes_at",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_type: {
+    name: "contract_type",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  description: {
+    name: "description",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  domain: {
+    name: "domain",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  posted_at: {
+    name: "posted_at",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  reference_number: {
+    name: "reference_number",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  request_id: {
+    name: "request_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  request_type: {
+    name: "request_type",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  set_aside_type: {
+    name: "set_aside_type",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  title: {
+    name: "title",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
 export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   Office: OFFICE_SCHEMA,
   Location: LOCATION_SCHEMA,
@@ -8180,4 +8282,5 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   Lcat: LCAT_SCHEMA,
   LcatIdv: LCAT_IDV_SCHEMA,
   LcatRecipient: LCAT_RECIPIENT_SCHEMA,
+  EbuyOpportunity: EBUY_OPPORTUNITY_SCHEMA,
 };

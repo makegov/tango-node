@@ -32,14 +32,16 @@ export interface Grant {
   status?: CodeDescription | null;
   synopsis?: Record<string, unknown> | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Grant.additional_info`. */
 export interface GrantAdditionalInfo {
   description?: string | null;
   link?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Grant.attachments`. */
@@ -50,7 +52,8 @@ export interface GrantAttachment {
   resource_id?: string | null;
   type?: string | null;
   url?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Grant.funding_details`. */
@@ -59,7 +62,8 @@ export interface GrantFundingDetails {
   award_floor?: number | null;
   estimated_total_funding?: number | null;
   expected_number_of_awards?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Grant.grantor_contact`. */
@@ -67,7 +71,8 @@ export interface GrantContact {
   email?: string | null;
   name?: string | null;
   phone?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Grant.important_dates`. */
@@ -79,5 +84,6 @@ export interface GrantImportantDates {
   posted_date?: Date | null;
   response_date?: Date | null;
   response_date_description?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

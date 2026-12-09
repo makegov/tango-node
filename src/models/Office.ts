@@ -17,5 +17,6 @@ export interface Office {
   name?: string | null;
   office_code?: string | null;
   office_name?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

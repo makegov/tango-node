@@ -391,7 +391,9 @@ describe("TangoClient — filter-surface catch-up", () => {
     });
     const resp = await client.listBudgetAccounts();
     const rows = resp.results as BudgetAccount[];
-    expect(rows[0].source_anomalies).toEqual([anomaly]);
+    expect(rows[0].source_anomalies).toEqual([
+      { ...anomaly, source: { ...anomaly.source, rows: [{ ...anomaly.source.rows[0], extra: {} }], extra: {} }, extra: {} },
+    ]);
     expect(rows[0].source_anomalies?.[0].source?.rows?.[0].piid).toBe("ABC123");
     expect(rows[1].source_anomalies).toEqual([]);
     expect(rows[1].account_category).toBe("credit_financing");

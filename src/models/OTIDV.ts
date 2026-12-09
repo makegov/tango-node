@@ -33,5 +33,6 @@ export interface OTIDV {
   total_contract_value?: string | null;
   transactions?: OTATransaction[] | null;
   type_of_ot_agreement?: CodeDescription | string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

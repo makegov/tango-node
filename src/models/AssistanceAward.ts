@@ -4,7 +4,8 @@ import type { AwardOfficers, CodeDescription, FiscalYearObligation, Organization
 export interface AssistanceListingRef {
   number?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -78,7 +79,8 @@ export interface AssistanceAward {
   transactions_count?: number | null;
   treasury_accounts_funding_this_award?: string | null;
   uri?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -96,14 +98,16 @@ export interface AssistanceAwardListing {
   obligated?: string | null;
   pragmatic_obligations?: string | null;
   transactions_count?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `AssistanceAward.period_of_performance`. */
 export interface AssistancePeriodOfPerformance {
   current_end_date?: Date | null;
   start_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** Where an assistance award is performed. `country` is ISO 3166 alpha-3. */
@@ -120,7 +124,8 @@ export interface AssistancePlaceOfPerformance {
   state_name?: string | null;
   zip_code?: string | null;
   zip_plus_four?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -142,7 +147,8 @@ export interface AssistanceRecipient {
   uei?: string | null;
   /** Tango's recipient identifier; for a recipient with a UEI it is the entity's uuid. */
   uuid?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The recipient record's address, plus the two congressional districts filed on this award. Null when every key is empty. */
@@ -161,7 +167,8 @@ export interface AssistanceRecipientAddress {
   state_or_province_code?: string | null;
   zip_code?: string | null;
   zip_code_plus4?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -189,7 +196,8 @@ export interface AssistanceTransaction {
   obligated?: string | null;
   pragmatic_obligations?: string | null;
   transaction_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**

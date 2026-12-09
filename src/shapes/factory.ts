@@ -6,6 +6,7 @@ import type { ShapeSpec } from "./types.js";
 import type { FieldSchema } from "./schemaTypes.js";
 import type { GeneratedField, GeneratedModel } from "./generator.js";
 import { TypeGenerator } from "./generator.js";
+import { modelTypeFor, withExtra } from "./modelKeys.js";
 import { SchemaRegistry } from "./schema.js";
 
 type AnyRecord = Record<string, unknown>;
@@ -50,20 +51,31 @@ export class ModelFactory {
 
   /**
    * Create a list of objects from a list response, parsed through `shapeSpec`, or against the model's whole schema when the request sent no shape.
+   * Keys the model's interface doesn't declare go in each object's `extra`.
    */
   createList(baseModelName: string, shapeSpec: ShapeSpec | null, rawItems: unknown[]): AnyRecord[] {
-    if (!shapeSpec) return rawItems.map((item, index) => this.createUnshaped(baseModelName, item, `index ${index}`));
-    const descriptor = this.typeGenerator.generateModelDescriptor(baseModelName, shapeSpec);
-    return rawItems.map((item, index) => this.createOneFromDescriptor(descriptor, item, `index ${index}`));
+    const descriptor = shapeSpec ? this.typeGenerator.generateModelDescriptor(baseModelName, shapeSpec) : null;
+    return rawItems.map((item, index) =>
+      this.placeExtra(
+        baseModelName,
+        descriptor ? this.createOneFromDescriptor(descriptor, item, `index ${index}`) : this.createUnshaped(baseModelName, item, `index ${index}`),
+      ),
+    );
   }
 
   /**
    * Create a single object from a detail response, parsed through `shapeSpec`, or against the model's whole schema when the request sent no shape.
    */
   createOne(baseModelName: string, shapeSpec: ShapeSpec | null, rawItem: unknown): AnyRecord {
-    if (!shapeSpec) return this.createUnshaped(baseModelName, rawItem, "root");
+    if (!shapeSpec) return this.placeExtra(baseModelName, this.createUnshaped(baseModelName, rawItem, "root"));
     const descriptor = this.typeGenerator.generateModelDescriptor(baseModelName, shapeSpec);
-    return this.createOneFromDescriptor(descriptor, rawItem, "root");
+    return this.placeExtra(baseModelName, this.createOneFromDescriptor(descriptor, rawItem, "root"));
+  }
+
+  // The model interface's declared keys stay on the object and every other key, an alias included, moves into `extra`, at every level.
+  private placeExtra(baseModelName: string, parsed: AnyRecord): AnyRecord {
+    const typeName = modelTypeFor(baseModelName);
+    return typeName ? withExtra(parsed, typeName) : parsed;
   }
 
   /** The registered schema a field's value parses with, or `null` for a scalar or freeform field. */

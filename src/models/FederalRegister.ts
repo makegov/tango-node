@@ -55,5 +55,6 @@ export interface FederalRegisterDocument {
   volume?: number | null;
   /** The document's plain text. Served by `getFederalRegisterDocument()` only, and only when named in `shape`; it can run to several MB. */
   full_text?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

@@ -144,7 +144,7 @@ describe("TangoClient: award announcements", () => {
     expect(row.text).toBe(ANNOUNCEMENT.text);
     expect(row.award_date).toBeInstanceOf(Date);
     expect(row.corrections).toEqual(ANNOUNCEMENT.corrections);
-    expect(row.awardees).toEqual([{ name: "Example Systems Corp.", uei: null, location: "Arlington, Virginia", small_business: true }]);
+    expect(row.awardees).toEqual([{ name: "Example Systems Corp.", uei: null, location: "Arlington, Virginia", small_business: true, extra: {} }]);
     expect((row.organization as { agency_name: string }).agency_name).toBe("Department of the Navy");
   });
 
@@ -152,7 +152,7 @@ describe("TangoClient: award announcements", () => {
     const { client, calls } = makeClient({ uuid: UUID, awardees: [{ name: "Example Systems Corp." }] });
     const row = await client.getAwardAnnouncement(UUID, { shape: "uuid,awardees(name)" });
     expect(params(calls).get("shape")).toBe("uuid,awardees(name)");
-    expect(row.awardees).toEqual([{ name: "Example Systems Corp." }]);
+    expect(row.awardees).toEqual([{ name: "Example Systems Corp.", extra: {} }]);
   });
 
   it("getAwardAnnouncement rejects an empty uuid before issuing a request", async () => {

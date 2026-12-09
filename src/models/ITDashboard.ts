@@ -29,7 +29,8 @@ export interface ITDashboardInvestment {
   uii?: string | null;
   updated_time?: Date | null;
   url?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `ITDashboardInvestment.details`. Its four code fields come from an untyped JSON column, so each arrives as a string or a number. */
@@ -47,7 +48,8 @@ export interface ITDashboardInvestmentDetails {
   public_urls?: string | null;
   shared_services_category?: string | null;
   shared_services_identifier?: string | number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `ITDashboardInvestment.funding`. */
@@ -64,5 +66,6 @@ export interface ITDashboardInvestmentFunding {
   fy2024_internal_funding?: string | null;
   fy2025_contribution?: string | null;
   fy2025_internal_funding?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

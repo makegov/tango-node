@@ -1,5 +1,5 @@
 import { DEFAULT_BASE_URL, ShapeConfig } from "./config.js";
-import { TangoEbuyAttachmentLinkError, TangoNotFoundError, TangoValidationError } from "./errors.js";
+import { TangoEbuyAttachmentLinkError, TangoValidationError } from "./errors.js";
 import { ModelFactory } from "./shapes/factory.js";
 import { ShapeParser } from "./shapes/parser.js";
 import type { ShapeSpec } from "./shapes/types.js";
@@ -1765,14 +1765,7 @@ export class TangoClient {
       throw new TangoValidationError("Agency code is required");
     }
 
-    const data = await this._get(`/api/agencies/${encodeURIComponent(code)}/`, options, { model: "Agency" });
-
-    if (!data) {
-      throw new TangoNotFoundError(`Agency '${code}' not found`, 404, data);
-    }
-
-    // In the Python client, this is normalized into an Agency model; here we return the raw payload.
-    return data;
+    return this._get(`/api/agencies/${encodeURIComponent(code)}/`, options, { model: "Agency" });
   }
 
   async listBusinessTypes(options: ListOptionsBase = {}): Promise<PaginatedResponse<BusinessType>> {
@@ -3803,7 +3796,7 @@ export class TangoClient {
     code: string,
     which: "awarding" | "funding",
     options: AgencyContractsOptions = {},
-  ): Promise<PaginatedResponse<AnyRecord>> {
+  ): Promise<PaginatedResponse<Contract>> {
     if (!code) throw new TangoValidationError("Agency code is required");
     return this._list(`/api/agencies/${encodeURIComponent(code)}/contracts/${which}/`, options, {
       paging: "cursor",
@@ -3936,10 +3929,10 @@ export class TangoClient {
     return this.modelFactory.createOne(baseModel, shapeSpec, prepared);
   }
 
-  // The API shapes only rows without a `domain` key: a combined listing's SAM row arrives unshaped and parses against the whole Opportunity schema, and an eBuy row keeps its own fixed form.
+  // The API shapes only rows without a `domain` key: a combined listing's SAM row arrives unshaped and parses against the whole Opportunity schema, and an eBuy row against its own fixed form.
   private materializeOpportunityRows(shapeSpec: ShapeSpec | null, rawItems: AnyRecord[], flat: boolean, joiner = "."): AnyRecord[] {
     return rawItems.map((row) => {
-      if (isEbuyOpportunity(row)) return row;
+      if (isEbuyOpportunity(row)) return this.materializeOne("EbuyOpportunity", null, row, flat, joiner);
       return this.materializeOne("Opportunity", "domain" in row ? null : shapeSpec, row, flat, joiner);
     });
   }

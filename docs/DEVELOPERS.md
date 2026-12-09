@@ -328,7 +328,7 @@ for (const raw of contracts.results) {
 }
 ```
 
-Aliased fields and keys the model doesn't name are still on the object: every model has a `[key: string]: unknown` index signature, so `c.vendor_name` reads as `unknown`.
+Keys the model doesn't declare, an aliased field included, are kept in the object's `extra`: a `vendor_name::vendor` field reads as `c.extra.vendor`. Every nested object has its own `extra`.
 
 ### Runtime validation catches bad shapes early
 
@@ -525,6 +525,8 @@ Shrink the baselines as gaps close — never grow them to silence a legitimate f
 `SchemaRegistry` merges the overlay over the curated explicit schemas; never edit `generatedOverlay.ts` by hand.
 It honors the same `TANGO_CONTRACT_PATH` env var / `--contract` flag as the two check scripts.
 CI regenerates the overlay and fails on any diff against the committed file, so a contract refresh or curated-schema change that alters generator output must land alongside a rerun of `npm run generate-shape-overlay`.
+
+**`npm run generate-model-keys`** (`scripts/generate-model-keys.ts`) regenerates `src/shapes/generatedModelKeys.ts` from the model interfaces with the TypeScript compiler: each interface's declared keys and the interface each object-valued key holds. The client keeps a response's declared keys on the object and moves every other key into its `extra`, so this table is what makes a returned object match its type. Rerun it after changing a model; CI fails on a diff, and never edit the file by hand.
 
 To refresh the vendored contract, run `npm run vendor-contract -- <path to the upstream contract>` (`-` reads stdin), then regenerate the overlay and re-run both gates.
 The script (`scripts/vendor-contract.ts`) vendors only the parts of the upstream contract the SDK consumes, dropping server-side implementation details; `--check` compares the vendored file against a source without writing.

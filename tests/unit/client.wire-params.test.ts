@@ -233,11 +233,11 @@ describe("joiner", () => {
       "uei",
     ],
   ])("%s rebuilds a flat row with the caller's joiner", async (name, call, nested, leaf) => {
-    const row = { key: "K1", [`${nested}__${leaf}`]: "V" };
+    const row = { case_id: "K1", [`${nested}__${leaf}`]: "V" };
     const { client } = makeClient(name.startsWith("get") ? row : { count: 1, next: null, previous: null, results: [row] });
     const result = (await call(client)) as Record<string, unknown> & { results?: Record<string, unknown>[] };
     const first = result.results ? result.results[0] : result;
-    expect(first).toMatchObject({ key: "K1", [nested]: { [leaf]: "V" } });
+    expect(first[nested]).toEqual({ [leaf]: "V", extra: {} });
     expect(Object.keys(first)).not.toContain(`${nested}__${leaf}`);
   });
 });

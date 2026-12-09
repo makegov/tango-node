@@ -7,7 +7,8 @@ export interface EntityBasic {
   display_name?: string | null;
   legal_business_name?: string | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -79,14 +80,16 @@ export interface Entity {
   workforce?: EntityWorkforce | null;
   /** @deprecated The API's entity shape has no `key`; entities are keyed by `uei`. */
   key?: string;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Entity.federal_obligations` and `Naics.federal_obligations`. */
 export interface FederalObligations {
   active?: Record<string, unknown> | null;
   total?: Record<string, unknown> | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Entity.highest_owner` and `Entity.immediate_owner`. */
@@ -94,7 +97,8 @@ export interface EntityOwner {
   cage_code?: string | null;
   legal_business_name?: string | null;
   uei?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Entity.mailing_address`. */
@@ -110,21 +114,24 @@ export interface EntityMailingAddress {
   state_or_province_code?: string | null;
   zip_code?: string | null;
   zip_code_plus4?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Entity.naics_codes`. */
 export interface EntityNaicsCode {
   code?: string | null;
   sba_small_business?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Entity.past_performance`. */
 export interface EntityPastPerformance {
   summary?: Record<string, unknown> | null;
   top_agencies?: Record<string, unknown>[] | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Entity.physical_address`. */
@@ -140,7 +147,8 @@ export interface EntityPhysicalAddress {
   state_or_province_code?: string | null;
   zip_code?: string | null;
   zip_code_plus4?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Entity.relationships`. */
@@ -152,7 +160,8 @@ export interface EntityRelationship {
   type?: string | null;
   uei?: string | null;
   verification_method?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `Entity.sba_business_types`. */
@@ -161,7 +170,8 @@ export interface EntitySbaBusinessType {
   description?: string | null;
   entry_date?: Date | null;
   exit_date?: Date | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `Entity.workforce`. */
@@ -170,5 +180,6 @@ export interface EntityWorkforce {
   location_count?: number | null;
   locations?: string[] | null;
   number_of_employees?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }

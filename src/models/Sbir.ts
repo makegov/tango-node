@@ -32,7 +32,8 @@ export interface SbirTopic {
   topic_number?: string | null;
   topic_url?: string | null;
   year?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `SbirTopic.grant`. */
@@ -41,7 +42,8 @@ export interface SbirTopicGrantRef {
   opportunity_number?: string | null;
   response_date?: Date | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `SbirTopic.opportunity`. */
@@ -50,7 +52,8 @@ export interface SbirTopicOpportunityRef {
   response_deadline?: Date | null;
   solicitation_number?: string | null;
   title?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** The payload of `SbirTopic.solicitation`. */
@@ -65,7 +68,8 @@ export interface SbirTopicSolicitationRef {
   start_date?: Date | null;
   title?: string | null;
   year?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /**
@@ -92,7 +96,8 @@ export interface SbirSolicitation {
   title?: string | null;
   topics?: SbirSolicitationTopicRef[] | null;
   year?: number | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `SbirSolicitation.documents`. */
@@ -105,7 +110,8 @@ export interface SbirSolicitationDocument {
   n_chars?: number | null;
   n_pages?: number | null;
   s3_key?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
 
 /** One entry of `SbirSolicitation.topics`. */
@@ -116,5 +122,6 @@ export interface SbirSolicitationTopicRef {
   topic_id?: string | null;
   topic_number?: string | null;
   topic_url?: string | null;
-  [key: string]: unknown;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
 }
