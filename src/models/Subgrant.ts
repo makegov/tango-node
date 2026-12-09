@@ -3,7 +3,7 @@ import type { EntityRef, SubawardOffice, SubawardPlaceOfPerformance, SubawardRec
 /**
  * A subgrant reported under a prime financial-assistance award (`/api/assistance/subgrants/`, the four `/api/assistance/{group}/{key}/subgrants/` routes, and `/api/entities/{uei}/subgrants/`).
  *
- * Every field is optional: the shape decides which ones the API returns. Rows are the API's JSON as sent, so dates are ISO strings and decimals are JSON numbers.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Subgrant {
   amount_suspect?: boolean | null;
@@ -27,7 +27,7 @@ export interface Subgrant {
   recipient_parent_id?: string | null;
   recipient_parent_uei?: string | null;
   recipient_uei?: string | null;
-  retired_at?: string | null;
+  retired_at?: Date | null;
   subgrant_details?: SubgrantDetails | null;
   subgrant_recipient?: SubawardRecipient | null;
   usaspending_permalink?: string | null;
@@ -37,7 +37,7 @@ export interface Subgrant {
 /** The payload of `Subgrant.fsrs_details`. */
 export interface SubgrantFsrsDetails {
   id?: string | null;
-  last_modified_date?: string | null;
+  last_modified_date?: Date | null;
   month?: number | null;
   year?: number | null;
   [key: string]: unknown;
@@ -52,7 +52,7 @@ export interface SubgrantOfficer {
 
 /** The payload of `Subgrant.subgrant_details`. */
 export interface SubgrantDetails {
-  action_date?: string | null;
+  action_date?: Date | null;
   amount?: number | null;
   description?: string | null;
   fiscal_year?: number | null;

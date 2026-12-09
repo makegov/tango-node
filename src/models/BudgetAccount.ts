@@ -5,7 +5,7 @@ import type { OrganizationOfficePayload } from "./Contract.js";
  *
  * One row per `(federal_account_symbol, fiscal_year)` covering the full budget lifecycle (requested -> enacted -> apportioned -> obligated -> outlayed), pre-computed ratios + trends, the contract/assistance/unlinked breakdown, and request-vs-actual contract spend.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface BudgetAccount {
   /** Account category: `"budgetary"` or `"credit_financing"` today. Treat as an open string. */
@@ -42,7 +42,7 @@ export interface BudgetAccount {
   contract_share_capped_flag?: boolean | null;
   contract_share_of_obligated?: number | null;
   contract_share_of_obligated_capped?: number | null;
-  created?: string | null;
+  created?: Date | null;
   /** File A fiscal period (1-12) this account-year's figures run through; the latest fiscal year is partial until it reaches 12. Null when the row has no File A data. */
   data_through_period?: number | null;
   enacted_ba?: number | null;
@@ -54,7 +54,7 @@ export interface BudgetAccount {
   federal_account_symbol?: string | null;
   fiscal_year?: number | null;
   id?: number | null;
-  modified?: string | null;
+  modified?: Date | null;
   n_contracts?: number | null;
   n_grants?: number | null;
   n_unique_contract_recipients?: number | null;
@@ -117,7 +117,7 @@ export interface BudgetAccountNarrative {
   appropriations_text?: string | null;
   budget_year?: number | null;
   bureau_title?: string | null;
-  date_issued?: string | null;
+  date_issued?: Date | null;
   federal_account_symbol?: string | null;
   fiscal_year?: number | null;
   fund_type?: string | null;

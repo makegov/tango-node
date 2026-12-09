@@ -1,7 +1,7 @@
 /**
  * A department, from `getDepartment()` and `listDepartments()`, and the `department` expand on agencies and offices.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Department {
   abbreviation?: string | null;

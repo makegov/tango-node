@@ -112,16 +112,23 @@ describe("defaultShapeMode", () => {
     });
   });
 
-  it("listContracts returns the API's wider rows unchanged in api_default mode", async () => {
+  const PARSED = { ...CONTRACT, award_date: new Date("2026-01-02"), total_contract_value: "1000", obligated: "750" };
+
+  it("listContracts parses the API's wider rows in api_default mode, as the Contract type says", async () => {
     const { client } = makeClient("api_default");
     const resp = await client.listContracts();
-    expect(resp.results).toEqual([CONTRACT]);
+    expect(resp.results).toEqual([PARSED]);
+    expect(resp.results[0].award_date?.getTime()).toBe(Date.UTC(2026, 0, 2));
   });
 
-  it("getContract returns the API's wider record unchanged in api_default mode", async () => {
+  it("getContract parses the API's wider record in api_default mode", async () => {
     const { client } = makeClient("api_default", CONTRACT);
-    const contract = await client.getContract("K1");
-    expect(contract).toEqual(CONTRACT);
+    expect(await client.getContract("K1")).toEqual(PARSED);
+  });
+
+  it("parses a shape: \"\" response the same way in minimal mode", async () => {
+    const { client } = makeClient("minimal", CONTRACT);
+    expect(await client.getContract("K1", { shape: "" })).toEqual(PARSED);
   });
 
   it("iterateContracts sends no shape on any page in api_default mode", async () => {

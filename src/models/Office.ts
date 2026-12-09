@@ -4,7 +4,7 @@ import type { AgencyRef } from "./Organization.js";
 /**
  * A contracting office, from `listOffices()` and `getOffice()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Office {
   agency?: AgencyRef | null;

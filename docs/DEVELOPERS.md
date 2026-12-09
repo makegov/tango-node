@@ -307,7 +307,7 @@ for (const c of contracts.results) {
 
 ## Type Safety and IDE Support
 
-Every list, get, and iterate method of a shaped resource returns that resource's model from `@makegov/tango-node/models`, so `client.listContracts()` resolves to `PaginatedResponse<Contract>`. A model's fields are the API's shape tree for the resource, all optional, because the shape decides which ones come back. Dates arrive as `Date` and decimals as strings from methods that parse the shaped response; methods that return the API's JSON as sent use the `WireValues` form of the model (ISO strings and numbers). The API reference's [Typed models](API_REFERENCE.md#typed-models) section lists which is which.
+Every list, get, and iterate method of a shaped resource returns that resource's model from `@makegov/tango-node/models`, so `client.listContracts()` resolves to `PaginatedResponse<Contract>`. A model's fields are the API's shape tree for the resource, all optional, because the shape decides which ones come back. Every method parses its response, shaped or not, so dates arrive as `Date` and decimals as strings; see the API reference's [Typed models](API_REFERENCE.md#typed-models).
 
 ### Narrowing to the fields you asked for
 

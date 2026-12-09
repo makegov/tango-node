@@ -127,13 +127,13 @@ describe("TangoClient: award announcements", () => {
   });
 
   it("parses dates and normalizes the amount on a list row", async () => {
-    const { client } = makeClient({ count: 1, next: null, previous: null, results: [ANNOUNCEMENT] });
+    const { text: _text, ...listRow } = ANNOUNCEMENT;
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [listRow] });
     const page = await client.listAwardAnnouncements();
     const row = page.results[0];
     expect(row.published_date).toBeInstanceOf(Date);
     expect(row.amount).toBe("125000000.00");
     expect(row.piids).toEqual(["N0001925C0070"]);
-    expect(row).not.toHaveProperty("text");
   });
 
   it("getAwardAnnouncement uses the uuid route and the comprehensive default", async () => {

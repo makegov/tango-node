@@ -1,19 +1,17 @@
-import type { ParsedValues, ValueMode } from "./values.js";
 import type { EntityBasic } from "./Entity.js";
 
 /**
  * A contract, from `listContracts()`, `getContract()`, `listIdvAwards()`, `listVehicleOrders()`, `listEntityContracts()`, `listAgencyAwardingContracts()`, and `listAgencyFundingContracts()`.
  *
  * Every field is optional: the shape decides which ones the API returns.
- * `V` is how dates and decimals arrive: `ParsedValues` (the default) where the client parses the response, `WireValues` from `listEntityContracts()` and the agency contract lists.
  */
-export interface Contract<V extends ValueMode = ParsedValues> {
-  award_date?: V["date"] | null;
+export interface Contract {
+  award_date?: Date | null;
   award_type?: CodeDescription | string | null;
   awarding_office?: OrganizationOfficePayload | null;
-  base_and_exercised_options_value?: V["decimal"] | null;
+  base_and_exercised_options_value?: string | null;
   commercial_item_acquisition_procedures?: CodeDescription | null;
-  competition?: Competition<V> | null;
+  competition?: Competition | null;
   consolidated_contract?: CodeDescription | null;
   contingency_humanitarian_or_peacekeeping_operation?: CodeDescription | null;
   contract_bundling?: CodeDescription | null;
@@ -42,13 +40,13 @@ export interface Contract<V extends ValueMode = ParsedValues> {
   naics_code?: number | null;
   number_of_actions?: number | null;
   number_of_offers_source?: string | null;
-  obligated?: V["decimal"] | null;
+  obligated?: string | null;
   /** Obligations per federal fiscal year, oldest first. Returned only when named in `shape`. The API sends null for a contract with no dated transactions, which the client's shaped response reads as `[]`, as it does for every nested list. Requires Tango API 5.11.0. */
-  obligations_by_fiscal_year?: FiscalYearObligation<V>[] | null;
-  officers?: AwardOfficers<V> | null;
+  obligations_by_fiscal_year?: FiscalYearObligation[] | null;
+  officers?: AwardOfficers | null;
   parent_award?: ParentAwardReference | null;
   performance_based_service_acquisition?: CodeDescription | null;
-  period_of_performance?: AwardPeriodOfPerformance<V> | null;
+  period_of_performance?: AwardPeriodOfPerformance | null;
   piid?: string | null;
   place_of_manufacture?: CodeDescription | null;
   place_of_performance?: PlaceOfPerformance | null;
@@ -64,14 +62,14 @@ export interface Contract<V extends ValueMode = ParsedValues> {
   simplified_procedures_for_certain_commercial_items?: string | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
-  subawards_summary?: SubawardsSummary<V> | null;
+  subawards_summary?: SubawardsSummary | null;
   subcontracting_plan?: CodeDescription | null;
-  total_contract_value?: V["decimal"] | null;
+  total_contract_value?: string | null;
   tradeoff_process?: CodeDescription | null;
-  transactions?: ContractTransaction<V>[] | null;
+  transactions?: ContractTransaction[] | null;
   type_of_set_aside_source?: string | null;
   undefinitized_action?: CodeDescription | null;
-  vehicle?: ContractVehicle<V> | null;
+  vehicle?: ContractVehicle | null;
   /** @deprecated Never returned by the API; removed in v2.0.0. */
   id?: string;
   /** @deprecated Never returned by the API; removed in v2.0.0. */
@@ -107,12 +105,12 @@ export interface OrganizationOfficePayload {
 }
 
 /** The payload of `Contract.competition`, `IDV.competition`, `Vehicle.awardees.competition`, and `Vehicle.awardees.orders.competition`. */
-export interface Competition<V extends ValueMode = ParsedValues> {
+export interface Competition {
   contract_type?: Record<string, unknown> | null;
   extent_competed?: Record<string, unknown> | null;
   number_of_offers_received?: number | null;
   other_than_full_and_open_competition?: Record<string, unknown> | null;
-  solicitation_date?: V["date"] | null;
+  solicitation_date?: Date | null;
   solicitation_identifier?: string | null;
   solicitation_procedures?: Record<string, unknown> | null;
   [key: string]: unknown;
@@ -136,23 +134,23 @@ export interface LegislativeMandates {
  *
  * `obligated` arrives as a JSON number; the client's shaped response parses it to a decimal string, as it does every money field. A de-obligation nets against its own year, so a year can be zero or negative.
  */
-export interface FiscalYearObligation<V extends ValueMode = ParsedValues> {
+export interface FiscalYearObligation {
   fiscal_year?: number | null;
-  obligated?: V["decimal"] | null;
+  obligated?: string | null;
   [key: string]: unknown;
 }
 
 /** The payload of `Contract.officers`, `IDV.officers`, `Vehicle.awardees.officers`, `Vehicle.awardees.orders.officers`, and 1 more. */
-export interface AwardOfficers<V extends ValueMode = ParsedValues> {
-  highly_compensated_officer_1_amount?: V["decimal"] | null;
+export interface AwardOfficers {
+  highly_compensated_officer_1_amount?: string | null;
   highly_compensated_officer_1_name?: string | null;
-  highly_compensated_officer_2_amount?: V["decimal"] | null;
+  highly_compensated_officer_2_amount?: string | null;
   highly_compensated_officer_2_name?: string | null;
-  highly_compensated_officer_3_amount?: V["decimal"] | null;
+  highly_compensated_officer_3_amount?: string | null;
   highly_compensated_officer_3_name?: string | null;
-  highly_compensated_officer_4_amount?: V["decimal"] | null;
+  highly_compensated_officer_4_amount?: string | null;
   highly_compensated_officer_4_name?: string | null;
-  highly_compensated_officer_5_amount?: V["decimal"] | null;
+  highly_compensated_officer_5_amount?: string | null;
   highly_compensated_officer_5_name?: string | null;
   [key: string]: unknown;
 }
@@ -165,10 +163,10 @@ export interface ParentAwardReference {
 }
 
 /** The payload of `Contract.period_of_performance`, `OTA.period_of_performance`, `OTIDV.period_of_performance`, and `Vehicle.awardees.orders.period_of_performance`. */
-export interface AwardPeriodOfPerformance<V extends ValueMode = ParsedValues> {
-  current_end_date?: V["date"] | null;
-  start_date?: V["date"] | null;
-  ultimate_completion_date?: V["date"] | null;
+export interface AwardPeriodOfPerformance {
+  current_end_date?: Date | null;
+  start_date?: Date | null;
+  ultimate_completion_date?: Date | null;
   [key: string]: unknown;
 }
 
@@ -184,30 +182,30 @@ export interface PlaceOfPerformance {
 }
 
 /** Subaward rollup attached to a contract (API `SubawardsSummary` schema). */
-export interface SubawardsSummary<V extends ValueMode = ParsedValues> {
+export interface SubawardsSummary {
   count?: number | null;
-  total_amount?: V["decimal"] | null;
+  total_amount?: string | null;
   [key: string]: unknown;
 }
 
 /** One entry of `Contract.transactions` and `Vehicle.awardees.orders.transactions`. */
-export interface ContractTransaction<V extends ValueMode = ParsedValues> {
+export interface ContractTransaction {
   action_type?: string | null;
   description?: string | null;
   modification_number?: string | null;
-  obligated?: V["decimal"] | null;
-  transaction_date?: V["date"] | null;
+  obligated?: string | null;
+  transaction_date?: Date | null;
   [key: string]: unknown;
 }
 
 /** The payload of `Contract.vehicle` and `Vehicle.awardees.orders.vehicle`. */
-export interface ContractVehicle<V extends ValueMode = ParsedValues> {
+export interface ContractVehicle {
   agency_id?: string | null;
-  award_date?: V["date"] | null;
+  award_date?: Date | null;
   contract_type?: string | null;
   description?: string[] | null;
   fiscal_year?: number | null;
-  last_date_to_order?: V["date"] | null;
+  last_date_to_order?: Date | null;
   naics_code?: number | null;
   psc_code?: string | null;
   set_aside?: string | null;

@@ -89,7 +89,7 @@ describe("subgrant lists", () => {
     });
   });
 
-  it("returns rows as the API sent them, typed as Subgrant", async () => {
+  it("returns rows parsed as Subgrant, unknown keys kept", async () => {
     const row = {
       award_key: "AK",
       prime_recipient: { uei: "P1", display_name: "Prime" },
@@ -99,10 +99,10 @@ describe("subgrant lists", () => {
     };
     const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
     const page = await client.listSubgrants();
-    expect(page.results).toEqual([row]);
+    expect(page.results).toEqual([{ ...row, subgrant_details: { action_date: new Date("2024-01-15"), amount: 1234.5 } }]);
     const first: Subgrant = page.results[0];
     expect(first.subgrant_details?.amount).toBe(1234.5);
-    expect(first.subgrant_details?.action_date).toBe("2024-01-15");
+    expect(first.subgrant_details?.action_date).toEqual(new Date("2024-01-15"));
     expect(first.zz_extra).toBe("kept");
   });
 

@@ -148,7 +148,7 @@ const contracts = await client.listContracts({
 When a call passes no `shape`, the client's `defaultShapeMode` picks what it sends:
 
 - `"minimal"` (the default) sends the method's `ShapeConfig` preset, a short field list such as `ShapeConfig.CONTRACTS_MINIMAL` for `listContracts()`. [`docs/SHAPES.md`](docs/SHAPES.md#shapeconfig-presets) lists each method's preset.
-- `"api_default"` sends no shape, so the API applies its own default fields, and the response comes back as the API sent it.
+- `"api_default"` sends no shape, so the API applies its own default fields; the client still parses the response, so dates are `Date`s and decimals strings either way.
 
 ```ts
 const client = new TangoClient({ defaultShapeMode: "api_default" });

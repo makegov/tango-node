@@ -1,7 +1,7 @@
 /**
  * A subaward reported under a prime contract, from `listSubawards()`, `getSubaward()`, `getContractSubawards()`, and `listEntitySubawards()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Subaward {
   amount_suspect?: boolean | null;
@@ -24,7 +24,7 @@ export interface Subaward {
   recipient_parent_id?: string | null;
   recipient_parent_uei?: string | null;
   recipient_uei?: string | null;
-  retired_at?: string | null;
+  retired_at?: Date | null;
   subaward_details?: SubawardDetails | null;
   subaward_recipient?: SubawardRecipient | null;
   usaspending_permalink?: string | null;
@@ -45,7 +45,7 @@ export interface SubawardOffice {
 /** The payload of `Subaward.fsrs_details`. */
 export interface SubawardFsrsDetails {
   id?: string | null;
-  last_modified_date?: string | null;
+  last_modified_date?: Date | null;
   month?: number | null;
   year?: number | null;
   [key: string]: unknown;
@@ -53,7 +53,7 @@ export interface SubawardFsrsDetails {
 
 /** One entry of `Subaward.highly_compensated_officers`. */
 export interface SubawardOfficer {
-  amount?: number | null;
+  amount?: string | null;
   name?: string | null;
   [key: string]: unknown;
 }
@@ -76,8 +76,8 @@ export interface EntityRef {
 
 /** The payload of `Subaward.subaward_details`. */
 export interface SubawardDetails {
-  action_date?: string | null;
-  amount?: number | null;
+  action_date?: Date | null;
+  amount?: string | null;
   description?: string | null;
   fiscal_year?: number | null;
   number?: string | null;

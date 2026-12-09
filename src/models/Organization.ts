@@ -1,7 +1,7 @@
 /**
  * An organization in the agency, department, and office hierarchy, from `listOrganizations()` and `getOrganization()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Organization {
   aac_code?: string | null;
@@ -35,14 +35,14 @@ export interface Organization {
   mod_status?: string | null;
   name?: string | null;
   obligation_rank?: number | null;
-  obligations?: number | null;
+  obligations?: string | null;
   parent?: OrganizationRef | null;
   parent_fh_key?: string | null;
   short_name?: string | null;
-  start_date?: string | null;
+  start_date?: Date | null;
   summary?: string | null;
-  total_obligations?: number | null;
-  tree_obligations?: number | null;
+  total_obligations?: string | null;
+  tree_obligations?: string | null;
   type?: string | null;
   [key: string]: unknown;
 }

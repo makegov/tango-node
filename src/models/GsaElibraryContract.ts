@@ -1,18 +1,16 @@
-import type { ParsedValues, ValueMode } from "./values.js";
 import type { EntityRef } from "./Subaward.js";
 
 /**
  * A GSA eLibrary schedule contract, from `listGsaElibraryContracts()` and `getGsaElibraryContract()`.
  *
  * Every field is optional: the shape decides which ones the API returns.
- * `V` is how dates and decimals arrive: `ParsedValues` (the default) from `getGsaElibraryContract()`, `WireValues` from `listGsaElibraryContracts()`.
  */
-export interface GsaElibraryContract<V extends ValueMode = ParsedValues> {
+export interface GsaElibraryContract {
   contract_number?: string | null;
   cooperative_purchasing?: boolean | null;
   disaster_recovery_purchasing?: boolean | null;
   file_urls?: unknown[] | null;
-  idv?: GsaElibraryContractIdv<V> | null;
+  idv?: GsaElibraryContractIdv | null;
   recipient?: EntityRef | null;
   schedule?: string | null;
   sins?: unknown[] | null;
@@ -22,8 +20,8 @@ export interface GsaElibraryContract<V extends ValueMode = ParsedValues> {
 }
 
 /** The payload of `GsaElibraryContract.idv`. */
-export interface GsaElibraryContractIdv<V extends ValueMode = ParsedValues> {
-  award_date?: V["date"] | null;
+export interface GsaElibraryContractIdv {
+  award_date?: Date | null;
   key?: string | null;
   [key: string]: unknown;
 }

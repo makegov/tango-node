@@ -29,7 +29,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`verbose` on `listSledOpportunities()`, `search` on `listVehicleAwardees()`, `joiner` on `getBudgetAccount()`**, and the subaward filters (`award_key`, `awarding_agency`, `funding_agency`, `fiscal_year` and its bounds, `prime_uei`, `sub_uei`, `recipient`) typed on `listEntitySubawards()`.
 - **An `iterate*` helper for every paginated list**: 51 new ones, each following `next` with its route's own `page` or `cursor`. `iterate()` accepts every list name and takes a sub-resource list's parent id first, as in `iterate("listEntityContracts", uei, options)`.
 - **Subgrants**: `listSubgrants()`, `getSubgrant()`, `listAssistance{Grant,Loan,DirectPayment,Other}Subgrants()`, and `listEntitySubgrants()`, with `iterate*` twins and typed `ListSubgrantsOptions`, returning the `Subgrant` model. Subgrants are subawards under grants; the API serves them only where enabled.
-- **Models for every shaped resource**, adding `OTA`, `OTIDV`, `Subaward`, `Subgrant`, `GsaElibraryContract`, `Lcat`, `Organization`, `Office`, `ITDashboardInvestment`, and one per lookup resource, plus `CodeDescription`, `ParsedValues`, `WireValues`, and `ValueMode`.
+- **Models for every shaped resource**, adding `OTA`, `OTIDV`, `Subaward`, `Subgrant`, `GsaElibraryContract`, `Lcat`, `Organization`, `Office`, `ITDashboardInvestment`, and one per lookup resource, plus `CodeDescription`.
 
 ### Changed
 
@@ -42,7 +42,6 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: 28 more methods send a default shape**, as tango-python does, so a call with no `shape` returns that preset's fields rather than the API's wider default; `docs/SHAPES.md` lists each method's preset. Pass `shape: ""` for the API's default.
 - **Behavior change: default `limit` matches tango-python.** The four assistance `…Listings()` methods page at 10 (was 25) and `getContractTransactions()` at 100 (was 25).
 - **List, get, and iterate methods return typed models, not `Record<string, unknown>`.** Fields follow the API's shape tree, all optional, and an index signature keeps aliased or new keys readable (see `docs/API_REFERENCE.md#typed-models`).
-- **Model dates and decimals match what each method returns.** Methods that parse the shaped response type them as `Date` and decimal strings, methods that return the API's JSON as sent as ISO strings and numbers, and `Contract`, `IDV`, and `GsaElibraryContract` take a `ValueMode` for both.
 - **Breaking for type-checked callers: the existing model interfaces changed shape.** Formerly required fields such as `IDV.key` and `Opportunity.title` are optional and most fields admit `null`, so code reading them as always present may need a check; `getAgency()` returns `Agency`, not `AgencyRecord`.
 - **Typed OR filters take an array.** About 70 filters the API reads as OR, such as `naics`, `uei`, `awarding_agency`, and `state`, are typed `string | string[]`, and every `ordering` takes an array of fields.
 
@@ -51,6 +50,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Options a route doesn't read are type errors and throw `TangoValidationError`** instead of being dropped: `page` on a keyset list, `cursor` on a page-numbered one (`listIdvTransactions()`'s deprecated one too), and shaping options on `listAgencies()` and `listSledOpportunityRevisions()`.
 - **`listContracts()` and `listIdvAwards()` reject `page`, `cursor`, `limit`, or a shaping key in the `filters` bag**, naming the option to pass instead. A `cursor` there overrode the typed one, so an iterator re-fetched the same page forever.
 - **A list in an untyped (index-signature) filter throws `TangoValidationError`.** The SDK can't know how the API reads it, so wrap it in the new `PipeParam`, `CommaParam`, or `RepeatedParam` (see `docs/API_REFERENCE.md`).
+- **Every method that returns a model parses its response**, `api_default` and `shape: ""` responses included, so dates are `Date`s and decimals strings. About 40 methods that returned ISO strings and numbers now parse, and validate a `shape` before sending it (see `docs/API_REFERENCE.md#typed-models`).
 
 ### Deprecated
 
@@ -61,6 +61,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`flat` rows come back nested on every method.** About 40 methods sent `flat` and `joiner` but returned the dotted keys, while their models describe nested objects; every method now rebuilds them with the caller's `joiner`.
+- **A key the shape didn't name is kept.** The shaped methods dropped any key the API sent outside the requested shape; it now stays on the row.
 - **`listSledOpportunities({ verbose: true })` returns the verbose fields.** It still sent the default shape, and the API reads `verbose` only when no shape is sent, so the option did nothing; it now sends no default shape, and `verbose` with a `shape` throws.
 - **Iterators start at the caller's `page` or `cursor`.** `iterate()` and every `iterate*` helper dropped both and always began at the first page, so a walk couldn't resume; the first request now sends them and later ones follow `next`.
 - **`flat`, `flatLists`, and `joiner` are sent when no shape is.** With `shape: ""` the shaped list and detail methods dropped them, though the API flattens unshaped responses too; they now go out in either `defaultShapeMode`, `joiner` still only with `flat`.

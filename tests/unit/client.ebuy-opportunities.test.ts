@@ -49,6 +49,8 @@ const SAM_ROW = {
   sam_url: "https://sam.gov/opp/0a1b2c3d4e5f60718293a4b5c6d7e8f9/view",
 };
 
+const SAM_ROW_PARSED = { ...SAM_ROW, response_deadline: new Date("2026-10-15T17:00:00Z") };
+
 describe("listOpportunities — eBuy and combined rows", () => {
   it("returns every field of an eBuy row as the API sent it, unknown keys included", async () => {
     const client = makeClient(page([EBUY_ROW]));
@@ -64,11 +66,11 @@ describe("listOpportunities — eBuy and combined rows", () => {
     }
   });
 
-  it("returns a combined listing's SAM row raw and its eBuy row typed, in the API's order", async () => {
+  it("parses a combined listing's SAM row against the whole schema and keeps its eBuy row typed, in the API's order", async () => {
     const client = makeClient(page([SAM_ROW, EBUY_ROW]));
     const res = await client.listOpportunities();
 
-    expect(res.results).toEqual([SAM_ROW, EBUY_ROW]);
+    expect(res.results).toEqual([SAM_ROW_PARSED, EBUY_ROW]);
     expect(res.results[0].notice_id).toBe(SAM_ROW.notice_id);
     expect(res.results[0].domain).toBe("sam");
     expect(res.results.map((row) => isEbuyOpportunity(row))).toEqual([false, true]);
@@ -87,12 +89,12 @@ describe("listOpportunities — eBuy and combined rows", () => {
     const res = await client.listOpportunities();
 
     const shaped = res.results[1];
-    expect(Object.keys(shaped).sort()).toEqual(["active", "opportunity_id", "response_deadline", "solicitation_number", "title"]);
+    expect(Object.keys(shaped).sort()).toEqual(["active", "notice_id", "opportunity_id", "response_deadline", "solicitation_number", "title"]);
     expect(shaped.response_deadline).toBeInstanceOf(Date);
     expect(res.results[0]).toEqual(EBUY_ROW);
   });
 
-  it("shapes a page with no domain key exactly as before", async () => {
+  it("shapes a page with no domain key, keeping a key the API sent outside the shape", async () => {
     const plain = {
       opportunity_id: "OPP-1",
       title: "Shaped",
@@ -111,6 +113,7 @@ describe("listOpportunities — eBuy and combined rows", () => {
         solicitation_number: "SOL-1",
         response_deadline: new Date("2026-10-15T17:00:00Z"),
         active: true,
+        notice_id: "not in the shape",
       },
     ]);
     expect(isEbuyOpportunity(res.results[0])).toBe(false);
@@ -121,7 +124,7 @@ describe("listOpportunities — eBuy and combined rows", () => {
     const rows: Record<string, unknown>[] = [];
     for await (const row of client.iterateOpportunities()) rows.push(row);
 
-    expect(rows).toEqual([SAM_ROW, EBUY_ROW]);
+    expect(rows).toEqual([SAM_ROW_PARSED, EBUY_ROW]);
   });
 });
 

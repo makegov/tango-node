@@ -206,6 +206,40 @@ describe("joiner", () => {
     const page = await client.listContracts({ shape: "key,recipient(display_name)", flat: true, joiner: "__" });
     expect((page.results[0].recipient as Record<string, unknown>).display_name).toBe("ACME");
   });
+
+  it.each([
+    [
+      "listOtas",
+      (c: TangoClient) => c.listOtas({ shape: "key,awarding_office(office_name)", flat: true, joiner: "__" }),
+      "awarding_office",
+      "office_name",
+    ],
+    [
+      "getSubaward",
+      (c: TangoClient) => c.getSubaward("S1", { shape: "key,prime_recipient(uei)", flat: true, joiner: "__" }),
+      "prime_recipient",
+      "uei",
+    ],
+    [
+      "listProtests",
+      (c: TangoClient) => c.listProtests({ shape: "case_id,organization(office_name)", flat: true, joiner: "__" }),
+      "organization",
+      "office_name",
+    ],
+    [
+      "listEntityContracts",
+      (c: TangoClient) => c.listEntityContracts("UEI1", { shape: "key,recipient(uei)", flat: true, joiner: "__" }),
+      "recipient",
+      "uei",
+    ],
+  ])("%s rebuilds a flat row with the caller's joiner", async (name, call, nested, leaf) => {
+    const row = { key: "K1", [`${nested}__${leaf}`]: "V" };
+    const { client } = makeClient(name.startsWith("get") ? row : { count: 1, next: null, previous: null, results: [row] });
+    const result = (await call(client)) as Record<string, unknown> & { results?: Record<string, unknown>[] };
+    const first = result.results ? result.results[0] : result;
+    expect(first).toMatchObject({ key: "K1", [nested]: { [leaf]: "V" } });
+    expect(Object.keys(first)).not.toContain(`${nested}__${leaf}`);
+  });
 });
 
 describe("pagination mode per route", () => {
@@ -294,43 +328,48 @@ describe("per-route params", () => {
     expect(urls).toHaveLength(1);
   });
 
-  const shaping = { shape: "code,name", flat: true, flatLists: true, joiner: "__" };
-  const shapingSent = { shape: "code,name", flat: "true", flat_lists: "true", joiner: "__" };
+  const shaping = (shape: string) => ({ shape, flat: true, flatLists: true, joiner: "__" });
+  const shapingSent = (shape: string) => ({ shape, flat: "true", flat_lists: "true", joiner: "__" });
 
   it.each([
-    ["getAgency", (c: TangoClient) => c.getAgency("4700", shaping), "/api/agencies/4700/"],
-    ["getAssistanceListing", (c: TangoClient) => c.getAssistanceListing("10.001", shaping), "/api/assistance_listings/10.001/"],
-    ["getBudgetAccount", (c: TangoClient) => c.getBudgetAccount(7, shaping), "/api/budget/accounts/7/"],
-    ["getBusinessType", (c: TangoClient) => c.getBusinessType("2X", shaping), "/api/business_types/2X/"],
-    ["getItDashboard", (c: TangoClient) => c.getItDashboard("UII1", shaping), "/api/itdashboard/UII1/"],
-    ["getMasSin", (c: TangoClient) => c.getMasSin("54151S", shaping), "/api/mas_sins/54151S/"],
-    ["getNaics", (c: TangoClient) => c.getNaics("541511", shaping), "/api/naics/541511/"],
-    ["getOrganization", (c: TangoClient) => c.getOrganization("ORG1", shaping), "/api/organizations/ORG1/"],
-    ["getOta", (c: TangoClient) => c.getOta("OTA1", shaping), "/api/otas/OTA1/"],
-    ["getOtidv", (c: TangoClient) => c.getOtidv("OT1", shaping), "/api/otidvs/OT1/"],
-    ["getProtest", (c: TangoClient) => c.getProtest("CASE1", shaping), "/api/protests/CASE1/"],
-    ["getPsc", (c: TangoClient) => c.getPsc("D302", shaping), "/api/psc/D302/"],
-    ["getSubaward", (c: TangoClient) => c.getSubaward("SUB1", shaping), "/api/subawards/SUB1/"],
-  ])("%s sends shape, flat, flat_lists, and joiner", async (_name, call, path) => {
-    const { client, urls } = makeClient({ code: "4700" });
-    await call(client);
+    ["getAgency", (c: TangoClient, s: string) => c.getAgency("4700", shaping(s)), "/api/agencies/4700/", "code,name"],
+    [
+      "getAssistanceListing",
+      (c: TangoClient, s: string) => c.getAssistanceListing("10.001", shaping(s)),
+      "/api/assistance_listings/10.001/",
+      "number,title",
+    ],
+    ["getBudgetAccount", (c: TangoClient, s: string) => c.getBudgetAccount(7, shaping(s)), "/api/budget/accounts/7/", "account_title,agency_name"],
+    ["getBusinessType", (c: TangoClient, s: string) => c.getBusinessType("2X", shaping(s)), "/api/business_types/2X/", "code,name"],
+    ["getItDashboard", (c: TangoClient, s: string) => c.getItDashboard("UII1", shaping(s)), "/api/itdashboard/UII1/", "uii,investment_title"],
+    ["getMasSin", (c: TangoClient, s: string) => c.getMasSin("54151S", shaping(s)), "/api/mas_sins/54151S/", "sin,title"],
+    ["getNaics", (c: TangoClient, s: string) => c.getNaics("541511", shaping(s)), "/api/naics/541511/", "code,description"],
+    ["getOrganization", (c: TangoClient, s: string) => c.getOrganization("ORG1", shaping(s)), "/api/organizations/ORG1/", "code,name"],
+    ["getOta", (c: TangoClient, s: string) => c.getOta("OTA1", shaping(s)), "/api/otas/OTA1/", "key,piid"],
+    ["getOtidv", (c: TangoClient, s: string) => c.getOtidv("OT1", shaping(s)), "/api/otidvs/OT1/", "key,piid"],
+    ["getProtest", (c: TangoClient, s: string) => c.getProtest("CASE1", shaping(s)), "/api/protests/CASE1/", "case_id,title"],
+    ["getPsc", (c: TangoClient, s: string) => c.getPsc("D302", shaping(s)), "/api/psc/D302/", "code,category"],
+    ["getSubaward", (c: TangoClient, s: string) => c.getSubaward("SUB1", shaping(s)), "/api/subawards/SUB1/", "key,award_key"],
+  ])("%s sends shape, flat, flat_lists, and joiner", async (_name, call, path, shape) => {
+    const { client, urls } = makeClient({});
+    await call(client, shape);
     expect(urls[0].pathname).toBe(path);
-    expect(Object.fromEntries(urls[0].searchParams)).toEqual(shapingSent);
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual(shapingSent(shape));
   });
 
   it.each([
-    ["listBusinessTypes", (c: TangoClient) => c.listBusinessTypes(shaping)],
-    ["listItDashboard", (c: TangoClient) => c.listItDashboard(shaping)],
-    ["listProtests", (c: TangoClient) => c.listProtests(shaping)],
-    ["listLcats", (c: TangoClient) => c.listLcats({ uei: "UEI1", ...shaping })],
-    ["listEntityLcats", (c: TangoClient) => c.listEntityLcats("UEI1", shaping)],
-    ["listIdvLcats", (c: TangoClient) => c.listIdvLcats("IDV1", shaping)],
-    ["listGsaElibraryContracts", (c: TangoClient) => c.listGsaElibraryContracts(shaping)],
-    ["getContractSubawards", (c: TangoClient) => c.getContractSubawards("K1", shaping)],
-  ])("%s sends shaping params with joiner", async (_name, call) => {
+    ["listBusinessTypes", (c: TangoClient, s: string) => c.listBusinessTypes(shaping(s)), "code,name"],
+    ["listItDashboard", (c: TangoClient, s: string) => c.listItDashboard(shaping(s)), "uii,investment_title"],
+    ["listProtests", (c: TangoClient, s: string) => c.listProtests(shaping(s)), "case_id,title"],
+    ["listLcats", (c: TangoClient, s: string) => c.listLcats({ uei: "UEI1", ...shaping(s) }), "uuid,labor_category"],
+    ["listEntityLcats", (c: TangoClient, s: string) => c.listEntityLcats("UEI1", shaping(s)), "uuid,labor_category"],
+    ["listIdvLcats", (c: TangoClient, s: string) => c.listIdvLcats("IDV1", shaping(s)), "uuid,labor_category"],
+    ["listGsaElibraryContracts", (c: TangoClient, s: string) => c.listGsaElibraryContracts(shaping(s)), "uuid,schedule"],
+    ["getContractSubawards", (c: TangoClient, s: string) => c.getContractSubawards("K1", shaping(s)), "key,award_key"],
+  ])("%s sends shaping params with joiner", async (_name, call, shape) => {
     const { client, urls } = makeClient();
-    await call(client);
-    expect(Object.fromEntries(urls[0].searchParams)).toMatchObject(shapingSent);
+    await call(client, shape);
+    expect(Object.fromEntries(urls[0].searchParams)).toMatchObject(shapingSent(shape));
   });
 
   it.each([
@@ -350,7 +389,7 @@ describe("per-route params", () => {
 
   it("listSledOpportunities sends verbose", async () => {
     const { client, urls } = makeClient();
-    await client.listSledOpportunities({ verbose: true, shape: "" });
+    await client.listSledOpportunities({ verbose: true });
     expect(urls[0].searchParams.get("verbose")).toBe("true");
     expect(urls[0].searchParams.has("shape")).toBe(false);
   });

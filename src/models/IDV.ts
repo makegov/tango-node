@@ -1,4 +1,3 @@
-import type { ParsedValues, ValueMode } from "./values.js";
 import type {
   AwardOfficers,
   CodeDescription,
@@ -16,14 +15,13 @@ import type { EntityBasic } from "./Entity.js";
  * An indefinite-delivery vehicle (IDV), from `listIdvs()`, `getIdv()`, `listIdvChildIdvs()`, `listVehicleAwardees()`, and `listEntityIdvs()`.
  *
  * Every field is optional: the shape decides which ones the API returns.
- * `V` is how dates and decimals arrive: `ParsedValues` (the default) where the client parses the response, `WireValues` from `listEntityIdvs()`.
  */
-export interface IDV<V extends ValueMode = ParsedValues> {
-  award_date?: V["date"] | null;
+export interface IDV {
+  award_date?: Date | null;
   awarding_office?: OrganizationOfficePayload | null;
-  awards?: IDVAward<V>[] | null;
+  awards?: IDVAward[] | null;
   commercial_item_acquisition_procedures?: string | null;
-  competition?: Competition<V> | null;
+  competition?: Competition | null;
   consolidated_contract?: string | null;
   contingency_humanitarian_or_peacekeeping_operation?: string | null;
   contract_bundling?: string | null;
@@ -42,7 +40,7 @@ export interface IDV<V extends ValueMode = ParsedValues> {
   fee_range_lower_value?: number | null;
   fee_range_upper_value?: number | null;
   fiscal_year?: number | null;
-  fixed_fee_value?: V["decimal"] | null;
+  fixed_fee_value?: string | null;
   foreign_funding?: string | null;
   funding_office?: OrganizationOfficePayload | null;
   government_furnished_property?: string | null;
@@ -59,14 +57,14 @@ export interface IDV<V extends ValueMode = ParsedValues> {
   naics_code?: number | null;
   number_of_actions?: number | null;
   number_of_offers_source?: string | null;
-  obligated?: V["decimal"] | null;
+  obligated?: string | null;
   /** The API always sends null on an IDV (read as `[]` by the client's shaped response), because an IDV's transactions report a running lifetime total rather than each action's obligation. Accepted in `shape` for parity with contracts. Requires Tango API 5.11.0. */
-  obligations_by_fiscal_year?: FiscalYearObligation<V>[] | null;
-  officers?: AwardOfficers<V> | null;
+  obligations_by_fiscal_year?: FiscalYearObligation[] | null;
+  officers?: AwardOfficers | null;
   ordering_procedure?: string | null;
   parent_award?: ParentAwardReference | null;
   performance_based_service_acquisition?: string | null;
-  period_of_performance?: IDVPeriodOfPerformance<V> | null;
+  period_of_performance?: IDVPeriodOfPerformance | null;
   piid?: string | null;
   place_of_performance?: PlaceOfPerformance | null;
   program_acronym?: string | null;
@@ -80,12 +78,12 @@ export interface IDV<V extends ValueMode = ParsedValues> {
   simplified_procedures_for_certain_commercial_items?: string | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
-  subawards_summary?: SubawardsSummary<V> | null;
+  subawards_summary?: SubawardsSummary | null;
   subcontracting_plan?: string | null;
-  total_contract_value?: V["decimal"] | null;
-  total_estimated_order_value?: V["decimal"] | null;
+  total_contract_value?: string | null;
+  total_estimated_order_value?: string | null;
   tradeoff_process?: string | null;
-  transactions?: IDVTransaction<V>[] | null;
+  transactions?: IDVTransaction[] | null;
   type_of_fee_for_use_of_service?: string | null;
   type_of_idc?: CodeDescription | string | null;
   undefinitized_action?: string | null;
@@ -95,23 +93,23 @@ export interface IDV<V extends ValueMode = ParsedValues> {
   uuid?: string | null;
   title?: string | null;
   order_count?: number | null;
-  idv_obligations?: V["decimal"] | null;
-  idv_contracts_value?: V["decimal"] | null;
+  idv_obligations?: string | null;
+  idv_contracts_value?: string | null;
   [key: string]: unknown;
 }
 
 /** One entry of `IDV.awards` and `Vehicle.awardees.awards`. */
-export interface IDVAward<V extends ValueMode = ParsedValues> {
-  award_date?: V["date"] | null;
-  base_and_exercised_options_value?: V["decimal"] | null;
+export interface IDVAward {
+  award_date?: Date | null;
+  base_and_exercised_options_value?: string | null;
   description?: string | null;
   fiscal_year?: number | null;
   key?: string | null;
   naics_code?: number | null;
-  obligated?: V["decimal"] | null;
+  obligated?: string | null;
   piid?: string | null;
   psc_code?: string | null;
-  total_contract_value?: V["decimal"] | null;
+  total_contract_value?: string | null;
   transactions?: Record<string, unknown>[] | null;
   [key: string]: unknown;
 }
@@ -132,18 +130,18 @@ export interface IDVGsaElibrary {
 }
 
 /** The payload of `IDV.period_of_performance` and `Vehicle.awardees.period_of_performance`. */
-export interface IDVPeriodOfPerformance<V extends ValueMode = ParsedValues> {
-  last_date_to_order?: V["date"] | null;
-  start_date?: V["date"] | null;
+export interface IDVPeriodOfPerformance {
+  last_date_to_order?: Date | null;
+  start_date?: Date | null;
   [key: string]: unknown;
 }
 
 /** One entry of `IDV.transactions` and `Vehicle.awardees.transactions`. */
-export interface IDVTransaction<V extends ValueMode = ParsedValues> {
+export interface IDVTransaction {
   action_type?: string | null;
   description?: string | null;
   modification_number?: string | null;
-  obligated?: V["decimal"] | null;
-  transaction_date?: V["date"] | null;
+  obligated?: string | null;
+  transaction_date?: Date | null;
   [key: string]: unknown;
 }

@@ -7604,6 +7604,490 @@ export const ASSISTANCE_AWARD_SCHEMA: FieldSchemaMap = {
   },
 };
 
+/** The payload of a subgrant's `subgrant_details` expand. */
+export const SUBGRANT_DETAILS_SCHEMA: FieldSchemaMap = {
+  action_date: {
+    name: "action_date",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  amount: {
+    name: "amount",
+    type: "float",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  description: {
+    name: "description",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  fiscal_year: {
+    name: "fiscal_year",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  number: {
+    name: "number",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  type: {
+    name: "type",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** The payload of a subgrant's `fsrs_details` expand. */
+export const SUBGRANT_FSRS_DETAILS_SCHEMA: FieldSchemaMap = {
+  id: {
+    name: "id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  last_modified_date: {
+    name: "last_modified_date",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  month: {
+    name: "month",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  year: {
+    name: "year",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** One entry of a subgrant's `highly_compensated_officers` expand. */
+export const SUBGRANT_OFFICER_SCHEMA: FieldSchemaMap = {
+  amount: {
+    name: "amount",
+    type: "float",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  name: {
+    name: "name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** The payload of a subgrant's `prime_recipient` expand. */
+export const SUBGRANT_PRIME_RECIPIENT_SCHEMA: FieldSchemaMap = {
+  display_name: {
+    name: "display_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  uei: {
+    name: "uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** The payload of a subgrant's `subgrant_recipient` expand. */
+export const SUBGRANT_RECIPIENT_SCHEMA: FieldSchemaMap = {
+  display_name: {
+    name: "display_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  duns: {
+    name: "duns",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  uei: {
+    name: "uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** A subgrant reported under a prime financial-assistance award (`/api/assistance/subgrants/` and its sibling routes). */
+export const SUBGRANT_SCHEMA: FieldSchemaMap = {
+  amount_suspect: {
+    name: "amount_suspect",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  assistance_listings: {
+    name: "assistance_listings",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  award_key: {
+    name: "award_key",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  awarding_office: {
+    name: "awarding_office",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "AwardOffice",
+  },
+  fain: {
+    name: "fain",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  fsrs_details: {
+    name: "fsrs_details",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SubgrantFsrsDetails",
+  },
+  funding_office: {
+    name: "funding_office",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "AwardOffice",
+  },
+  highly_compensated_officers: {
+    name: "highly_compensated_officers",
+    type: "list",
+    isOptional: true,
+    isList: true,
+    nestedModel: "SubgrantOfficer",
+  },
+  key: {
+    name: "key",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  place_of_performance: {
+    name: "place_of_performance",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SubawardPlaceOfPerformance",
+  },
+  place_of_performance_id: {
+    name: "place_of_performance_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  pop_cd_current: {
+    name: "pop_cd_current",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  pop_cd_original: {
+    name: "pop_cd_original",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  prime_assistance_group: {
+    name: "prime_assistance_group",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  prime_awardee_uei: {
+    name: "prime_awardee_uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  prime_recipient: {
+    name: "prime_recipient",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SubgrantPrimeRecipient",
+  },
+  prime_recipient_id: {
+    name: "prime_recipient_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  recipient_id: {
+    name: "recipient_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  recipient_parent_id: {
+    name: "recipient_parent_id",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  recipient_parent_uei: {
+    name: "recipient_parent_uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  recipient_uei: {
+    name: "recipient_uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  retired_at: {
+    name: "retired_at",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  subgrant_details: {
+    name: "subgrant_details",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SubgrantDetails",
+  },
+  subgrant_recipient: {
+    name: "subgrant_recipient",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SubgrantRecipient",
+  },
+  usaspending_permalink: {
+    name: "usaspending_permalink",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** The payload of a labor category's `idv` expand. */
+export const LCAT_IDV_SCHEMA: FieldSchemaMap = {
+  award_date: {
+    name: "award_date",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  key: {
+    name: "key",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  piid: {
+    name: "piid",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** The payload of a labor category's `recipient` expand. */
+export const LCAT_RECIPIENT_SCHEMA: FieldSchemaMap = {
+  display_name: {
+    name: "display_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  uei: {
+    name: "uei",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+/** A GSA CALC labor category rate (`/api/entities/{uei}/lcats/` and `/api/idvs/{key}/lcats/`). */
+export const LCAT_SCHEMA: FieldSchemaMap = {
+  business_size: {
+    name: "business_size",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "CodeDescription",
+  },
+  category: {
+    name: "category",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_end: {
+    name: "contract_end",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_start: {
+    name: "contract_start",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  current_price: {
+    name: "current_price",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  education_level: {
+    name: "education_level",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  experience_range: {
+    name: "experience_range",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  idv: {
+    name: "idv",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "LcatIdv",
+  },
+  labor_category: {
+    name: "labor_category",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  min_years_experience: {
+    name: "min_years_experience",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  recipient: {
+    name: "recipient",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "LcatRecipient",
+  },
+  schedule: {
+    name: "schedule",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  security_clearance: {
+    name: "security_clearance",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  sin: {
+    name: "sin",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  subcategory: {
+    name: "subcategory",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  uuid: {
+    name: "uuid",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  worksite: {
+    name: "worksite",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
 export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   Office: OFFICE_SCHEMA,
   Location: LOCATION_SCHEMA,
@@ -7687,4 +8171,13 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   SbirSolicitation: SBIR_SOLICITATION_SCHEMA,
   SbirSolicitationDocument: SBIR_SOLICITATION_DOCUMENT_SCHEMA,
   SbirSolicitationTopicRef: SBIR_SOLICITATION_TOPIC_REF_SCHEMA,
+  Subgrant: SUBGRANT_SCHEMA,
+  SubgrantDetails: SUBGRANT_DETAILS_SCHEMA,
+  SubgrantFsrsDetails: SUBGRANT_FSRS_DETAILS_SCHEMA,
+  SubgrantOfficer: SUBGRANT_OFFICER_SCHEMA,
+  SubgrantPrimeRecipient: SUBGRANT_PRIME_RECIPIENT_SCHEMA,
+  SubgrantRecipient: SUBGRANT_RECIPIENT_SCHEMA,
+  Lcat: LCAT_SCHEMA,
+  LcatIdv: LCAT_IDV_SCHEMA,
+  LcatRecipient: LCAT_RECIPIENT_SCHEMA,
 };

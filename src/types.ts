@@ -189,7 +189,7 @@ export interface AgencyRecord {
 /**
  * A bid protest case from GAO, the Court of Federal Claims (COFC), or SBA OHA, from `listProtests()` and `getProtest()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface ProtestRecord {
   /** The protested agency's name as the source publishes it. The resolved office is under `organization`. */
@@ -199,21 +199,21 @@ export interface ProtestRecord {
   case_number?: string | null;
   case_type?: string | null;
   challenged_party?: string | null;
-  decision_date?: string | null;
+  decision_date?: Date | null;
   decision_text?: string | null;
   decision_url?: string | null;
   decisions?: ProtestDecision[] | null;
   digest?: string | null;
   docket_url?: string | null;
   dockets?: ProtestDocket[] | null;
-  due_date?: string | null;
-  filed_date?: string | null;
+  due_date?: Date | null;
+  filed_date?: Date | null;
   judge?: string | null;
   naics_code?: string | null;
   organization?: OrganizationOfficePayload | null;
   outcome?: string | null;
   outcome_reason?: string | null;
-  posted_date?: string | null;
+  posted_date?: Date | null;
   /** The protester's name as the source publishes it. */
   protester?: string | null;
   resolved_agency?: ProtestResolvedAgency | null;
@@ -231,7 +231,7 @@ export interface ProtestRecord {
 /** One entry of `ProtestRecord.decisions`. */
 export interface ProtestDecision {
   courtlistener_url?: string | null;
-  decision_date?: string | null;
+  decision_date?: Date | null;
   document_type?: string | null;
   document_url?: string | null;
   judges?: string | null;
@@ -246,20 +246,20 @@ export interface ProtestDocket {
   case_number?: string | null;
   case_type?: string | null;
   challenged_party?: string | null;
-  decision_date?: string | null;
+  decision_date?: Date | null;
   decision_text?: string | null;
   decision_url?: string | null;
   digest?: string | null;
   docket_number?: string | null;
   docket_url?: string | null;
-  due_date?: string | null;
-  filed_date?: string | null;
+  due_date?: Date | null;
+  filed_date?: Date | null;
   judge?: string | null;
   naics_code?: string | null;
   organization?: AgencyOfficePayload | null;
   outcome?: string | null;
   outcome_reason?: string | null;
-  posted_date?: string | null;
+  posted_date?: Date | null;
   protester?: string | null;
   size_standard?: string | null;
   solicitation_number?: string | null;
@@ -289,14 +289,13 @@ export interface ProtestResolvedProtester {
 /**
  * A boards-of-contract-appeals decision (CBCA and ASBCA), from `listContractAppeals()` and `getContractAppeal()`.
  *
- * Every field is optional: the shape decides which ones the API returns, and `decision_text` is absent entirely below the Enterprise tier. The client returns rows as the API sends them, so dates are ISO strings.
+ * Every field is optional: the shape decides which ones the API returns, and `decision_text` is absent entirely below the Enterprise tier. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface ContractAppealRecord {
   appellant?: string | null;
   /** Deciding board — `cbca` (civilian) or `asbca` (defense). */
   board?: string | null;
-  /** ISO date. */
-  decision_date?: string | null;
+  decision_date?: Date | null;
   /** The date as the board published it, before parsing. */
   decision_date_raw?: string | null;
   /** Whether the published date needed repair to parse — `decision_date_raw` keeps the board's original string either way. */
@@ -312,8 +311,8 @@ export interface ContractAppealRecord {
   docket_raw?: string | null;
   docket_source?: string | null;
   document_id?: string | null;
-  /** ISO datetime of the first time Tango saw the decision on the board's listing. */
-  first_listed_at?: string | null;
+  /** The first time Tango saw the decision on the board's listing. */
+  first_listed_at?: Date | null;
   judge?: string | null;
   listed?: boolean | null;
   listing_url?: string | null;
@@ -332,8 +331,7 @@ export interface EbuyAttachmentRecord {
   doc_path?: string | null;
   /** The attachment's position on the request; pass it to `getEbuyAttachmentUrl()`. */
   doc_seq_num?: number | null;
-  /** ISO datetime. */
-  doc_session_date?: string | null;
+  doc_session_date?: Date | null;
   doc_type?: number | null;
   /**
    * The text extracted from the attachment's document. Requires Tango API 5.9.1+ and must be **named explicitly** — `attachments(*)` and the default detail shape do not carry it.
@@ -349,7 +347,7 @@ export interface EbuyAttachmentRecord {
 /**
  * A GSA eBuy request, from `listEbuyRequests()` and `getEbuyRequest()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  * `status` is frozen at the last-seen state — a request that closes stops appearing rather than getting a final row, so `Open` means "open the last time it was seen". Use `last_seen` for staleness.
  * The contract number a request was posted under is never returned.
  * `buyer_agency_code` and several buyer and contracting-officer fields are sparse on older requests.
@@ -367,21 +365,18 @@ export interface EbuyRequestRecord {
   buyer_email?: string | null;
   buyer_name?: string | null;
   buyer_user_id?: string | null;
-  cancel_date?: string | null;
-  /** ISO datetime. */
-  close_date?: string | null;
+  cancel_date?: Date | null;
+  close_date?: Date | null;
   commercial_type?: string | null;
   contract_type?: string | null;
   description?: string | null;
   detail_fetched?: boolean | null;
-  /** ISO datetime. */
-  first_seen?: string | null;
+  first_seen?: Date | null;
   follow_on?: boolean | null;
-  /** ISO datetime. */
-  issue_date?: string | null;
-  last_mod_date?: string | null;
-  /** ISO datetime of the last time the request was seen as active. */
-  last_seen?: string | null;
+  issue_date?: Date | null;
+  last_mod_date?: Date | null;
+  /** The last time the request was seen as active. */
+  last_seen?: Date | null;
   line_items?: Record<string, unknown>[] | null;
   link_count?: number | null;
   mod_version?: number | null;
@@ -397,8 +392,8 @@ export interface EbuyRequestRecord {
   ocs_title?: string | null;
   /** The buying office, in the same shape as other resources' awarding office. */
   organization?: OrganizationOfficePayload | null;
-  pop_end_date?: string | null;
-  pop_start_date?: string | null;
+  pop_end_date?: Date | null;
+  pop_start_date?: Date | null;
   qa_document_count?: number | null;
   /** The buyer's own solicitation number. */
   reference_number?: string | null;

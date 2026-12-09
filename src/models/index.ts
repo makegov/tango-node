@@ -134,4 +134,3 @@ export type {
   WebhookSamplePayloadSingleResponse,
   WebhookTestDeliveryResult,
 } from "./Webhooks.js";
-export type { ParsedValues, ValueMode, WireValues } from "./values.js";

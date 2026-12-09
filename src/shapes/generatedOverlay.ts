@@ -595,11 +595,7 @@ export const GENERATED_NESTED: Record<string, FieldSchemaMap> = {
     employee_limit: f("employee_limit", "str"),
     revenue_limit: f("revenue_limit", "int"),
   },
-  SubawardsSummary2: {
-    count: f("count", "str"),
-    total_amount: f("total_amount", "Decimal"),
-  },
-  SubgrantDetails: {
+  SubawardDetails2: {
     action_date: f("action_date", "date"),
     amount: f("amount", "str"),
     description: f("description", "str"),
@@ -607,10 +603,14 @@ export const GENERATED_NESTED: Record<string, FieldSchemaMap> = {
     number: f("number", "str"),
     type: f("type", "str"),
   },
-  SubgrantRecipient: {
+  SubawardRecipient: {
     display_name: f("display_name", "str"),
     duns: f("duns", "str"),
     uei: f("uei", "str"),
+  },
+  SubawardsSummary2: {
+    count: f("count", "str"),
+    total_amount: f("total_amount", "Decimal"),
   },
   Transactions: {
     action_type: f("action_type", "str"),

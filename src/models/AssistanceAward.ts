@@ -167,7 +167,7 @@ export interface AssistanceRecipientAddress {
 /**
  * One action on an assistance award: an element of the `transactions(...)` expand, or a row of the `/transactions/` sub-route.
  *
- * Money fields arrive as JSON numbers; the client's shaped response parses them to decimal strings. The sub-route returns rows unshaped, as the API sends them.
+ * Money fields arrive as JSON numbers, which the client returns as decimal strings.
  */
 export interface AssistanceTransaction {
   /** A number on the `/transactions/` sub-route, a string such as `"2027"` in the `transactions(...)` expand. */

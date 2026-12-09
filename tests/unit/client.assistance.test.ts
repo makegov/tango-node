@@ -67,7 +67,7 @@ const AWARD: AssistanceAward = {
   period_of_performance: { start_date: "2026-10-16", current_end_date: "2028-08-31" },
 };
 
-const TRANSACTION: AssistanceTransaction = {
+const TRANSACTION = {
   key: "6938_693JF72440048_-NONE-_20.933_-NONE-",
   modification_number: null,
   transaction_date: "2026-10-16",
@@ -280,7 +280,14 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
       expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/transactions/`);
       expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "100" });
       expect(Object.fromEntries(url(calls, 1).searchParams)).toEqual({ page: "2", limit: "1000" });
-      expect((page.results as AssistanceTransaction[])[0]).toEqual({ ...TRANSACTION, action_date_fiscal_year: 2027 });
+      const parsed: AssistanceTransaction = {
+        ...TRANSACTION,
+        action_date_fiscal_year: 2027,
+        transaction_date: new Date("2026-10-16"),
+        obligated: "2003532",
+        last_modified_date: new Date("2026-10-19T17:21:07Z"),
+      };
+      expect(page.results[0]).toEqual(parsed);
     },
   );
 
@@ -294,7 +301,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/listings/`);
     expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "10" });
     expect(url(calls, 1).searchParams.get("limit")).toBe("250");
-    expect(page.results).toEqual([row]);
+    expect(page.results).toEqual([{ ...row, obligated: "2003532", first_action_date: new Date("2026-10-16") }]);
   });
 
   it.each(GROUPS.flatMap(({ get, tx, listings }) => [get, tx, listings]))("%s rejects an empty key before issuing a request", async (name) => {

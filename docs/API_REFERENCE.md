@@ -32,7 +32,7 @@ Every list and get method of a shaped resource returns that resource's model fro
 When you pass no `shape`, the client's `defaultShapeMode` picks what a shaped method sends:
 
 - `"minimal"` (the default) sends the method's `ShapeConfig` preset, a short field list ([`SHAPES.md`](SHAPES.md#shapeconfig-presets) lists each method's).
-- `"api_default"` sends no shape, so the API applies its own default fields and the response comes back as the API sent it.
+- `"api_default"` sends no shape, so the API applies its own default fields; the client still parses the response against the resource's schema.
 
 ```ts
 const client = new TangoClient({ defaultShapeMode: "api_default" }); // or "minimal", the default
@@ -76,7 +76,7 @@ Fetch a single agency by its code.
 const agency = await client.getAgency("2000", { shape: "code,name,abbreviation" });
 ```
 
-Takes `shape`, `flat`, `flatLists`, and `joiner`. Returns the agency (`code`, `name`, `abbreviation`, `department`) as the API sent it.
+Takes `shape`, `flat`, `flatLists`, and `joiner`. Returns the agency (`code`, `name`, `abbreviation`, `department`).
 
 ---
 
@@ -520,7 +520,7 @@ Every list takes the same options (`ListSubgrantsOptions`), and the API rejects 
 | `recipient`                                | `string`           | Search by recipient, at least 2 characters.                                                                 |
 | `ordering`                                 | `string`           | `last_modified_date` or `-last_modified_date`.                                                              |
 
-The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. Every list and `getSubgrant()` default to `ShapeConfig.SUBGRANTS_MINIMAL` (`award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)`), and rows come back as the API sent them, typed as `Subgrant`. Each list has an `iterate*` twin, e.g. `iterateSubgrants()` and `iterateEntitySubgrants(uei)`.
+The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. Every list and `getSubgrant()` default to `ShapeConfig.SUBGRANTS_MINIMAL` (`award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)`), and rows come back typed as `Subgrant`, with dates parsed. Each list has an `iterate*` twin, e.g. `iterateSubgrants()` and `iterateEntitySubgrants(uei)`.
 
 ---
 
@@ -605,7 +605,7 @@ const transactions = await client.listAssistanceGrantTransactions("ASST_NON_693J
 const listings = await client.listAssistanceGrantListings("ASST_NON_693JF72440048_069");
 ```
 
-An award's transactions, latest first, and its money broken out by assistance listing, primary listing first. Both are page-numbered (`page`, `limit`) and unshaped: rows come back as the API sends them, typed `AssistanceTransaction` and `AssistanceAwardListing`. Transactions default to 100 per page and cap at 500; listings default to 25 and cap at 100.
+An award's transactions, latest first, and its money broken out by assistance listing, primary listing first. Both are page-numbered (`page`, `limit`) and unshaped; rows come back typed `AssistanceTransaction` and `AssistanceAwardListing`, with dates parsed and money as decimal strings. Transactions default to 100 per page and cap at 500; listings default to 25 and cap at 100.
 
 ---
 
@@ -1115,7 +1115,7 @@ const revisions = await client.listSledOpportunityRevisions(id, { kind: "deadlin
 
 Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`, plus `page` and `limit`.
 
-The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, and passing one throws `TangoValidationError`; and each row comes back as the API sends it, with `observed_at` as an ISO string, `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
+The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, and passing one throws `TangoValidationError`. Each row carries `observed_at` (parsed to a `Date`), `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
 
 `observed_at` is the scrape that saw the change, not the date the agency made it. No state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions, resolution is that state's crawl cadence, and history starts when Tango began reading the jurisdiction rather than when the solicitation was posted.
 
@@ -1706,8 +1706,7 @@ for (const entry of filters.awarding_agency ?? []) {
 Each shaped resource has a model in `@makegov/tango-node/models`, and its list, get, and iterate methods return it. A model's fields are the API's shape tree for that resource, nested expands included.
 
 - **Every field is optional.** The shape decides which fields the API returns, so read each one as possibly absent or `null`.
-- **Dates and decimals follow the method.** A method that parses the shaped response returns dates as `Date` and decimals as strings. A method that returns the API's JSON as sent (the OTA, OT IDV, subaward, subgrant, protest, contract-appeal, eBuy, budget-account, IT Dashboard, organization, and lookup methods, and the entity and agency sub-resource lists) returns ISO strings and JSON numbers, and its model types them that way.
-- **`Contract`, `IDV`, and `GsaElibraryContract` come both ways.** They take a `ValueMode` parameter: `Contract` (that is, `Contract<ParsedValues>`) from `listContracts()`, and `Contract<WireValues>` from `listEntityContracts()`, `listAgencyAwardingContracts()`, and `listAgencyFundingContracts()`.
+- **Every method parses.** Dates come back as `Date` and decimals as strings from every method that returns a model, whether the request sent a `ShapeConfig` preset, your own `shape`, or no shape at all (`defaultShapeMode: "api_default"` or `shape: ""`); a response without a shape is parsed against the resource's whole schema. A `flat` response is rebuilt into nested objects with your `joiner` first.
 - **Nothing is dropped from the type.** Every model has a `[key: string]: unknown` index signature, so an aliased field (`recipient::vendor(...)`) or a field the API adds later is still readable, as `unknown`.
 
 ```ts
@@ -1718,5 +1717,5 @@ c.obligated; // string | null | undefined
 c.recipient?.display_name; // string | null | undefined
 
 const held = await client.listEntityContracts("ABCDEF123456");
-held.results[0].award_date; // string | null | undefined (Contract<WireValues>)
+held.results[0].award_date; // Date | null | undefined, as on every method
 ```

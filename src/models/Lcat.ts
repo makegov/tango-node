@@ -4,14 +4,14 @@ import type { EntityRef } from "./Subaward.js";
 /**
  * A labor category rate from GSA CALC, from `listLcats()`, `listEntityLcats()`, and `listIdvLcats()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them, so dates are ISO strings and decimals are JSON numbers.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Lcat {
   business_size?: CodeDescription | null;
   category?: string | null;
-  contract_end?: string | null;
-  contract_start?: string | null;
-  current_price?: number | null;
+  contract_end?: Date | null;
+  contract_start?: Date | null;
+  current_price?: string | null;
   education_level?: string | null;
   experience_range?: string | null;
   idv?: LcatIdv | null;
@@ -29,7 +29,7 @@ export interface Lcat {
 
 /** The payload of `Lcat.idv`. */
 export interface LcatIdv {
-  award_date?: string | null;
+  award_date?: Date | null;
   key?: string | null;
   piid?: string | null;
   [key: string]: unknown;

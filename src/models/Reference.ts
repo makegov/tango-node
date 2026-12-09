@@ -3,7 +3,7 @@ import type { FederalObligations } from "./Entity.js";
 /**
  * A NAICS code, from `listNaics()` and `getNaics()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Naics {
   code?: number | null;
@@ -23,7 +23,7 @@ export interface NaicsSizeStandards {
 /**
  * A product and service code (PSC), from `listPsc()` and `getPsc()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Psc {
   category?: string | null;
@@ -46,7 +46,7 @@ export interface PscCurrent {
   excludes?: string | null;
   includes?: string | null;
   name?: string | null;
-  start_date?: string | null;
+  start_date?: Date | null;
   [key: string]: unknown;
 }
 
@@ -54,18 +54,18 @@ export interface PscCurrent {
 export interface PscHistorical {
   active?: boolean | null;
   description?: string | null;
-  end_date?: string | null;
+  end_date?: Date | null;
   excludes?: string | null;
   includes?: string | null;
   name?: string | null;
-  start_date?: string | null;
+  start_date?: Date | null;
   [key: string]: unknown;
 }
 
 /**
  * A GSA Multiple Award Schedule special item number (SIN), from `listMasSins()` and `getMasSin()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface MasSin {
   description?: string | null;
@@ -89,7 +89,7 @@ export interface MasSin {
 /**
  * A SAM.gov business type, from `listBusinessTypes()` and `getBusinessType()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface BusinessType {
   code?: string | null;
@@ -100,16 +100,16 @@ export interface BusinessType {
 /**
  * An assistance listing (CFDA program), from `listAssistanceListings()` and `getAssistanceListing()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client returns rows as the API sends them.
+ * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface AssistanceListing {
   applicant_eligibility?: string | null;
-  archived_date?: string | null;
+  archived_date?: Date | null;
   benefit_eligibility?: string | null;
   number?: string | null;
   objectives?: string | null;
   popular_name?: string | null;
-  published_date?: string | null;
+  published_date?: Date | null;
   title?: string | null;
   [key: string]: unknown;
 }

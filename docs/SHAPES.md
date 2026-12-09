@@ -137,7 +137,7 @@ When a call passes no `shape`, the client's `defaultShapeMode` decides what goes
 | Mode                  | Sends                                                                                              |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
 | `"minimal"` (default) | The method's constant from [ShapeConfig Presets](#shapeconfig-presets)                             |
-| `"api_default"`       | No shape, so the API applies its own default fields and the response comes back as the API sent it |
+| `"api_default"`       | No shape, so the API applies its own default fields; the response is parsed against the resource's schema |
 
 `"minimal"` is the default: each method's preset is the SDK's own short field list, so a call without a `shape` stays small. To get the API's defaults instead, set the mode when you build the client:
 
@@ -169,7 +169,7 @@ When `flat: true` is passed, the Tango API returns dotted key names instead of n
 // SDK unflattens to: { recipient: { display_name: "Acme" } }
 ```
 
-You can override the separator character (default `"."`) with the `joiner` option. `joiner` is sent only alongside `flat`, and the SDK rebuilds nested objects with the same separator. Methods that return rows raw (OTAs, OT IDVs, subawards, organizations, budget accounts, and the lookups) leave flat keys as the API sent them.
+You can override the separator character (default `"."`) with the `joiner` option. `joiner` is sent only alongside `flat`, and every method rebuilds nested objects with the same separator before parsing the response.
 
 ---
 

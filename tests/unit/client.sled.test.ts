@@ -171,7 +171,7 @@ describe("TangoClient — SLED revisions", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("returns rows as the API sent them", async () => {
+  it("parses observed_at to a Date", async () => {
     const row = {
       observed_at: "2026-09-12T14:03:00Z",
       sequence: 3,
@@ -181,7 +181,7 @@ describe("TangoClient — SLED revisions", () => {
     };
     const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
     const page = await client.listSledOpportunityRevisions("abc");
-    expect(page.results).toEqual([row]);
+    expect(page.results).toEqual([{ ...row, observed_at: new Date("2026-09-12T14:03:00Z") }]);
   });
 
   it("reaches enrichment rows, which the revisions(*) expand excludes", async () => {

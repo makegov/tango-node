@@ -37,9 +37,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, "..");
 const VENDORED_CONTRACT_PATH = path.join(REPO_ROOT, "contracts", "filter_shape_contract.json");
-const DEFAULT_CONTRACT_PATH = process.env.TANGO_CONTRACT_PATH
-  ? path.resolve(process.env.TANGO_CONTRACT_PATH)
-  : VENDORED_CONTRACT_PATH;
+const DEFAULT_CONTRACT_PATH = process.env.TANGO_CONTRACT_PATH ? path.resolve(process.env.TANGO_CONTRACT_PATH) : VENDORED_CONTRACT_PATH;
 const DEFAULT_BASELINE_PATH = path.join(REPO_ROOT, "contracts", "shape_coverage_baseline.json");
 
 // Contract resource key -> SDK model name in the explicit schema registry.
@@ -88,6 +86,11 @@ export const RESOURCE_TO_MODEL: Record<string, string> = {
   "sbir/solicitations": "SbirSolicitation",
   "sled/opportunities": "SledOpportunity",
   "sled/forecasts": "SledForecast",
+  "assistance/subgrants": "Subgrant",
+  assistance_direct_payments_subgrants: "Subgrant",
+  entities_subgrants: "Subgrant",
+  entities_lcats: "Lcat",
+  idvs_lcats: "Lcat",
 };
 
 // ---------------------------------------------------------------------------
@@ -110,13 +113,7 @@ export interface Contract {
 }
 
 export interface Finding {
-  kind:
-    | "missing_field"
-    | "missing_expand"
-    | "expand_flat"
-    | "unresolved_node"
-    | "unmapped_resource"
-    | "contract_missing_shape";
+  kind: "missing_field" | "missing_expand" | "expand_flat" | "unresolved_node" | "unmapped_resource" | "contract_missing_shape";
   resource: string;
   path: string;
   name?: string;
@@ -143,12 +140,7 @@ function tryGetSchema(registry: SchemaRegistry, modelName: string | undefined): 
 export function collectGaps(contract: Contract, registry: SchemaRegistry | null): Finding[] {
   const findings: Finding[] = [];
 
-  const walk = (
-    resource: string,
-    nodePath: string,
-    node: ShapeNode,
-    schema: FieldSchemaMap | null,
-  ): void => {
+  const walk = (resource: string, nodePath: string, node: ShapeNode, schema: FieldSchemaMap | null): void => {
     // A node the SDK can't resolve to a schema — its whole subtree is uncheckable.
     if (schema === null) {
       findings.push({ kind: "unresolved_node", resource, path: nodePath || "(root)" });
@@ -287,14 +279,10 @@ function printGrouped(title: string, findings: Finding[]): void {
   for (const res of [...byRes.keys()].sort()) {
     const rows = byRes.get(res)!;
     process.stdout.write(`  ${res} (${rows.length}):\n`);
-    const sorted = [...rows].sort((a, b) =>
-      `${a.path}|${a.name ?? ""}`.localeCompare(`${b.path}|${b.name ?? ""}`),
-    );
+    const sorted = [...rows].sort((a, b) => `${a.path}|${a.name ?? ""}`.localeCompare(`${b.path}|${b.name ?? ""}`));
     for (const f of sorted) {
       const extra = f.sub_nodes ? `  (+${f.sub_nodes} sub-nodes)` : "";
-      process.stdout.write(
-        f.name ? `      ${f.path} -> ${f.name}${extra}\n` : `      ${f.path}\n`,
-      );
+      process.stdout.write(f.name ? `      ${f.path} -> ${f.name}${extra}\n` : `      ${f.path}\n`);
     }
   }
 }
@@ -325,9 +313,7 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
 
   if (opts.updateBaseline) {
     writeBaseline(baselinePath, findings);
-    process.stdout.write(
-      `Wrote ${path.relative(REPO_ROOT, baselinePath)} with ${findings.length} known gaps.\n`,
-    );
+    process.stdout.write(`Wrote ${path.relative(REPO_ROOT, baselinePath)} with ${findings.length} known gaps.\n`);
     return 0;
   }
 
@@ -337,13 +323,7 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
   const fixed = [...baseline].filter((k) => !currentKeys.has(k)).sort();
 
   if (opts.json) {
-    process.stdout.write(
-      JSON.stringify(
-        { new: newFindings, total: findings.length, baseline: baseline.size, fixed },
-        null,
-        2,
-      ) + "\n",
-    );
+    process.stdout.write(JSON.stringify({ new: newFindings, total: findings.length, baseline: baseline.size, fixed }, null, 2) + "\n");
     return newFindings.length > 0 ? 1 : 0;
   }
 
@@ -351,9 +331,7 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
     `Shape coverage: ${findings.length} total gaps, ${baseline.size} baselined, ${newFindings.length} NEW, ${fixed.length} fixed since baseline.\n`,
   );
   if (fixed.length > 0) {
-    process.stdout.write(
-      `\n${fixed.length} baselined gap(s) now fixed — run --update-baseline to shrink the baseline:\n`,
-    );
+    process.stdout.write(`\n${fixed.length} baselined gap(s) now fixed — run --update-baseline to shrink the baseline:\n`);
     for (const k of fixed) process.stdout.write(`      ${k}\n`);
   }
   if (newFindings.length === 0) {
@@ -363,9 +341,7 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
 
   const contractGaps = newFindings.filter((f) => f.kind === "contract_missing_shape");
   if (contractGaps.length > 0) {
-    process.stdout.write(
-      "\n*** CONTRACT DEFECT — these resources support shaping but publish no shape tree ***\n",
-    );
+    process.stdout.write("\n*** CONTRACT DEFECT — these resources support shaping but publish no shape tree ***\n");
     printGrouped("RESOURCES WITH NO SHAPE TREE", contractGaps);
     process.stdout.write(
       "\n  This is an upstream problem, not an SDK one: the vendored contract understates\n" +
@@ -375,9 +351,7 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
     );
   }
 
-  process.stdout.write(
-    "\n*** NEW shape-coverage drift (Tango exposes these; the SDK schema does not) ***\n",
-  );
+  process.stdout.write("\n*** NEW shape-coverage drift (Tango exposes these; the SDK schema does not) ***\n");
   printGrouped(
     "MISSING FIELDS",
     newFindings.filter((f) => f.kind === "missing_field"),
@@ -398,9 +372,7 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
     "UNMAPPED RESOURCES",
     newFindings.filter((f) => f.kind === "unmapped_resource"),
   );
-  process.stdout.write(
-    "\nFix the SDK schema (src/shapes/explicitSchemas.ts), or if intentional, run --update-baseline.\n",
-  );
+  process.stdout.write("\nFix the SDK schema (src/shapes/explicitSchemas.ts), or if intentional, run --update-baseline.\n");
   return 1;
 }
 
@@ -419,9 +391,7 @@ function main(): number {
     } else if (arg.startsWith("--contract=")) {
       opts.contractPath = path.resolve(arg.slice("--contract=".length));
     } else if (arg === "-h" || arg === "--help") {
-      process.stdout.write(
-        "Usage: tsx scripts/check-shape-coverage.ts [--update-baseline] [--json] [--contract PATH]\n",
-      );
+      process.stdout.write("Usage: tsx scripts/check-shape-coverage.ts [--update-baseline] [--json] [--contract PATH]\n");
       return 0;
     }
   }

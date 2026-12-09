@@ -215,8 +215,8 @@ describe("entity business_types is a list of {code, description}", () => {
     expect(res.results[0].business_types).toEqual(BUSINESS_TYPES);
   });
 
-  it("getEntity projects a single field out of each business type", async () => {
-    const { client } = makeClient({ uei: "UEI123", business_types: BUSINESS_TYPES });
+  it("getEntity reads a business_types(code) expand as a list", async () => {
+    const { client } = makeClient({ uei: "UEI123", business_types: [{ code: "2X" }, { code: "A6" }] });
     const entity = await client.getEntity("UEI123", { shape: "uei,business_types(code)" });
     expect(entity.business_types).toEqual([{ code: "2X" }, { code: "A6" }]);
   });
