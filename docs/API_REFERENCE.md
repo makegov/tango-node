@@ -491,7 +491,7 @@ const sub = await client.getSubaward("SUBAWARD_KEY", { shape: "award_key,subawar
 
 ## Subgrants
 
-Subawards reported under federal grants and cooperative agreements, from USAspending. The API serves these routes only where subgrants are enabled, and returns 404 elsewhere.
+Subawards reported under federal grants and cooperative agreements, from USAspending.
 
 ### `listSubgrants(options?)` / `getSubgrant(key, options?)`
 
