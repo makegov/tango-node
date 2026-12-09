@@ -197,7 +197,9 @@ export class HttpClient {
       retryBackoffMs = 250,
     } = options;
 
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    let trimmedBaseUrl = baseUrl;
+    while (trimmedBaseUrl.endsWith("/")) trimmedBaseUrl = trimmedBaseUrl.slice(0, -1);
+    this.baseUrl = trimmedBaseUrl;
     this.apiKey = apiKey;
     this.timeoutMs = timeoutMs;
     this.retries = Math.max(0, retries);
