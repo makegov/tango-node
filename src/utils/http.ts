@@ -215,10 +215,7 @@ export class HttpClient {
   /**
    * Execute a single HTTP attempt without retry/backoff logic.
    *
-   * Returns either a parsed success body, or throws a Tango* error. When the
-   * error is potentially retryable (5xx, 408, a 429 asking for at most 10 s, a
-   * timeout, or a network failure), the thrown error carries `__retryable = true`
-   * plus an optional `__retryAfterMs` with the server's requested wait.
+   * Returns the parsed body or throws a Tango* error; a retryable one carries `__retryable` and, when the server asked for a wait, `__retryAfterMs`.
    */
   private async attemptRequest<T>(options: RequestOptions): Promise<T> {
     const { method, path, query, body, redirect } = options;

@@ -2963,7 +2963,7 @@ export class TangoClient {
   // Lookups
   // ---------------------------------------------------------------------------
 
-  /** Raw list for a page-numbered route: sends `page` and `limit`, the shaping params (the caller's shape, else `defaultShape`), and the remaining filters. */
+  /** Raw list for a page-numbered route: sends `page`, `limit`, the shaping params, and the remaining filters. */
   private async _genericPaginatedList(
     path: string,
     options: AnyRecord = {},
@@ -2997,9 +2997,7 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>(data);
   }
 
-  /**
-   * Adds the shaping params to a request whose rows come back raw (unmaterialized): the caller's shape (else `defaultShape`; an empty string sends none), `flat` with its `joiner`, and `flat_lists`.
-   */
+  /** Adds the shaping params for a raw request: the caller's shape, else `defaultShape` (`""` sends none), plus `flat` with its `joiner` and `flat_lists`. */
   private applyShapeParams(params: AnyRecord, options: AnyRecord, defaultShape: string | null = null): void {
     const { shape, flat, flatLists, joiner } = options;
     const shapeToUse = shape ?? defaultShape;
@@ -3210,9 +3208,6 @@ export class TangoClient {
 
   // ---------------------------------------------------------------------------
   // Subgrants (subawards under federal grants and cooperative agreements)
-  //
-  // The API serves these routes only where subgrants are enabled and returns
-  // 404 elsewhere. The lists are page-numbered and reject unknown params.
   // ---------------------------------------------------------------------------
 
   /** List subgrants (`/api/assistance/subgrants/`). Defaults to `ShapeConfig.SUBGRANTS_MINIMAL`; retired reports are hidden unless `include_retired` is `true`. */

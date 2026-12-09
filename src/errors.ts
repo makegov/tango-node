@@ -153,7 +153,7 @@ export class TangoRateLimitError extends TangoAPIError {
     return detail ? limitTypeFromDetail(detail) : null;
   }
 
-  /** Seconds to wait before the limit lets a request through: the body's `wait_in_seconds`, else the `Retry-After` header, never capped; `null` when the API sent neither. A daily lockout can report many hours. */
+  /** Seconds until the limit lets a request through: the body's `wait_in_seconds`, else `Retry-After`, never capped; `null` when the API sent neither. */
   get waitInSeconds(): number | null {
     const data = this.responseData;
     if (isRecord(data)) {

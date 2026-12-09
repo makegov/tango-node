@@ -134,7 +134,7 @@ export const ShapeConfig = {
   // Default for listContractAppeals(). Mirrors the API's own list default.
   CONTRACT_APPEALS_MINIMAL: "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url",
 
-  // Default for getContractAppeal(). Mirrors the API's own retrieve default; `decision_text` is left out because it runs to ~100K characters and needs an Enterprise plan.
+  // Default for getContractAppeal(), the API's retrieve default; omits `decision_text` (~100K characters, Enterprise only).
   CONTRACT_APPEALS_COMPREHENSIVE:
     "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url," +
     "docket_raw,docket_source,decision_date_repaired,decision_type_raw," +
@@ -146,7 +146,7 @@ export const ShapeConfig = {
     "buyer_agency_code,reference_number,issue_date,close_date,attachment_count," +
     "link_count,last_seen",
 
-  // Default for getEbuyRequest(). Mirrors the API's own retrieve default; `extracted_text` is left out because document bodies are large and the API serves them only when named.
+  // Default for getEbuyRequest(), the API's retrieve default; omits `extracted_text`, which the API serves only when named.
   EBUY_REQUESTS_COMPREHENSIVE:
     "rfq_id,request_type,title,description,schedule,sin,status,buyer_name," +
     "buyer_agency,buyer_agency_code,buyer_email,buyer_user_id,reference_number," +
