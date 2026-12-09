@@ -158,6 +158,11 @@ const SHAPE_CONFIG_ENTRIES: ShapeEntry[] = [
   { shapeName: "ASSISTANCE_AWARDS_MINIMAL", modelName: "AssistanceAward" },
   { shapeName: "AWARD_ANNOUNCEMENTS_MINIMAL", modelName: "AwardAnnouncement" },
   { shapeName: "AWARD_ANNOUNCEMENTS_COMPREHENSIVE", modelName: "AwardAnnouncement" },
+  { shapeName: "BUDGET_ACCOUNTS_MINIMAL", modelName: "BudgetAccount" },
+  { shapeName: "CONTRACT_APPEALS_MINIMAL", modelName: "ContractAppeal" },
+  { shapeName: "CONTRACT_APPEALS_COMPREHENSIVE", modelName: "ContractAppeal" },
+  { shapeName: "EBUY_REQUESTS_MINIMAL", modelName: "EbuyRequest" },
+  { shapeName: "EBUY_REQUESTS_COMPREHENSIVE", modelName: "EbuyRequest" },
 ];
 
 // ---------------------------------------------------------------------------

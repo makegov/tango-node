@@ -200,3 +200,43 @@ describe("ShapeConfig parity with Python SDK", () => {
     });
   });
 });
+
+describe("ShapeConfig presets added for API 5.20.0 parity", () => {
+  it.each([
+    ["SUBGRANTS_MINIMAL", "award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)"],
+    ["CONTRACT_APPEALS_MINIMAL", "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url"],
+    [
+      "CONTRACT_APPEALS_COMPREHENSIVE",
+      "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url,docket_raw,docket_source,decision_date_repaired,decision_type_raw,listing_year,first_listed_at,listed,text_status,text_char_count",
+    ],
+    [
+      "EBUY_REQUESTS_MINIMAL",
+      "rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency,buyer_agency_code,reference_number,issue_date,close_date,attachment_count,link_count,last_seen",
+    ],
+    [
+      "BUDGET_ACCOUNTS_MINIMAL",
+      "id,federal_account_symbol,fiscal_year,data_through_period,agency_code,agency_name,bureau_name,account_title,bea_category,on_off_budget,subfunction_code,account_category,requested_ba,enacted_ba,apportioned,obligated_total,outlayed_total,unobligated_balance,contract_obligated,attribution_status,attribution_confidence,contract_obligated_estimated,contract_share_of_obligated_capped,assistance_obligated,obligated_to_apportioned_pct_capped,obligated_to_enacted_pct_capped,outlayed_to_obligated_pct_capped,ba_growth_next_year_pct,source_anomalies",
+    ],
+  ])("%s has the canonical value", (name, value) => {
+    expect((ShapeConfig as Record<string, string>)[name]).toBe(value);
+  });
+
+  it.each(["SLED_OPPORTUNITIES_MINIMAL", "SLED_OPPORTUNITIES_COMPREHENSIVE"])("%s carries delisted_at after status_reason", (name) => {
+    expect((ShapeConfig as Record<string, string>)[name]).toContain("status,status_reason,delisted_at,");
+  });
+
+  it.each([
+    ["BUDGET_ACCOUNTS_MINIMAL", "BudgetAccount"],
+    ["CONTRACT_APPEALS_MINIMAL", "ContractAppeal"],
+    ["CONTRACT_APPEALS_COMPREHENSIVE", "ContractAppeal"],
+    ["EBUY_REQUESTS_MINIMAL", "EbuyRequest"],
+    ["EBUY_REQUESTS_COMPREHENSIVE", "EbuyRequest"],
+    ["SLED_OPPORTUNITIES_COMPREHENSIVE", "SledOpportunity"],
+  ] as const)("%s parses and every field exists on %s", (presetName, modelName) => {
+    const spec = new ShapeParser().parse((ShapeConfig as Record<string, string>)[presetName]);
+    const schema = new SchemaRegistry().getSchema(modelName);
+    for (const field of spec.fields) {
+      expect(schema.fields[field.name], `${modelName}.${field.name}`).toBeDefined();
+    }
+  });
+});

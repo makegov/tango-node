@@ -118,6 +118,46 @@ export const ShapeConfig = {
   // Note: API does not accept "id" or "amount" in shape (unknown_field). Use only accepted fields.
   SUBAWARDS_MINIMAL: "award_key,prime_recipient(uei,display_name),subaward_recipient(uei,display_name)",
 
+  // Default for the subgrant methods (listSubgrants(), getSubgrant(), ...); the subgrant twin of SUBAWARDS_MINIMAL.
+  SUBGRANTS_MINIMAL: "award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)",
+
+  // Default for listBudgetAccounts() and getBudgetAccount(). Mirrors the API's own default.
+  BUDGET_ACCOUNTS_MINIMAL:
+    "id,federal_account_symbol,fiscal_year,data_through_period,agency_code,agency_name," +
+    "bureau_name,account_title,bea_category,on_off_budget,subfunction_code,account_category," +
+    "requested_ba,enacted_ba,apportioned,obligated_total,outlayed_total,unobligated_balance," +
+    "contract_obligated,attribution_status,attribution_confidence,contract_obligated_estimated," +
+    "contract_share_of_obligated_capped,assistance_obligated,obligated_to_apportioned_pct_capped," +
+    "obligated_to_enacted_pct_capped,outlayed_to_obligated_pct_capped,ba_growth_next_year_pct," +
+    "source_anomalies",
+
+  // Default for listContractAppeals(). Mirrors the API's own list default.
+  CONTRACT_APPEALS_MINIMAL: "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url",
+
+  // Default for getContractAppeal(). Mirrors the API's own retrieve default; `decision_text` is left out because it runs to ~100K characters and needs an Enterprise plan.
+  CONTRACT_APPEALS_COMPREHENSIVE:
+    "uuid,board,docket_numbers,decision_date,appellant,judge,decision_type,url," +
+    "docket_raw,docket_source,decision_date_repaired,decision_type_raw," +
+    "listing_year,first_listed_at,listed,text_status,text_char_count",
+
+  // Default for listEbuyRequests()
+  EBUY_REQUESTS_MINIMAL:
+    "rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency," +
+    "buyer_agency_code,reference_number,issue_date,close_date,attachment_count," +
+    "link_count,last_seen",
+
+  // Default for getEbuyRequest(). Mirrors the API's own retrieve default; `extracted_text` is left out because document bodies are large and the API serves them only when named.
+  EBUY_REQUESTS_COMPREHENSIVE:
+    "rfq_id,request_type,title,description,schedule,sin,status,buyer_name," +
+    "buyer_agency,buyer_agency_code,buyer_email,buyer_user_id,reference_number," +
+    "award_method,contract_type,commercial_type,follow_on,source_sought,issue_date," +
+    "close_date,cancel_date,last_mod_date,pop_start_date,pop_end_date,oco_name," +
+    "oco_title,oco_agency,oco_phone,oco_aac,ocs_name,ocs_title,ocs_agency,ocs_phone," +
+    "ocs_aac,amendment_count,mod_version,qa_document_count,attachment_count," +
+    "link_count,amendments,line_items,addresses,detail_fetched,first_seen,last_seen," +
+    "organization(*)," +
+    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date)",
+
   // Default for listGsaElibraryContracts()
   GSA_ELIBRARY_CONTRACTS_MINIMAL: "uuid,contract_number,schedule,recipient(display_name,uei),idv(key,award_date)",
 
@@ -156,7 +196,7 @@ export const ShapeConfig = {
   // (median ~550 chars, tail past 120k), so it is not in the list default.
   SLED_OPPORTUNITIES_MINIMAL:
     "opportunity_id,solicitation_number,solicitation_type,title,state," +
-    "jurisdiction,agency,status,status_reason,posted_date,response_deadline," +
+    "jurisdiction,agency,status,status_reason,delisted_at,posted_date,response_deadline," +
     "source_url,has_documents,first_seen_at,last_change_seen_at",
 
   // Default for getSledOpportunity(). `attachments(*)` deliberately does not pull
@@ -166,7 +206,7 @@ export const ShapeConfig = {
   SLED_OPPORTUNITIES_COMPREHENSIVE:
     "opportunity_id,solicitation_number,solicitation_type," +
     "solicitation_type_source,title,description,state,jurisdiction,agency," +
-    "status,status_reason,status_computed_at,source_status,source_url," +
+    "status,status_reason,delisted_at,status_computed_at,source_status,source_url," +
     "posted_date,response_deadline,response_deadline_original," +
     "bid_opening_date,bid_opening_raw,category_codes,has_documents," +
     "first_seen_at,last_seen_at,last_change_seen_at," +

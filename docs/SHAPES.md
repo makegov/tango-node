@@ -106,6 +106,12 @@ import { TangoClient, ShapeConfig } from "@makegov/tango-node";
 | `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`             | `listAssistanceGrants()` / `getAssistanceGrant()` and the loans, direct-payments and other-assistance equivalents |
 | `ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL`           | `listAwardAnnouncements()`  |
 | `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`     | `getAwardAnnouncement()`    |
+| `ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`               | `listBudgetAccounts()` / `getBudgetAccount()` |
+| `ShapeConfig.CONTRACT_APPEALS_MINIMAL`              | `listContractAppeals()`     |
+| `ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE`        | `getContractAppeal()`       |
+| `ShapeConfig.EBUY_REQUESTS_MINIMAL`                 | `listEbuyRequests()`        |
+| `ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE`           | `getEbuyRequest()`          |
+| `ShapeConfig.SUBGRANTS_MINIMAL`                     | `listSubgrants()` / `getSubgrant()` and the per-award and per-entity subgrant lists |
 
 These are plain strings — you can use them directly or as a starting point:
 

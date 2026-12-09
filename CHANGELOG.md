@@ -20,6 +20,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - **`detail`, `code`, and `issues` on every `TangoAPIError`**, whatever the status; `issues` used to exist only on a 400. `code` is always a string, even where the API sends an integer, and `issues` is an empty array when the body has none.
 - **`TangoRateLimitError.waitInSeconds`**: the full wait the API asked for, from the body's `wait_in_seconds` or else `Retry-After`, never capped.
+- **`ShapeConfig.BUDGET_ACCOUNTS_MINIMAL`, `CONTRACT_APPEALS_MINIMAL`, `CONTRACT_APPEALS_COMPREHENSIVE`, `EBUY_REQUESTS_MINIMAL`, `EBUY_REQUESTS_COMPREHENSIVE`, and `SUBGRANTS_MINIMAL`**, with tango-python's values; `BUDGET_ACCOUNTS_MINIMAL` equals the API's own budget-account default.
 
 ### Changed
 
@@ -28,6 +29,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: a 429 asking for more than 10 seconds raises at once.** `Retry-After` was capped at 10 seconds, so a daily-limit lockout was slept on and retried 3 times before failing; it now throws `TangoRateLimitError` immediately with the full wait in `waitInSeconds`.
 - **`limitType` reports `"premium_daily"`** for a per-endpoint premium daily budget, matching tango-python; it used to report `"daily"`.
 - **Behavior change: `limit` is no longer capped client-side.** Every list sent at most 100 (500 on transactions) whatever the caller passed; the SDK now sends `limit` as given and the API clamps it to the route's own maximum, which is higher on reference lists and on keyset lists for enterprise plans.
+- **`ShapeConfig.SLED_OPPORTUNITIES_MINIMAL` and `SLED_OPPORTUNITIES_COMPREHENSIVE` include `delisted_at`**, matching tango-python, so the SLED defaults say when a portal stopped listing a solicitation.
 
 ### Fixed
 
