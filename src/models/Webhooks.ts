@@ -1,11 +1,17 @@
+/** A webhook endpoint as the API returns it. `custom_headers`, `destination_type`, and `auth_token` are write-only, so no response carries them. */
 export interface WebhookEndpoint {
   id: string;
   name: string;
   callback_url: string;
-  secret?: string;
+  /** The endpoint's HMAC signing secret; every response carries it. */
+  secret: string;
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  /** Why the endpoint was disabled, such as an administrator's pause or a maintenance freeze; `""` while it is active. */
+  disabled_reason: string;
+  /** When the endpoint was disabled, or `null`. */
+  disabled_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface WebhookEndpointCreateInput {
@@ -46,8 +52,8 @@ export interface WebhookAlert {
   frequency: string;
   cron_expression: string | null;
   status: "active" | "paused";
-  created_at: string;
-  last_checked_at: string | null;
+  created_at: Date;
+  last_checked_at: Date | null;
   match_count: number;
 }
 
@@ -68,12 +74,12 @@ export interface WebhookTestDeliveryResult {
   endpoint_url?: string;
   message?: string;
   error?: string;
-  response_body?: string;
   test_payload?: Record<string, unknown>;
 }
 
 export interface WebhookSampleDelivery {
-  timestamp: string;
+  timestamp: Date;
+  delivery_id: string;
   events: Array<Record<string, unknown>>;
 }
 

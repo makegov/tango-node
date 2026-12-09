@@ -5,6 +5,7 @@ import { ShapeParser } from "./shapes/parser.js";
 import type { ShapeSpec } from "./shapes/types.js";
 import { isEbuyOpportunity, isRecord } from "./utils/guards.js";
 import { CommaParam, COUNT_TYPE_KEY, HttpClient, PipeParam, RepeatedParam } from "./utils/http.js";
+import { parseDateTime } from "./utils/dates.js";
 import { unflattenResponse } from "./utils/unflatten.js";
 import {
   ApiKeyRecord,
@@ -274,6 +275,36 @@ function parseResolvedAgencies(meta: AnyRecord | null): Record<string, Array<Rec
 function parseUpstreamWarnings(raw: AnyRecord | null): string[] | null {
   const warnings = raw?.upstream_warnings;
   return Array.isArray(warnings) && warnings.length ? warnings.map(String) : null;
+}
+
+// The webhook and API-key responses are fixed and unshaped, so their timestamps are parsed here rather than through a schema.
+function toWebhookEndpoint(raw: AnyRecord): WebhookEndpoint {
+  return {
+    ...raw,
+    disabled_at: parseDateTime(raw.disabled_at),
+    created_at: parseDateTime(raw.created_at),
+    updated_at: parseDateTime(raw.updated_at),
+  } as WebhookEndpoint;
+}
+
+function toWebhookAlert(raw: AnyRecord): WebhookAlert {
+  return { ...raw, created_at: parseDateTime(raw.created_at), last_checked_at: parseDateTime(raw.last_checked_at) } as WebhookAlert;
+}
+
+function toSampleDelivery(raw: unknown): unknown {
+  return isRecord(raw) ? { ...raw, timestamp: parseDateTime(raw.timestamp) } : raw;
+}
+
+function toSamplePayload(raw: AnyRecord): WebhookSamplePayloadResponse {
+  if ("sample_delivery" in raw) return { ...raw, sample_delivery: toSampleDelivery(raw.sample_delivery) } as WebhookSamplePayloadResponse;
+  const samples = isRecord(raw.samples) ? raw.samples : {};
+  const parsed = Object.fromEntries(
+    Object.entries(samples).map(([event, sample]) => [
+      event,
+      isRecord(sample) ? { ...sample, sample_delivery: toSampleDelivery(sample.sample_delivery) } : sample,
+    ]),
+  );
+  return { ...raw, samples: parsed } as WebhookSamplePayloadResponse;
 }
 
 function buildPaginatedResponse<T = AnyRecord>(raw: AnyRecord): PaginatedResponse<T> {
@@ -2126,15 +2157,14 @@ export class TangoClient {
     const data = await this.http.get<AnyRecord>("/api/webhooks/endpoints/", params);
 
     // Endpoints are commonly paginated like other Tango resources, but keep this resilient.
-    if (Array.isArray(data)) {
-      return buildPaginatedResponse<WebhookEndpoint>({ results: data });
-    }
-    return buildPaginatedResponse<WebhookEndpoint>(data);
+    const body = Array.isArray(data) ? { results: data } : data;
+    const results = Array.isArray(body.results) ? (body.results as AnyRecord[]).map(toWebhookEndpoint) : [];
+    return buildPaginatedResponse<WebhookEndpoint>({ ...body, results });
   }
 
   async getWebhookEndpoint(id: string): Promise<WebhookEndpoint> {
     if (!id) throw new TangoValidationError("Webhook endpoint id is required");
-    return await this.http.get<WebhookEndpoint>(`/api/webhooks/endpoints/${encodeURIComponent(id)}/`);
+    return toWebhookEndpoint(await this.http.get<AnyRecord>(`/api/webhooks/endpoints/${encodeURIComponent(id)}/`));
   }
 
   /**
@@ -2163,7 +2193,7 @@ export class TangoClient {
     if (body.is_active === undefined) {
       body.is_active = true;
     }
-    return await this.http.post<WebhookEndpoint>("/api/webhooks/endpoints/", body);
+    return toWebhookEndpoint(await this.http.post<AnyRecord>("/api/webhooks/endpoints/", body));
   }
 
   async updateWebhookEndpoint(
@@ -2172,7 +2202,7 @@ export class TangoClient {
   ): Promise<WebhookEndpoint> {
     if (!id) throw new TangoValidationError("Webhook endpoint id is required");
     const body = toEndpointRequestBody(patch);
-    return await this.http.patch<WebhookEndpoint>(`/api/webhooks/endpoints/${encodeURIComponent(id)}/`, body);
+    return toWebhookEndpoint(await this.http.patch<AnyRecord>(`/api/webhooks/endpoints/${encodeURIComponent(id)}/`, body));
   }
 
   async deleteWebhookEndpoint(id: string): Promise<void> {
@@ -2236,7 +2266,7 @@ export class TangoClient {
     if (input.cron_expression !== undefined) body.cron_expression = input.cron_expression;
     if (input.endpoint !== undefined) body.endpoint = input.endpoint;
 
-    return await this.http.post<WebhookAlert>("/api/webhooks/alerts/", body);
+    return toWebhookAlert(await this.http.post<AnyRecord>("/api/webhooks/alerts/", body));
   }
 
   async deleteWebhookAlert(id: string): Promise<void> {
@@ -2247,7 +2277,7 @@ export class TangoClient {
   async getWebhookSamplePayload(options: { eventType?: string } = {}): Promise<WebhookSamplePayloadResponse> {
     const params: AnyRecord = {};
     if (options.eventType) params.event_type = options.eventType;
-    return await this.http.get<WebhookSamplePayloadResponse>("/api/webhooks/endpoints/sample-payload/", params);
+    return toSamplePayload(await this.http.get<AnyRecord>("/api/webhooks/endpoints/sample-payload/", params));
   }
 
   // ---------------------------------------------------------------------------
@@ -3954,13 +3984,14 @@ export class TangoClient {
     const params: AnyRecord = { page: options.page ?? 1 };
     if (options.pageSize !== undefined) params.page_size = options.pageSize;
     const data = await this.http.get<AnyRecord>("/api/webhooks/alerts/", params);
-    return buildPaginatedResponse<WebhookAlert>(data);
+    const results = Array.isArray(data?.results) ? (data.results as AnyRecord[]).map(toWebhookAlert) : [];
+    return buildPaginatedResponse<WebhookAlert>({ ...data, results });
   }
 
   /** Get a single filter-based webhook subscription by id. */
   async getWebhookAlert(id: string): Promise<WebhookAlert> {
     if (!id) throw new TangoValidationError("Webhook alert id is required");
-    return await this.http.get<WebhookAlert>(`/api/webhooks/alerts/${encodeURIComponent(id)}/`);
+    return toWebhookAlert(await this.http.get<AnyRecord>(`/api/webhooks/alerts/${encodeURIComponent(id)}/`));
   }
 
   /**
@@ -3984,7 +4015,7 @@ export class TangoClient {
     if (input.frequency !== undefined) body.frequency = input.frequency;
     if (input.cronExpression !== undefined) body.cron_expression = input.cronExpression;
     if (input.isActive !== undefined) body.is_active = input.isActive;
-    return await this.http.patch<WebhookAlert>(`/api/webhooks/alerts/${encodeURIComponent(id)}/`, body);
+    return toWebhookAlert(await this.http.patch<AnyRecord>(`/api/webhooks/alerts/${encodeURIComponent(id)}/`, body));
   }
 
   // ---------------------------------------------------------------------------
@@ -3999,7 +4030,7 @@ export class TangoClient {
   /** List the authenticated user's API keys (`/api/api-keys/`). The API returns a bare array, not a paginated page. */
   async listApiKeys(): Promise<ApiKeyRecord[]> {
     const data = await this.http.get<unknown>("/api/api-keys/");
-    return Array.isArray(data) ? (data as ApiKeyRecord[]) : [];
+    return Array.isArray(data) ? data.filter(isRecord).map((key) => ({ ...key, created: parseDateTime(key.created) }) as ApiKeyRecord) : [];
   }
 
   /** The shape a request sends: the caller's when given (`""` sends none), else the route's `sdkDefault` in `minimal` mode or none in `api_default` mode. */

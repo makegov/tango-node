@@ -285,10 +285,12 @@ interface WebhookEndpoint {
   id: string;
   name: string;
   callback_url: string;
-  secret?: string; // present on create response only
+  secret: string; // the signing secret, on every response
   is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  disabled_reason: string; // "" while active
+  disabled_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
 }
 ```
 
@@ -329,8 +331,8 @@ interface WebhookAlert {
   frequency: string;
   cron_expression: string | null;
   status: "active" | "paused";
-  created_at: string;
-  last_checked_at: string | null;
+  created_at: Date;
+  last_checked_at: Date | null;
   match_count: number;
 }
 ```
@@ -349,7 +351,7 @@ const sample = await client.getWebhookSamplePayload({ eventType: "alerts.contrac
 const all = await client.getWebhookSamplePayload();
 ```
 
-`getWebhookSamplePayload` wraps `GET /api/webhooks/endpoints/sample-payload/`. When `eventType` is omitted, returns all event types. The response includes a `signature_header` field showing what the `X-Tango-Signature` header will look like — useful for understanding the wire format.
+`getWebhookSamplePayload` wraps `GET /api/webhooks/endpoints/sample-payload/`. When `eventType` is omitted, returns all event types. Each `sample_delivery` carries `timestamp` (parsed to a `Date`), `delivery_id`, and `events`. The response includes a `signature_header` field showing what the `X-Tango-Signature` header will look like — useful for understanding the wire format.
 
 ### Test delivery
 
@@ -374,7 +376,6 @@ interface WebhookTestDeliveryResult {
   endpoint_url?: string;
   message?: string;
   error?: string;
-  response_body?: string;
   test_payload?: Record<string, unknown>;
 }
 ```
@@ -479,7 +480,7 @@ console.log(JSON.stringify(sample.sample_delivery, null, 2));
 
 `sled_opportunity` is the one exception. A state solicitation's liveness is a stored `status` column Tango recomputes every fifteen minutes rather than deriving per request, so a deadline passing **is** a write and `alerts.sled_opportunity.match` can follow it. There is no `sled_forecast` query type — a forecast has no deadline, so nothing transitions — and SLED revisions and attachments are not separately alertable: subscribe to `sled_opportunity` and filter on `change_seen_after` or `revision_kind`.
 
-**`testWebhookEndpoint` returns `success: false`.** Tango reached your endpoint but got a non-2xx response. Check `result.status_code` and `result.response_body` in the result, then look at your handler's logs.
+**`testWebhookEndpoint` returns `success: false`.** Tango reached your endpoint but got a non-2xx response. Check `result.status_code` in the result, then look at your handler's logs: the API doesn't return your endpoint's response body.
 
 **`getWebhookSamplePayload` throws with 401.** Set `TANGO_API_KEY` (or pass `apiKey` to `TangoClient`). This endpoint requires authentication.
 

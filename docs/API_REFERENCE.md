@@ -1438,7 +1438,7 @@ const v = await client.getVersion();
 
 ```ts
 const keys = await client.listApiKeys();
-// keys[0].name, keys[0].is_active
+// keys[0].name, keys[0].is_active, keys[0].created (a Date)
 ```
 
 Returns an array of `ApiKeyRecord` (`name`, `key`, `created`, `is_active`): the API answers with a bare array, not a paginated page.

@@ -184,21 +184,23 @@ describe("TangoClient — webhook alerts CRUD parity", () => {
       count: 1,
       next: null,
       previous: null,
-      results: [{ alert_id: "a-1", name: "n", query_type: "contract" }],
+      results: [{ alert_id: "a-1", name: "n", query_type: "contract", created_at: "2026-11-01T12:00:00", last_checked_at: null }],
     });
     const res = await client.listWebhookAlerts({ page: 2, pageSize: 10 });
     expect(calls[0].url).toContain("/api/webhooks/alerts/");
     expect(calls[0].url).toContain("page=2");
     expect(calls[0].url).toContain("page_size=10");
     expect(res.count).toBe(1);
-    expect(res.results).toHaveLength(1);
+    expect(res.results[0].created_at).toEqual(new Date("2026-11-01T12:00:00Z"));
+    expect(res.results[0].last_checked_at).toBeNull();
   });
 
   it("getWebhookAlert", async () => {
-    const { client, calls } = makeClient({ alert_id: "a-1", name: "n" });
+    const { client, calls } = makeClient({ alert_id: "a-1", name: "n", created_at: "2026-11-01T12:00:00", last_checked_at: "2026-11-02T08:00:00" });
     const res = await client.getWebhookAlert("a-1");
     expect(calls[0].url).toContain("/api/webhooks/alerts/a-1/");
-    expect((res as Record<string, unknown>).alert_id).toBe("a-1");
+    expect(res.alert_id).toBe("a-1");
+    expect(res.last_checked_at).toEqual(new Date("2026-11-02T08:00:00Z"));
   });
 
   it("getWebhookAlert requires id", async () => {
@@ -437,12 +439,12 @@ describe("TangoClient — misc parity methods", () => {
     expect((res as Record<string, unknown>).version).toBe("1.0.0");
   });
 
-  it("listApiKeys returns the bare array the API sends", async () => {
-    const keys = [{ name: "ci", key: "tk_abc", created: "2026-11-01T12:00:00Z", is_active: true }];
+  it("listApiKeys reads the bare array the API sends, created parsed", async () => {
+    const keys = [{ name: "ci", key: "tk_abc", created: "2026-11-01T12:00:00", is_active: true }];
     const { client, calls } = makeClient(keys);
     const res = await client.listApiKeys();
     expect(calls[0].url).toContain("/api/api-keys/");
-    expect(res).toEqual(keys);
+    expect(res).toEqual([{ ...keys[0], created: new Date("2026-11-01T12:00:00Z") }]);
   });
 
   it("validate returns PIID errors as strings", async () => {
@@ -450,5 +452,22 @@ describe("TangoClient — misc parity methods", () => {
     const { client } = makeClient(body);
     const res = await client.validate({ type: "piid", value: "X" });
     expect(res.errors).toEqual(["PIID must be 13 to 17 characters"]);
+  });
+});
+
+describe("TangoClient — webhook sample payloads", () => {
+  it("parses each sample delivery's timestamp when no event type is asked for", async () => {
+    const delivery = { timestamp: "2026-01-01T00:00:00+00:00", delivery_id: "d-1", events: [] };
+    const { client } = makeClient({
+      samples: { "alerts.contract.match": { sample_delivery: delivery } },
+      usage: "u",
+      signature_header: "h",
+      note: "n",
+    });
+    const res = await client.getWebhookSamplePayload();
+    expect("samples" in res && res.samples["alerts.contract.match"].sample_delivery).toEqual({
+      ...delivery,
+      timestamp: new Date("2026-01-01T00:00:00Z"),
+    });
   });
 });

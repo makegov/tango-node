@@ -147,7 +147,6 @@ export interface ValidateResult {
   errors?: string[];
 }
 
-/** One row of `client.listApiKeys()`. */
 /** The response to `client.getVersion()`. */
 export interface ApiVersion {
   /** The API's contract version, such as `"5.20.0"`. */
@@ -156,11 +155,11 @@ export interface ApiVersion {
   date: string;
 }
 
+/** One row of `client.listApiKeys()`. */
 export interface ApiKeyRecord {
   name: string;
   key: string;
-  /** ISO datetime. */
-  created: string;
+  created: Date;
   is_active: boolean;
 }
 
