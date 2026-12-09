@@ -119,7 +119,14 @@ export type {
   SubawardRecipient,
 } from "./Subaward.js";
 export type { Subgrant, SubgrantDetails, SubgrantFsrsDetails, SubgrantOfficer } from "./Subgrant.js";
-export type { Vehicle, VehicleAwardee, VehicleAwardeeOrder, VehicleOpportunity, VehicleOpportunityAttachment } from "./Vehicle.js";
+export type {
+  Vehicle,
+  VehicleAwardee,
+  VehicleCompetitionDetails,
+  VehicleAwardeeOrder,
+  VehicleOpportunity,
+  VehicleOpportunityAttachment,
+} from "./Vehicle.js";
 export type {
   WebhookAlert,
   WebhookAlertCreateInput,

@@ -37,7 +37,7 @@ export interface Vehicle {
   /** @deprecated Same value as `order_winner_count`; the API removes this alias at its next major version. */
   awardee_count?: number | null;
   awardees?: VehicleAwardee[] | null;
-  competition_details?: Record<string, unknown> | null;
+  competition_details?: VehicleCompetitionDetails | null;
   contract_type?: Record<string, unknown> | null;
   description?: string[] | null;
   descriptions?: string[] | null;
@@ -72,6 +72,24 @@ export interface Vehicle {
   vehicle_obligations?: string | null;
   vehicle_type?: Record<string, unknown> | null;
   who_can_use?: Record<string, unknown> | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `Vehicle.competition_details`: the most common value of each competition column across the vehicle's IDVs, and the first and latest solicitation dates. */
+export interface VehicleCompetitionDetails {
+  commercial_item_acquisition_procedures?: string | null;
+  evaluated_preference?: string | null;
+  extent_competed?: string | null;
+  most_recent_solicitation_date?: Date | null;
+  number_of_offers_received?: number | null;
+  original_solicitation_date?: Date | null;
+  other_than_full_and_open_competition?: string | null;
+  set_aside?: string | null;
+  simplified_procedures_for_certain_commercial_items?: string | null;
+  small_business_competitiveness_demonstration_program?: string | null;
+  solicitation_identifier?: string | null;
+  solicitation_procedures?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

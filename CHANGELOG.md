@@ -62,6 +62,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`Vehicle.competition_details` is typed `VehicleCompetitionDetails`.** It was `Record<string, unknown>`, though the client parses its two solicitation dates to `Date`; its other keys are the most common code across the vehicle's IDVs, as strings.
 - **`flat` rows come back nested on every method.** About 40 methods sent `flat` and `joiner` but returned the dotted keys, while their models describe nested objects; every method now rebuilds them with the caller's `joiner`.
 - **A key the shape didn't name is kept.** The shaped methods dropped any key the API sent outside the requested shape; it now stays on the row.
 - **`listSledOpportunities({ verbose: true })` returns the verbose fields.** It still sent the default shape, and the API reads `verbose` only when no shape is sent, so the option did nothing; it now sends no default shape, and `verbose` with a `shape` throws.

@@ -2210,7 +2210,12 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "vehicle_type",
       "who_can_use",
     ],
-    nested: { awardees: "VehicleAwardee", opportunity: "VehicleOpportunity", organization: "OrganizationOfficePayload" },
+    nested: {
+      awardees: "VehicleAwardee",
+      competition_details: "VehicleCompetitionDetails",
+      opportunity: "VehicleOpportunity",
+      organization: "OrganizationOfficePayload",
+    },
   },
   VehicleAwardee: {
     keys: [
@@ -2420,6 +2425,23 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       undefinitized_action: "CodeDescription",
       vehicle: "ContractVehicle",
     },
+  },
+  VehicleCompetitionDetails: {
+    keys: [
+      "commercial_item_acquisition_procedures",
+      "evaluated_preference",
+      "extent_competed",
+      "most_recent_solicitation_date",
+      "number_of_offers_received",
+      "original_solicitation_date",
+      "other_than_full_and_open_competition",
+      "set_aside",
+      "simplified_procedures_for_certain_commercial_items",
+      "small_business_competitiveness_demonstration_program",
+      "solicitation_identifier",
+      "solicitation_procedures",
+    ],
+    nested: {},
   },
   VehicleOpportunity: {
     keys: [
