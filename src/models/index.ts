@@ -21,7 +21,6 @@ export type {
   BudgetSourceAnomalySource,
 } from "./BudgetAccount.js";
 export type {
-  AwardNaics,
   AwardOfficers,
   AwardPeriodOfPerformance,
   CodeDescription,

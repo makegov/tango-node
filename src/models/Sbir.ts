@@ -60,7 +60,7 @@ export interface SbirTopicOpportunityRef {
 export interface SbirTopicSolicitationRef {
   cycle_name?: string | null;
   end_date?: Date | null;
-  out_of_cycle?: boolean | string | null;
+  out_of_cycle?: boolean | null;
   program?: string | null;
   solicitation_id?: string | null;
   solicitation_number?: string | null;

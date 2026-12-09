@@ -6,7 +6,7 @@ import type { FederalObligations } from "./Entity.js";
  * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface Naics {
-  code?: number | null;
+  code?: string | null;
   description?: string | null;
   federal_obligations?: FederalObligations | null;
   size_standards?: NaicsSizeStandards | null;
@@ -16,8 +16,8 @@ export interface Naics {
 
 /** The payload of `Naics.size_standards`. */
 export interface NaicsSizeStandards {
-  employee_limit?: number | string | null;
-  revenue_limit?: number | null;
+  employee_limit?: number | null;
+  revenue_limit?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -33,7 +33,7 @@ export interface Psc {
   current?: PscCurrent | null;
   historical?: PscHistorical[] | null;
   level_1_category?: string | null;
-  level_1_category_code?: number | null;
+  level_1_category_code?: string | null;
   level_2_category?: string | null;
   level_2_category_code?: string | null;
   parent?: string | null;
@@ -74,7 +74,7 @@ export interface PscHistorical {
  */
 export interface MasSin {
   description?: string | null;
-  expiration_date?: string | null;
+  expiration_date?: Date | null;
   large_category_code?: string | null;
   large_category_name?: string | null;
   naics_codes?: string[] | null;

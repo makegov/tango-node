@@ -77,3 +77,47 @@ describe("ModelFactory", () => {
     expect(shaped.cio_evaluation).toEqual([{ cioRating: 3, ratedDate: "2024-02-01" }]);
   });
 });
+
+describe("ModelFactory decodes each form prod sends a field in to its one type", () => {
+  const parser = new ShapeParser();
+  const factory = new ModelFactory();
+
+  it("reads a code sent as an integer as its decimal string", () => {
+    const shaped = factory.createOne("Contract", parser.parse("naics_code"), { naics_code: 541511 });
+    expect(shaped.naics_code).toBe("541511");
+  });
+
+  it("reads a count sent as a digit string as a number", () => {
+    const shaped = factory.createOne("Opportunity", parser.parse("notice_history(index)"), { notice_history: [{ index: "3" }] });
+    expect((shaped.notice_history as Array<Record<string, unknown>>)[0].index).toBe(3);
+  });
+
+  it.each([
+    ["Y", true],
+    ["n", false],
+    ["TRUE", true],
+    ["false", false],
+  ])("reads the flag %s as %s", (sent, read) => {
+    const shaped = factory.createOne("Contract", parser.parse("government_furnished_property"), { government_furnished_property: sent });
+    expect(shaped.government_furnished_property).toBe(read);
+  });
+
+  it("keeps a flag value that is neither yes nor no as sent", () => {
+    const shaped = factory.createOne("Contract", parser.parse("government_furnished_property"), { government_furnished_property: "X" });
+    expect(shaped.government_furnished_property).toBe("X");
+  });
+
+  it("parses an object sent as JSON text, shaped or not", () => {
+    const office = { office_code: "00001", office_name: null, agency_code: null };
+    const raw = { agency_details: { awarding_office: JSON.stringify(office) } };
+    for (const spec of [parser.parse("agency_details(awarding_office(office_code))"), null]) {
+      const shaped = factory.createOne("Vehicle", spec, raw);
+      expect((shaped.agency_details as { awarding_office: Record<string, unknown> }).awarding_office.office_code).toBe("00001");
+    }
+  });
+
+  it("reads a datetime with no offset as UTC", () => {
+    const shaped = factory.createOne("SledOpportunityRevision", null, { observed_at: "2026-12-09T10:42:41" });
+    expect((shaped.observed_at as Date).toISOString()).toBe("2026-12-09T10:42:41.000Z");
+  });
+});

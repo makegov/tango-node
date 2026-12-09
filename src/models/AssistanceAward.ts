@@ -187,7 +187,7 @@ export interface AssistanceRecipientAddress {
  * Money fields arrive as JSON numbers, which the client returns as decimal strings.
  */
 export interface AssistanceTransaction {
-  /** A number on the `/transactions/` sub-route, a string such as `"2027"` in the `transactions(...)` expand. */
+  /** The API sends a number on the `/transactions/` sub-route and a digit string such as `"2027"` in the `transactions(...)` expand; the client reads both as a number. */
   action_date_fiscal_year?: number | null;
   action_type?: string | null;
   assistance_type_code?: string | null;

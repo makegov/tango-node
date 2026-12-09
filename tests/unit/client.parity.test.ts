@@ -369,7 +369,7 @@ describe("TangoClient — filter-surface catch-up", () => {
     expect((resp.results as BudgetAccount[]).map((r) => r.data_through_period)).toEqual([9, null]);
   });
 
-  it("listBudgetAccounts returns source_anomalies as served", async () => {
+  it("listBudgetAccounts parses source_anomalies, amounts as decimal strings", async () => {
     const anomaly = {
       code: "contract_exceeds_obligations",
       field: "contract_obligated",
@@ -392,7 +392,13 @@ describe("TangoClient — filter-surface catch-up", () => {
     const resp = await client.listBudgetAccounts();
     const rows = resp.results as BudgetAccount[];
     expect(rows[0].source_anomalies).toEqual([
-      { ...anomaly, source: { ...anomaly.source, rows: [{ ...anomaly.source.rows[0], extra: {} }], extra: {} }, extra: {} },
+      {
+        ...anomaly,
+        reported_value: "1200",
+        served_value: "1000",
+        source: { ...anomaly.source, rows: [{ ...anomaly.source.rows[0], transaction_obligated_amount: "1200", extra: {} }], extra: {} },
+        extra: {},
+      },
     ]);
     expect(rows[0].source_anomalies?.[0].source?.rows?.[0].piid).toBe("ABC123");
     expect(rows[1].source_anomalies).toEqual([]);

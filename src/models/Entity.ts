@@ -33,7 +33,7 @@ export interface Entity {
   email_address?: string | null;
   entity_division_name?: string | null;
   entity_division_number?: string | null;
-  entity_start_date?: string | null;
+  entity_start_date?: Date | null;
   entity_structure?: CodeDescription | null;
   entity_type?: CodeDescription | null;
   entity_url?: string | null;
@@ -93,10 +93,10 @@ export interface FederalObligations {
 /** The totals in `FederalObligations.active` and `.total`; the subaward and IDV figures come on entities only. */
 export interface FederalObligationTotals {
   awards_count?: number | null;
-  awards_obligated?: number | null;
+  awards_obligated?: string | null;
   idv_count?: number | null;
   subawards_count?: number | null;
-  subawards_obligated?: number | null;
+  subawards_obligated?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -149,7 +149,7 @@ export interface EntityPastPerformanceSummary {
   naics_count?: number | null;
   psc_count?: number | null;
   total_awards?: number | null;
-  total_obligated?: number | null;
+  total_obligated?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
@@ -161,8 +161,8 @@ export interface EntityPastPerformanceAgency {
   awards_count?: number | null;
   department_code?: string | null;
   department_name?: string | null;
-  obligations?: number | null;
-  top_naics?: number[] | null;
+  obligations?: string | null;
+  top_naics?: string[] | null;
   top_psc?: string[] | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -210,7 +210,7 @@ export interface EntitySbaBusinessType {
 
 /** The payload of `Entity.workforce`. */
 export interface EntityWorkforce {
-  last_verified?: string | null;
+  last_verified?: Date | null;
   location_count?: number | null;
   locations?: string[] | null;
   number_of_employees?: string | null;

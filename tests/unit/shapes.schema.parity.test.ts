@@ -31,8 +31,8 @@ import {
  */
 
 describe("Ported explicit schemas — parity with Python SDK", () => {
-  it("ORGANIZATION_SCHEMA has 6 fields and the expected canonical names", () => {
-    expect(Object.keys(ORGANIZATION_SCHEMA)).toHaveLength(6);
+  it("ORGANIZATION_SCHEMA has 8 fields and the expected canonical names", () => {
+    expect(Object.keys(ORGANIZATION_SCHEMA)).toHaveLength(8);
     expect(ORGANIZATION_SCHEMA.key).toBeDefined();
     expect(ORGANIZATION_SCHEMA.fh_key).toBeDefined();
     expect(ORGANIZATION_SCHEMA.name).toBeDefined();
@@ -55,7 +55,7 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(Object.keys(OTIDV_SCHEMA)).toHaveLength(9);
     expect(OTIDV_SCHEMA.key.isOptional).toBe(false);
     expect(OTIDV_SCHEMA.idv_type).toBeDefined();
-    expect(OTIDV_SCHEMA.idv_type.type).toBe("dict");
+    expect(OTIDV_SCHEMA.idv_type.type).toBe("str");
     expect(OTIDV_SCHEMA.recipient.nestedModel).toBe("RecipientProfile");
     expect(OTIDV_SCHEMA.award_date.type).toBe("date");
   });
@@ -101,7 +101,7 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(Object.keys(PROTEST_SCHEMA)).toHaveLength(18);
     expect(PROTEST_SCHEMA.case_id.isOptional).toBe(false);
     expect(PROTEST_SCHEMA.title).toBeDefined();
-    expect(PROTEST_SCHEMA.filed_date.type).toBe("datetime");
+    expect(PROTEST_SCHEMA.filed_date.type).toBe("date");
     expect(PROTEST_SCHEMA.dockets.isList).toBe(true);
     expect(PROTEST_SCHEMA.dockets.nestedModel).toBe("ProtestDocket");
     expect(PROTEST_SCHEMA.organization.nestedModel).toBe("OrganizationOffice");
@@ -112,7 +112,7 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(PROTEST_DOCKET_SCHEMA.base_case_number).toBeDefined();
     expect(PROTEST_DOCKET_SCHEMA.docket_number).toBeDefined();
     expect(PROTEST_DOCKET_SCHEMA.case_number).toBeDefined();
-    expect(PROTEST_DOCKET_SCHEMA.filed_date.type).toBe("datetime");
+    expect(PROTEST_DOCKET_SCHEMA.filed_date.type).toBe("date");
     expect(PROTEST_DOCKET_SCHEMA.docket_url.type).toBe("str");
     expect(PROTEST_DOCKET_SCHEMA.digest).toBeDefined();
   });
@@ -145,11 +145,11 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
 
   it("VEHICLE_METRICS_SCHEMA has 12 numeric fields", () => {
     expect(Object.keys(VEHICLE_METRICS_SCHEMA)).toHaveLength(12);
-    expect(VEHICLE_METRICS_SCHEMA.avg_offers_received.type).toBe("float");
-    expect(VEHICLE_METRICS_SCHEMA.award_concentration_hhi.type).toBe("float");
+    expect(VEHICLE_METRICS_SCHEMA.avg_offers_received.type).toBe("Decimal");
+    expect(VEHICLE_METRICS_SCHEMA.award_concentration_hhi.type).toBe("Decimal");
     expect(VEHICLE_METRICS_SCHEMA.using_agency_count.type).toBe("int");
     expect(VEHICLE_METRICS_SCHEMA.recent_orders_24mo.type).toBe("int");
-    expect(VEHICLE_METRICS_SCHEMA.obligation_to_ceiling_ratio.type).toBe("float");
+    expect(VEHICLE_METRICS_SCHEMA.obligation_to_ceiling_ratio.type).toBe("Decimal");
   });
 
   it("ORGANIZATION_OFFICE_SCHEMA has 7 fields", () => {
@@ -197,7 +197,7 @@ describe("DIBBS / exclusions / SBIR explicit schemas — parity with Python SDK"
   it("DIBBS_AWARD_SCHEMA covers the contract's 17 shape nodes with awardee + organization", () => {
     expect(Object.keys(DIBBS_AWARD_SCHEMA)).toHaveLength(17);
     expect(DIBBS_AWARD_SCHEMA.total_contract_price.type).toBe("Decimal");
-    expect(DIBBS_AWARD_SCHEMA.delivery_order_counter.type).toBe("int");
+    expect(DIBBS_AWARD_SCHEMA.delivery_order_counter.type).toBe("str");
     expect(DIBBS_AWARD_SCHEMA.awardee.nestedModel).toBe("DibbsAwardee");
     expect(DIBBS_AWARD_SCHEMA.organization.nestedModel).toBe("DibbsOrganization");
   });

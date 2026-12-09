@@ -72,7 +72,7 @@ export interface NoticeAttachment {
   file_size?: number | null;
   mime_type?: string | null;
   name?: string | null;
-  posted_date?: string | null;
+  posted_date?: Date | null;
   resource_id?: string | null;
   type?: string | null;
   url?: string | null;

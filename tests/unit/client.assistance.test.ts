@@ -252,7 +252,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(award.key).toBe(KEY);
   });
 
-  it("parses the transactions expand, keeping action_date_fiscal_year as served", async () => {
+  it("parses the transactions expand, reading action_date_fiscal_year's digit string as a number", async () => {
     const { client } = makeClient({ key: KEY, transactions: [TRANSACTION] });
     const award = await client.getAssistanceGrant(KEY, { shape: "key,transactions(*)" });
     const tx = (award.transactions as Array<Record<string, unknown>>)[0];
@@ -260,7 +260,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(tx.transaction_date).toEqual(new Date("2026-10-16"));
     expect(tx.last_modified_date).toEqual(new Date("2026-10-19T17:21:07Z"));
     expect(tx.obligated).toBe("2003532");
-    expect(tx.action_date_fiscal_year).toBe("2027");
+    expect(tx.action_date_fiscal_year).toBe(2027);
   });
 
   it("URL-encodes the key", async () => {

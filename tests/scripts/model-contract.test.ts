@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { collectFindings, loadModelTypes, MODEL_RESOURCES, type ContractFile } from "../../scripts/model-contract.js";
+import { collectFindings, loadModelTypes, type ContractFile } from "../../scripts/model-contract.js";
+import { MODEL_RESOURCES } from "../../scripts/model-resources.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
 
 const VENDORED = JSON.parse(readFileSync(new URL("../../contracts/filter_shape_contract.json", import.meta.url), "utf8")) as ContractFile;
@@ -38,6 +39,17 @@ describe("model-contract gate", () => {
     const findings = collectFindings(contract, types, registry);
     expect(findings).toContainEqual(
       expect.objectContaining({ kind: "missing_on_model", type: "EntityBasic", path: "recipient", name: "brand_new_field" }),
+    );
+  });
+
+  it("flags an object the model types with an interface but the registry parses as a freeform dict", () => {
+    const entity = registry.getSchema("Entity");
+    const freeform = { ...entity.fields, federal_obligations: { ...entity.fields.federal_obligations, nestedModel: null } };
+    const patched = {
+      getSchema: (name: string) => (name === "Entity" ? { ...entity, fields: freeform } : registry.getSchema(name)),
+    } as SchemaRegistry;
+    expect(collectFindings(VENDORED, types, patched)).toContainEqual(
+      expect.objectContaining({ kind: "nested_not_registry", model: "Entity", name: "federal_obligations" }),
     );
   });
 

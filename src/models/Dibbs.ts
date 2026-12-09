@@ -18,7 +18,8 @@ export interface DibbsRfq {
   purchase_request?: string | null;
   quantity?: number | null;
   return_by_date?: Date | null;
-  set_aside?: string | null;
+  /** Whether the solicitation is set aside; DIBBS sends `Y` or `N`, read as a boolean. */
+  set_aside?: boolean | null;
   solicitation?: string | null;
   solicitation_formatted?: string | null;
   status_code?: string | null;

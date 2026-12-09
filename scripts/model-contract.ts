@@ -7,6 +7,7 @@
  *   missing_on_model      The contract exposes a key the model interface doesn't declare.
  *   not_in_contract       The model declares a key no contract node it stands for exposes (`@deprecated` keys and UNPUBLISHED_KEYS are exempt).
  *   model_not_registry    The model declares a key the schema registry doesn't parse at that path, so a date or decimal there would come back unparsed.
+ *   nested_not_registry   The model types a key with an interface, but the registry parses it as a freeform dict, so the values inside come back as sent.
  *   index_signature       A model interface keeps a `[key: string]` index signature instead of an `extra` field.
  *   no_extra              A model interface has no `extra: Record<string, unknown>` field for unknown keys.
  *   unmapped_model        A model named in MODEL_RESOURCES doesn't exist.
@@ -23,72 +24,11 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { SchemaRegistry } from "../src/shapes/schema.js";
+import { MODEL_RESOURCES } from "./model-resources.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), "..");
 const VENDORED_CONTRACT_PATH = path.join(REPO_ROOT, "contracts", "filter_shape_contract.json");
-
-/**
- * Each typed resource: its model interface, the registry entry the client parses it with, and every contract resource whose rows it types.
- * A model that types rows from more than one route lists each route's resource; their shape trees can differ slightly. A route the contract publishes no shape tree for (an unshaped sub-route, eBuy rows) lists none, and is checked against the registry only.
- */
-export const MODEL_RESOURCES: ReadonlyArray<{ model: string; registry: string; resources: readonly string[] }> = [
-  { model: "Agency", registry: "Agency", resources: ["agencies"] },
-  {
-    model: "AssistanceAward",
-    registry: "AssistanceAward",
-    resources: ["assistance/grants", "assistance/loans", "assistance/direct_payments", "assistance/other"],
-  },
-  { model: "AssistanceListing", registry: "AssistanceListing", resources: ["assistance_listings"] },
-  { model: "AwardAnnouncement", registry: "AwardAnnouncement", resources: ["news/award_announcements"] },
-  { model: "BudgetAccount", registry: "BudgetAccount", resources: ["budget/accounts"] },
-  { model: "BusinessType", registry: "BusinessType", resources: ["business_types"] },
-  { model: "ContractAppealRecord", registry: "ContractAppeal", resources: ["contract_appeals"] },
-  {
-    model: "Contract",
-    registry: "Contract",
-    resources: ["contracts", "idvs_awards", "vehicles_orders", "entities_contracts", "agencies_contracts_awarding", "agencies_contracts_funding"],
-  },
-  { model: "Department", registry: "Department", resources: ["departments"] },
-  { model: "DibbsAward", registry: "DibbsAward", resources: ["dibbs/awards"] },
-  { model: "DibbsRfp", registry: "DibbsRfp", resources: ["dibbs/rfps"] },
-  { model: "DibbsRfq", registry: "DibbsRfq", resources: ["dibbs/rfqs"] },
-  { model: "EbuyRequestRecord", registry: "EbuyRequest", resources: ["ebuy/requests"] },
-  { model: "Entity", registry: "Entity", resources: ["entities"] },
-  { model: "Exclusion", registry: "Exclusion", resources: ["exclusions"] },
-  { model: "FederalRegisterDocument", registry: "FederalRegisterDocument", resources: ["federal_register"] },
-  { model: "Forecast", registry: "Forecast", resources: ["forecasts"] },
-  { model: "Grant", registry: "Grant", resources: ["grants"] },
-  { model: "GsaElibraryContract", registry: "GsaElibraryContract", resources: ["gsa_elibrary_contracts"] },
-  { model: "IDV", registry: "IDV", resources: ["idvs", "idvs_idvs", "entities_idvs"] },
-  { model: "ITDashboardInvestment", registry: "ITDashboardInvestment", resources: ["itdashboard"] },
-  { model: "Lcat", registry: "Lcat", resources: ["entities_lcats", "idvs_lcats"] },
-  { model: "MasSin", registry: "MasSin", resources: ["mas_sins"] },
-  { model: "Naics", registry: "Naics", resources: ["naics"] },
-  { model: "Notice", registry: "Notice", resources: ["notices"] },
-  { model: "OTA", registry: "OTA", resources: ["otas", "entities_otas", "otidvs_awards"] },
-  { model: "OTIDV", registry: "OTIDV", resources: ["otidvs", "entities_otidvs"] },
-  { model: "Office", registry: "Office", resources: ["offices"] },
-  { model: "Opportunity", registry: "Opportunity", resources: ["opportunities"] },
-  { model: "Organization", registry: "Organization", resources: ["organizations"] },
-  { model: "ProtestRecord", registry: "Protest", resources: ["protests"] },
-  { model: "Psc", registry: "PSC", resources: ["psc"] },
-  { model: "SbirSolicitation", registry: "SbirSolicitation", resources: ["sbir/solicitations"] },
-  { model: "SbirTopic", registry: "SbirTopic", resources: ["sbir/topics"] },
-  { model: "SledForecast", registry: "SledForecast", resources: ["sled/forecasts"] },
-  { model: "SledOpportunity", registry: "SledOpportunity", resources: ["sled/opportunities"] },
-  { model: "Subaward", registry: "Subaward", resources: ["subawards", "contracts_subawards", "entities_subawards"] },
-  {
-    model: "Subgrant",
-    registry: "Subgrant",
-    resources: ["assistance/subgrants", "assistance_direct_payments_subgrants", "entities_subgrants"],
-  },
-  { model: "Vehicle", registry: "Vehicle", resources: ["vehicles"] },
-  { model: "AssistanceTransaction", registry: "AssistanceTransaction", resources: [] },
-  { model: "AssistanceAwardListing", registry: "AssistanceAwardListing", resources: [] },
-  { model: "SledOpportunityRevision", registry: "SledOpportunityRevision", resources: [] },
-  { model: "EbuyOpportunityRecord", registry: "EbuyOpportunity", resources: [] },
-];
 
 export interface ShapeNode {
   fields?: string[] | null;
@@ -227,7 +167,7 @@ export function loadModelTypes(root = REPO_ROOT): ModelTypes {
 // ---------------------------------------------------------------------------
 
 export interface Finding {
-  kind: "missing_on_model" | "not_in_contract" | "model_not_registry" | "index_signature" | "no_extra" | "unmapped_model";
+  kind: "missing_on_model" | "not_in_contract" | "model_not_registry" | "nested_not_registry" | "index_signature" | "no_extra" | "unmapped_model";
   model: string;
   /** The interface the finding is on, which differs from `model` for a nested type. */
   type: string;
@@ -307,6 +247,8 @@ export function collectFindings(contract: ContractFile, types: ModelTypes, regis
       if (!(name in schema) && !prop.deprecated)
         push({ kind: "model_not_registry", model, type: `${type.name} (registry ${schemaName})`, path: typePath, name });
       const child = nestedSchemaName(registry, schemaName, name);
+      if (prop.nested && name in schema && !child)
+        push({ kind: "nested_not_registry", model, type: `${type.name} (registry ${schemaName})`, path: typePath, name });
       if (prop.nested && child) checkRegistry(model, prop.nested, child, typePath === "(root)" ? name : `${typePath}.${name}`, done);
     }
   };

@@ -8,11 +8,11 @@
  *
  * Inputs (both vendored — regenerates with no network/API key):
  *   contracts/filter_shape_contract.json   Tango's shape trees (names + nesting).
- *   contracts/observed_shape_types.json    per-path JSON types and list-ness from prod responses (scripts/observe-shape-types.ts).
+ *   contracts/observed_shape_types.json    each shape path's SDK type and list-ness, from prod's JSON types (scripts/observe-shape-types.ts).
  *
  * Reads the curated base directly from EXPLICIT_SCHEMAS — never through SchemaRegistry, which auto-merges this overlay (that would feed the generator its own output).
  *
- * Type resolution per field: live-API observation -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> name heuristic.
+ * Type resolution per field: prod's observation on the route -> on another route the same model types -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> tango's model field, for a path prod only sent as null -> name heuristic.
  * {code,description} expands and fields point at the shared "CodeDescription" schema; freeform ("*") expands and other object-valued fields stay plain dicts.
  * Identical nested shapes are interned to one schema.
  *
@@ -32,6 +32,7 @@ import { EXPLICIT_SCHEMAS } from "../src/shapes/explicitSchemas.js";
 import type { FieldSchemaMap } from "../src/shapes/schemaTypes.js";
 import { RESOURCE_TO_MODEL } from "./check-shape-coverage.js";
 import type { Contract, ShapeNode } from "./check-shape-coverage.js";
+import { MODEL_RESOURCES } from "./model-resources.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -107,33 +108,48 @@ function fullPath(nodePath: string, name: string): string {
   return nodePath && nodePath !== "(root)" ? `${nodePath}.${name}` : name;
 }
 
-// Vehicles' awardees mirror idvs and awardees.orders mirror contracts, so their
-// observations stand in where vehicles itself was never sampled at that depth.
-function equivLookup(res: string, nodePath: string, name: string): ObservedPath | undefined {
-  const full = fullPath(nodePath, name);
-  if (res === "vehicles") {
-    if (full.startsWith("awardees.orders.")) {
-      return observedPaths("contracts")[full.slice("awardees.orders.".length)];
-    }
-    if (full.startsWith("awardees.")) {
-      return observedPaths("idvs")[full.slice("awardees.".length)];
-    }
+/** `res` and the other routes whose rows the same model types, the route itself first: a path one route only sent as null, another may have filled. */
+function siblings(res: string): string[] {
+  const others = MODEL_RESOURCES.find((m) => m.resources.includes(res))?.resources ?? [];
+  return [res, ...others.filter((r) => r !== res)];
+}
+
+function onSiblings(res: string, full: string): ObservedPath | undefined {
+  for (const r of siblings(res)) {
+    const d = observedPaths(r)[full];
+    if (d) return d;
   }
   return undefined;
 }
 
-function resolveScalar(res: string, nodePath: string, name: string): [string, boolean] {
+// Vehicles' awardees mirror idvs and awardees.orders mirror contracts, so their observations stand in where vehicles itself was never sampled at that depth.
+function observedAt(res: string, nodePath: string, name: string): ObservedPath | undefined {
   const full = fullPath(nodePath, name);
-  const d = observedPaths(res)[full];
+  const d = onSiblings(res, full);
+  if (d || res !== "vehicles") return d;
+  if (full.startsWith("awardees.orders.")) return onSiblings("contracts", full.slice("awardees.orders.".length));
+  if (full.startsWith("awardees.")) return onSiblings("idvs", full.slice("awardees.".length));
+  return undefined;
+}
+
+// Paths prod sent only as null on every route, where the name heuristic would mistype tango's model field.
+const UNOBSERVED: Readonly<Record<string, string>> = {
+  // A `JSONField` on tango's GSA eLibrary contract.
+  "idvs:gsa_elibrary.source_data": "dict",
+  "vehicles:awardees.gsa_elibrary.source_data": "dict",
+};
+
+function resolveScalar(res: string, nodePath: string, name: string): [string, boolean] {
+  const d = observedAt(res, nodePath, name);
   if (d && d.kind === "scalar" && d.type) return [d.type, Boolean(d.is_list)];
-  const e = equivLookup(res, nodePath, name);
-  if (e && e.kind === "scalar" && e.type) return [e.type, Boolean(e.is_list)];
+  const known = UNOBSERVED[`${res}:${fullPath(nodePath, name)}`];
+  if (known) return [known, Boolean(d?.is_list)];
   return heuristic(name);
 }
 
 // A plain field can arrive as an object: a `{code, description}` pair parses with the shared schema, and any other object stays a freeform dict.
 function fieldEntry(res: string, nodePath: string, name: string): Entry {
-  const d = observedPaths(res)[fullPath(nodePath, name)] ?? equivLookup(res, nodePath, name);
+  const d = observedAt(res, nodePath, name);
   if (d?.kind === "code_object") return entry("dict", Boolean(d.is_list), "CodeDescription");
   if (d?.kind === "object") return entry("dict", Boolean(d.is_list));
   const [t, lst] = resolveScalar(res, nodePath, name);
@@ -146,13 +162,11 @@ function isCodeObject(node: ShapeNode, res: string, nodePath: string, name: stri
   if (fields.size === 2 && fields.has("code") && fields.has("description") && Object.keys(expands).length === 0) {
     return true;
   }
-  const d = observedPaths(res)[fullPath(nodePath, name)] ?? equivLookup(res, nodePath, name);
-  return Boolean(d && d.kind === "code_object");
+  return observedAt(res, nodePath, name)?.kind === "code_object";
 }
 
 function nodeIsList(res: string, nodePath: string, name: string): boolean {
-  const d = observedPaths(res)[fullPath(nodePath, name)] ?? equivLookup(res, nodePath, name);
-  return Boolean(d && d.is_list);
+  return Boolean(observedAt(res, nodePath, name)?.is_list);
 }
 
 function isWildcard(node: ShapeNode): boolean {

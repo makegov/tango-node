@@ -14,7 +14,7 @@ export interface Exclusion {
   classification_type?: string | null;
   create_date?: Date | null;
   ct_code?: string | null;
-  delisted_at?: string | null;
+  delisted_at?: Date | null;
   display_name?: string | null;
   dnb_open_data?: string | null;
   entity_name?: string | null;
@@ -30,7 +30,7 @@ export interface Exclusion {
   is_fascsa_order?: boolean | null;
   last_name?: string | null;
   middle_name?: string | null;
-  more_locations?: Record<string, unknown> | string | null;
+  more_locations?: Record<string, unknown> | null;
   npi?: string | null;
   organization?: OrganizationOfficePayload | null;
   organization_id?: string | null;
@@ -39,7 +39,7 @@ export interface Exclusion {
   references?: Record<string, unknown> | null;
   secondary_address?: ExclusionAddress | null;
   suffix?: string | null;
-  termination_date?: string | null;
+  termination_date?: Date | null;
   termination_type?: string | null;
   uei?: string | null;
   update_date?: Date | null;
@@ -55,10 +55,13 @@ export interface Exclusion {
 
 /** The payload of `Exclusion.primary_address` and `.secondary_address`, keyed as SAM.gov publishes it. */
 export interface ExclusionAddress {
+  addressLine1?: string | null;
+  addressLine2?: string | null;
   city?: string | null;
   countryCode?: string | null;
   stateOrProvinceCode?: string | null;
   zipCode?: string | null;
+  zipCodePlus4?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

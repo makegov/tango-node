@@ -104,13 +104,13 @@ describe("subgrant lists", () => {
       {
         ...declared,
         prime_recipient: { ...row.prime_recipient, extra: {} },
-        subgrant_details: { action_date: new Date("2024-01-15"), amount: 1234.5, extra: {} },
+        subgrant_details: { action_date: new Date("2024-01-15"), amount: "1234.5", extra: {} },
         subgrant_recipient: { ...row.subgrant_recipient, extra: {} },
         extra: { zz_extra },
       },
     ]);
     const first: Subgrant = page.results[0];
-    expect(first.subgrant_details?.amount).toBe(1234.5);
+    expect(first.subgrant_details?.amount).toBe("1234.5");
     expect(first.subgrant_details?.action_date).toEqual(new Date("2024-01-15"));
     expect(first.extra.zz_extra).toBe("kept");
   });

@@ -47,7 +47,7 @@ export interface SubgrantFsrsDetails {
 
 /** One entry of `Subgrant.highly_compensated_officers`. */
 export interface SubgrantOfficer {
-  amount?: number | null;
+  amount?: string | null;
   name?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -56,7 +56,7 @@ export interface SubgrantOfficer {
 /** The payload of `Subgrant.subgrant_details`. */
 export interface SubgrantDetails {
   action_date?: Date | null;
-  amount?: number | null;
+  amount?: string | null;
   description?: string | null;
   fiscal_year?: number | null;
   number?: string | null;

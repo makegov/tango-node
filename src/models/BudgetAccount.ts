@@ -12,8 +12,8 @@ export interface BudgetAccount {
   account_category?: string | null;
   account_narrative_excerpt?: string | null;
   account_title?: string | null;
-  actual_vs_requested_contract?: number | null;
-  actual_vs_requested_contract_capped?: number | null;
+  actual_vs_requested_contract?: string | null;
+  actual_vs_requested_contract_capped?: string | null;
   actual_vs_requested_contract_capped_flag?: boolean | null;
   agency_code?: string | null;
   agency_name?: string | null;
@@ -34,14 +34,14 @@ export interface BudgetAccount {
   ba_growth_next_year_pct?: string | null;
   bea_category?: string | null;
   bureau_name?: string | null;
-  contract_obligated?: number | null;
-  contract_obligated_5yr_cagr?: number | null;
-  contract_obligated_estimated?: number | null;
-  contract_obligated_yoy_pct?: number | null;
-  contract_outlayed?: number | null;
+  contract_obligated?: string | null;
+  contract_obligated_5yr_cagr?: string | null;
+  contract_obligated_estimated?: string | null;
+  contract_obligated_yoy_pct?: string | null;
+  contract_outlayed?: string | null;
   contract_share_capped_flag?: boolean | null;
-  contract_share_of_obligated?: number | null;
-  contract_share_of_obligated_capped?: number | null;
+  contract_share_of_obligated?: string | null;
+  contract_share_of_obligated_capped?: string | null;
   created?: Date | null;
   /** File A fiscal period (1-12) this account-year's figures run through; the latest fiscal year is partial until it reaches 12. Null when the row has no File A data. */
   data_through_period?: number | null;
@@ -139,12 +139,12 @@ export interface BudgetAccountNarrative {
 
 /** One FY-specific File C source row behind a {@link BudgetSourceAnomaly}. Every property is optional. */
 export interface BudgetSourceAnomalyRow {
-  fiscal_period?: number | string | null;
+  fiscal_period?: number | null;
   piid?: string | null;
   parent_piid?: string | null;
   tas?: string | null;
   reporting_agency_id?: string | null;
-  transaction_obligated_amount?: number | string | null;
+  transaction_obligated_amount?: string | null;
   file_c_source?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -171,8 +171,8 @@ export interface BudgetSourceAnomaly {
   field?: string | null;
   bound_field?: string | null;
   action?: "capped" | "flagged" | (string & {}) | null;
-  reported_value?: number | string | null;
-  served_value?: number | string | null;
+  reported_value?: string | null;
+  served_value?: string | null;
   likely_cause?: string | null;
   affected_fields?: string[] | null;
   message?: string | null;

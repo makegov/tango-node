@@ -11,7 +11,7 @@ export interface OTIDV {
   award_date?: Date | null;
   awarding_office?: OrganizationOfficePayload | null;
   base_and_exercised_options_value?: string | null;
-  consortia?: string | null;
+  consortia?: boolean | null;
   consortia_uei?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;

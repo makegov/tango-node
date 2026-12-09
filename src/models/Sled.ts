@@ -137,7 +137,7 @@ export interface SledOrganizationPayload {
  * `observed_at` is the scrape that saw the change, not the date the agency made it — no state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions and `source_declared` is true only where a portal's own amendment marker moved.
  */
 export interface SledRevisionPayload {
-  changed_fields?: unknown[] | null;
+  changed_fields?: string[] | null;
   /** The per-field before and after. Requires a Small plan or above; the key is absent below it. */
   changes?: Record<string, unknown> | null;
   /** `deadline_change`, `status_change`, `documents_added`, `documents_removed`, `documents_replaced`, `title_change`, `content_change` — plus `enrichment` on the nested revisions route only. */
@@ -193,8 +193,8 @@ export interface SledForecast {
 /** A `{min, max}` display range read off a forecast's free-text award band, with the portal's string kept beside it. */
 export interface SledEstimatedValuePayload {
   /** Null when the band names only one number — that is a floor, not an unbounded ceiling. */
-  max?: number | null;
-  min?: number | null;
+  max?: string | null;
+  min?: string | null;
   /** The portal's free-text award band, verbatim. Always there to check the parse against. */
   raw?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */

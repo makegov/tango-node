@@ -12,7 +12,7 @@ export interface Office {
   agency_name?: string | null;
   code?: string | null;
   department?: Department | null;
-  department_code?: number | null;
+  department_code?: string | null;
   department_name?: string | null;
   name?: string | null;
   office_code?: string | null;

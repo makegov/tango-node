@@ -13,6 +13,22 @@ type AnyRecord = Record<string, unknown>;
 
 const PRIMITIVE_TYPES = new Set(["str", "int", "float", "bool", "Decimal", "date", "datetime", "dict", "Any", "list"]);
 
+const DIGITS = /^-?\d+$/;
+const FLAGS: Readonly<Record<string, boolean>> = { y: true, n: false, true: true, false: false };
+
+/** An object the API sent as JSON text, as it does for a vehicle's `agency_details` offices on some rows; `null` for any other value. */
+function jsonObject(value: unknown): AnyRecord | null {
+  if (typeof value !== "string" || !value.trimStart().startsWith("{")) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+// Prod sends some fields as more than one JSON type: a code as an integer, a count as a digit string, a flag as `Y` or `N`, an object as JSON text.
+// Each form the API sends decodes to the one type the field is declared as; a value in no form the field takes is kept as sent.
 function parseScalar(type: string, value: unknown): unknown {
   if (value === null || value === undefined) return null;
   switch (type) {
@@ -22,6 +38,14 @@ function parseScalar(type: string, value: unknown): unknown {
       return parseDateTime(value);
     case "Decimal":
       return parseDecimal(value);
+    case "str":
+      return typeof value === "number" && Number.isInteger(value) ? String(value) : value;
+    case "int":
+      return typeof value === "string" && DIGITS.test(value) ? Number(value) : value;
+    case "bool":
+      return typeof value === "string" && value.toLowerCase() in FLAGS ? FLAGS[value.toLowerCase()] : value;
+    case "dict":
+      return jsonObject(value) ?? value;
     default:
       return value;
   }
@@ -111,12 +135,14 @@ export class ModelFactory {
       if (!Array.isArray(value)) return [];
       return (value as unknown[]).map((item, index) => {
         if (!nested) return parseScalar(fieldSchema.type, item);
-        return isRecord(item) ? this.createUnshaped(nested, item, `${context}[${index}]`) : item;
+        const object = isRecord(item) ? item : jsonObject(item);
+        return object ? this.createUnshaped(nested, object, `${context}[${index}]`) : item;
       });
     }
     if (!nested) return parseScalar(fieldSchema.type, value);
     if (value === null || value === undefined) return null;
-    return isRecord(value) ? this.createUnshaped(nested, value, context) : value;
+    const object = isRecord(value) ? value : jsonObject(value);
+    return object ? this.createUnshaped(nested, object, context) : value;
   }
 
   private createOneFromDescriptor(model: GeneratedModel, raw: unknown, context: string): AnyRecord {
@@ -167,11 +193,12 @@ export class ModelFactory {
         return null;
       }
 
-      if (typeof rawValue !== "object" || Array.isArray(rawValue)) {
+      const object = isRecord(rawValue) ? rawValue : jsonObject(rawValue);
+      if (!object) {
         throw new ModelInstantiationError(`Expected object for nested field "${fieldSchema.name}" at ${context}`);
       }
 
-      return this.createOneFromDescriptor(nestedModel, rawValue, context);
+      return this.createOneFromDescriptor(nestedModel, object, context);
     }
 
     // The shape named no sub-fields (a wildcard, or the field bare), so an object the API sent whole is parsed against its schema at every depth.

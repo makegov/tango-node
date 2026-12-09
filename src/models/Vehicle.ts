@@ -1,5 +1,4 @@
 import type {
-  AwardNaics,
   AwardOfficers,
   AwardPeriodOfPerformance,
   CodeDescription,
@@ -50,7 +49,7 @@ export interface Vehicle {
   last_date_to_order?: Date | null;
   latest_award_date?: Date | null;
   metrics?: VehicleMetrics | null;
-  naics_code?: number | null;
+  naics_code?: string | null;
   name?: string | null;
   opportunity?: VehicleOpportunity | null;
   opportunity_id?: string | null;
@@ -87,7 +86,7 @@ export interface VehicleCompetitionDetails {
   original_solicitation_date?: Date | null;
   other_than_full_and_open_competition?: string | null;
   set_aside?: string | null;
-  simplified_procedures_for_certain_commercial_items?: string | null;
+  simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
   solicitation_procedures?: string | null;
@@ -110,32 +109,32 @@ export interface VehicleAwardee {
   cost_or_pricing_data?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | string | null;
+  dod_transaction_number?: string | null;
   domestic_or_foreign_entity?: string | null;
   email_address?: string | null;
   epa_designated_product?: string | null;
   evaluated_preference?: string | null;
   fair_opportunity_limited_sources?: string | null;
   fed_biz_opps?: string | null;
-  fee_range_lower_value?: number | string | null;
-  fee_range_upper_value?: number | string | null;
+  fee_range_lower_value?: string | null;
+  fee_range_upper_value?: string | null;
   fiscal_year?: number | null;
   fixed_fee_value?: string | null;
   foreign_funding?: string | null;
   funding_office?: OrganizationOfficePayload | null;
-  government_furnished_property?: string | null;
+  government_furnished_property?: boolean | null;
   gsa_elibrary?: IDVGsaElibrary | null;
   idv_type?: CodeDescription | string | null;
   idv_website?: string | null;
   inherently_governmental_functions?: string | null;
   key?: string | null;
   legislative_mandates?: LegislativeMandates | null;
-  local_area_set_aside?: string | null;
+  local_area_set_aside?: boolean | null;
   major_program?: string | null;
   multiple_or_single_award_idv?: CodeDescription | string | null;
-  naics?: AwardNaics | null;
-  naics_code?: number | null;
-  number_of_actions?: number | string | null;
+  naics?: CodeDescription | null;
+  naics_code?: string | null;
+  number_of_actions?: number | null;
   number_of_offers_source?: string | null;
   obligated?: string | null;
   obligations_by_fiscal_year?: FiscalYearObligation[] | null;
@@ -155,7 +154,7 @@ export interface VehicleAwardee {
   research?: string | null;
   sam_exception?: string | null;
   set_aside?: CodeDescription | string | null;
-  simplified_procedures_for_certain_commercial_items?: string | null;
+  simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
   subawards_summary?: SubawardsSummary | null;
@@ -191,7 +190,7 @@ export interface VehicleAwardeeOrder {
   cost_or_pricing_data?: CodeDescription | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | string | null;
+  dod_transaction_number?: string | null;
   domestic_or_foreign_entity?: CodeDescription | null;
   epa_designated_product?: CodeDescription | null;
   evaluated_preference?: CodeDescription | null;
@@ -200,15 +199,15 @@ export interface VehicleAwardeeOrder {
   fiscal_year?: number | null;
   foreign_funding?: CodeDescription | null;
   funding_office?: OrganizationOfficePayload | null;
-  government_furnished_property?: string | null;
+  government_furnished_property?: boolean | null;
   information_technology_commercial_item_category?: CodeDescription | null;
   inherently_governmental_functions?: CodeDescription | null;
   key?: string | null;
   legislative_mandates?: LegislativeMandates | null;
-  local_area_set_aside?: string | null;
+  local_area_set_aside?: boolean | null;
   major_program?: string | null;
-  naics?: AwardNaics | null;
-  naics_code?: number | null;
+  naics?: CodeDescription | null;
+  naics_code?: string | null;
   number_of_actions?: number | null;
   number_of_offers_source?: string | null;
   obligated?: string | null;
@@ -223,13 +222,13 @@ export interface VehicleAwardeeOrder {
   price_evaluation_percent_difference?: string | null;
   psc?: CodeDescription | null;
   psc_code?: string | null;
-  purchase_card_as_payment_method?: string | null;
+  purchase_card_as_payment_method?: boolean | null;
   recipient?: EntityBasic | null;
   recovered_materials_sustainability?: CodeDescription | null;
   research?: CodeDescription | null;
   sam_exception?: CodeDescription | null;
   set_aside?: CodeDescription | string | null;
-  simplified_procedures_for_certain_commercial_items?: string | null;
+  simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
   subawards_summary?: SubawardsSummary | null;
@@ -267,7 +266,7 @@ export interface VehicleOpportunity {
   latest_notice?: OpportunityLatestNotice | null;
   latest_notice_id?: string | null;
   meta?: OpportunityMeta | null;
-  naics_code?: number | null;
+  naics_code?: string | null;
   notice_history?: OpportunityNoticeHistoryEntry[] | null;
   office?: OrganizationOfficePayload | null;
   office_id?: string | null;
@@ -302,27 +301,27 @@ export interface VehicleOpportunityAttachment {
   extra: Record<string, unknown>;
 }
 
-/** The payload of `Vehicle.agency_details`. The API sends each office as an object on some rows and as that object JSON-encoded into a string on others. */
+/** The payload of `Vehicle.agency_details`. The API sends each office as an object on some rows and as that object's JSON text on others; the client parses both. */
 export interface VehicleAgencyDetails {
-  awarding_office?: OrganizationOfficePayload | string | null;
-  funding_office?: OrganizationOfficePayload | string | null;
+  awarding_office?: OrganizationOfficePayload | null;
+  funding_office?: OrganizationOfficePayload | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
 
 /** The payload of `Vehicle.metrics`. */
 export interface VehicleMetrics {
-  avg_offers_received?: number | null;
-  avg_order_value?: number | null;
-  award_concentration_hhi?: number | null;
-  competed_rate?: number | null;
+  avg_offers_received?: string | null;
+  avg_order_value?: string | null;
+  award_concentration_hhi?: string | null;
+  competed_rate?: string | null;
   days_since_last_order?: number | null;
-  max_order_value?: number | null;
-  obligation_to_ceiling_ratio?: number | null;
-  order_concentration_hhi?: number | null;
-  recent_obligations_24mo?: number | null;
+  max_order_value?: string | null;
+  obligation_to_ceiling_ratio?: string | null;
+  order_concentration_hhi?: string | null;
+  recent_obligations_24mo?: string | null;
   recent_orders_24mo?: number | null;
-  top_recipient_share?: number | null;
+  top_recipient_share?: string | null;
   using_agency_count?: number | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;

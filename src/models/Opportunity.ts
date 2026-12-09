@@ -27,7 +27,7 @@ export interface Opportunity {
   latest_notice?: OpportunityLatestNotice | null;
   latest_notice_id?: string | null;
   meta?: OpportunityMeta | null;
-  naics_code?: number | null;
+  naics_code?: string | null;
   notice_history?: OpportunityNoticeHistoryEntry[] | null;
   office?: OrganizationOfficePayload | null;
   office_id?: string | null;
@@ -99,7 +99,7 @@ export interface OpportunityAward {
 export interface OpportunityDepartment {
   abbreviation?: string | null;
   cgac?: string | null;
-  code?: number | null;
+  code?: string | null;
   congressional_justification?: string | null;
   description?: string | null;
   name?: string | null;
@@ -145,7 +145,7 @@ export interface NoticeType {
 /** One entry of `Opportunity.notice_history` and `Vehicle.opportunity.notice_history`. */
 export interface OpportunityNoticeHistoryEntry {
   deleted?: boolean | null;
-  index?: string | null;
+  index?: number | null;
   latest?: boolean | null;
   notice_id?: string | null;
   notice_type_code?: string | null;

@@ -1,17 +1,23 @@
 /**
- * Update contracts/observed_shape_types.json from recorded API responses: the JSON type each shape path arrives as.
+ * Derive contracts/observed_shape_types.json, the SDK type of every shape path, from contracts/observed_types.json, the JSON types prod sent there.
  *
- * Port of the `--from-samples` mode of tango-python's scripts/probe_shape_types.py, which derives the file from live responses; this one reads recordings and makes no request.
- * A recording is `<resource>__list_*.json` (a page) or `<resource>__detail_*.json` (one record), the resource's `/` written as `-`.
- * Each path the recordings show replaces its observation. A path they don't show keeps the earlier one, unless that says `int` or `Decimal`: the probe that wrote the file before read digit strings as numbers, so those two can't be trusted and are dropped, and readers fall back to the registry's type there.
+ * contracts/observed_types.json is the cross-SDK record of prod's JSON types per resource and path (every sampled row, old and new), pinned here without its example values; the other three SDKs derive their type maps from the same file.
+ * This script applies one rule set to it, so each concept gets one type however prod sends it:
+ *   - a code or identifier (`code`, `*_code`, NAICS, PSC, UEI, `*_number`, `*_identifier`) is `str`, though prod sends some as integers;
+ *   - a count, rank, year, or index is `int`, though prod sends some as digit strings;
+ *   - money and ratios are `Decimal`, whether prod sends a JSON number or a decimal string;
+ *   - a flag is `bool`, from a JSON boolean or a field prod only ever sends as `Y` or `N`;
+ *   - a date is `date` (`YYYY-MM-DD` or `YYYYMMDD`), a timestamp `datetime`, with or without a UTC offset;
+ *   - an object is `object`, or `code_object` for a `{code, description}` pair, whether prod sends it as an object or as JSON text.
+ * The client decodes every form prod sends to that type (src/shapes/factory.ts).
  *
- * Per path it records whether the value is a list, a `{code, description}` object, a nested object, or a scalar, and for a scalar the type it decodes to: `int`, `Decimal` for a number written with a fraction (`1234.0` included), `bool`, `date` or `datetime` for an ISO string, else `str` (a digit string like `"057"` is a code, not a number). Telling `1234.0` from `1234` needs Node 21 or later.
- * A path that arrives as two types fails the run unless one type holds both (an int beside floats is `Decimal`, a date beside datetimes is `datetime`).
+ * Per path it records `kind` (`scalar`, `object`, or `code_object`), the SDK `type` of a scalar (also kept beside `kind: object` where prod sends the field bare on some rows), `is_list`, and `is_optional` (prod sent null there).
+ * A path prod sent only as null, or a list prod only sent empty, records no type: the curated schema types it, from tango's model field.
  *
- * Unlike tango-python's prober it also walks freeform objects, so a dict-valued field's keys are recorded with their types.
- * Its readers: scripts/generate-shape-overlay.ts (rerun it after this) and tests/unit/models.typed.test.ts, whose fixtures take these types and structures.
+ * Its readers: scripts/generate-shape-overlay.ts (rerun it after this) and tests/unit/models.typed.test.ts, which also reads the pinned file to send each path in every JSON form prod used.
  *
- * Run: npx tsx scripts/observe-shape-types.ts --from-samples path/to/recordings
+ * Run: npm run observe-shape-types                     # rewrite the type map from the pinned file
+ *      npm run observe-shape-types -- --pin PATH       # re-pin from a fresh cross-SDK observed-types.json, then rewrite
  */
 
 import * as fs from "node:fs";
@@ -20,169 +26,183 @@ import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), "..");
-const CONTRACT_PATH = path.join(REPO_ROOT, "contracts", "filter_shape_contract.json");
+export const PINNED_PATH = path.join(REPO_ROOT, "contracts", "observed_types.json");
 const OUT_PATH = path.join(REPO_ROOT, "contracts", "observed_shape_types.json");
 
-interface ShapeNode {
-  fields?: string[] | null;
-  expands?: Record<string, ShapeNode> | null;
+/** What prod sent at one path of one resource: its JSON types (`null` included), and for strings what they looked like. `[]` marks a list's items. */
+export interface PinnedPath {
+  types: string[];
+  non_null: number;
+  rows: number;
+  string_kind?: string | string[];
+  empty_strings?: number;
+  datetime_tz?: "aware" | "naive" | "mixed";
+  number_all_whole?: boolean;
+  types_by_shape?: Record<string, string[]>;
+}
+
+export interface PinnedFile {
+  source: string;
+  generated: string;
+  resources: Record<string, Record<string, PinnedPath>>;
 }
 
 export interface ObservedPath {
   kind: "scalar" | "object" | "code_object";
   type?: string;
-  is_list?: boolean;
-  is_optional?: boolean;
+  is_list: boolean;
+  is_optional: boolean;
 }
 
 export type Observed = Record<string, { paths: Record<string, ObservedPath> }>;
 
-/** A JSON number written with a fraction or exponent (`1234.0`), which `JSON.parse` alone can't tell from an integer. */
-class JsonFloat {
-  constructor(readonly value: number) {}
+// Codes and identifiers stay strings: zero padding and letters are part of the value, and prod sends some of these as integers.
+// IT Dashboard's two category fields are codes too, though their names don't say so.
+const CODE_NAMES = new Set([
+  "naics",
+  "psc",
+  "uei",
+  "cage",
+  "piid",
+  "fain",
+  "sin",
+  "primary_naics",
+  "top_naics",
+  "top_psc",
+  "it_infrastructure_and_management_type",
+  "mission_delivery_and_management_support_area",
+]);
+
+/** Whether a field holds a code or identifier; `agencyCode(fromBudgetAccount)`-style keys are judged by the name before the parenthesis. */
+export function isCode(name: string): boolean {
+  const base = name.replace(/\(.*\)$/, "");
+  if (CODE_NAMES.has(base) || /(^|_)codes?$/.test(base) || /[a-z]Codes?$/.test(base)) return true;
+  if (/_identifier$/.test(base) || /[a-z]Identifier$/.test(base)) return true;
+  return (/_number$/.test(base) || /[a-z]Number$/.test(base)) && !base.startsWith("number_of");
 }
 
-/** Parse JSON keeping whether each number was written as a float, from the reviver's source text (Node 21 and later). */
-function parseJson(text: string): unknown {
-  return JSON.parse(text, (_key, value, context?: { source?: string }) => {
-    if (typeof value !== "number") return value;
-    if (context?.source === undefined) throw new Error("this script needs JSON.parse source text access: run it on Node 21 or later");
-    return /[.eE]/.test(context.source) ? new JsonFloat(value) : value;
-  });
+/** Whether a field holds a count, rank, year, or index, which prod sends as a digit string on some paths. */
+function isCount(name: string): boolean {
+  return /_count$|^number_of_|_rank$|(^|_)year$|^(index|month|quarter|sequence|level)$/.test(name);
 }
 
-interface Seen {
-  kinds: Set<string>;
-  list: boolean;
-  nonnull: boolean;
-  dictKeys: Set<string>;
+/** Whether a field holds money or a ratio, which prod sends as a decimal string on some paths. */
+function isMoney(name: string): boolean {
+  return /_(amount|value|price|cost|fee|ceiling|obligated|obligations?)$/.test(name) || name === "price_evaluation_percent_difference";
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
-// ISO 8601's basic form; the API sends a few dates as `19980701`.
-const BASIC_DATE = /^\d{8}$/;
+// Money prod sends as whole JSON numbers: fee ranges are money, and tango stores `revenue_limit` as a decimal.
+// Grants' `award_ceiling`, `award_floor`, and `estimated_total_funding` aren't here: tango stores them as integers.
+const WHOLE_MONEY = new Set(["fee_range_lower_value", "fee_range_upper_value", "revenue_limit"]);
 
-function isBasicDate(value: string): boolean {
-  const [y, m, d] = [Number(value.slice(0, 4)), Number(value.slice(4, 6)), Number(value.slice(6, 8))];
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+// Single-character FPDS and DIBBS fields prod sends only as `Y` or `N`.
+// A field that also takes another letter stays a string: `cost_or_pricing_data` takes `W`, and `exclusion_status_flag` takes `D`.
+const YES_NO_FLAGS = new Set([
+  "consortia",
+  "government_furnished_property",
+  "local_area_set_aside",
+  "purchase_card_as_payment_method",
+  "simplified_procedures_for_certain_commercial_items",
+]);
+const RESOURCE_YES_NO_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = { "dibbs/rfqs": new Set(["set_aside"]) };
+
+// Objects prod sends as JSON text, which the pinned file's classifier records as strings: a vehicle's agency offices arrive that way on some rows (`funding_office` on every sampled one).
+const JSON_TEXT_OBJECTS = new Set(["vehicles:agency_details.awarding_office", "vehicles:agency_details.funding_office"]);
+
+// Timestamps whose UTC offset has hours only (`2026-12-09T02:31:09.085+00`), every one these paths sent, which the pinned file's classifier counts as text.
+const HOUR_OFFSET_TIMESTAMPS = new Set(["opportunities:notice_history.posted_date", "vehicles:opportunity.notice_history.posted_date"]);
+
+function stringKinds(entry: PinnedPath): Set<string> {
+  const kind = entry.string_kind;
+  return new Set(kind === undefined ? [] : Array.isArray(kind) ? kind : [kind]);
 }
 
-function scalarKind(value: unknown): string | null {
-  if (typeof value === "boolean") return "bool";
-  if (value instanceof JsonFloat) return "Decimal";
-  if (typeof value === "number") return "int";
-  if (typeof value === "string") {
-    if (DATE.test(value) || (BASIC_DATE.test(value) && isBasicDate(value))) return "date";
-    if (DATETIME.test(value)) return "datetime";
-    return "str";
+const subset = (a: Set<string>, b: readonly string[]): boolean => [...a].every((x) => b.includes(x));
+
+/** The SDK type of the scalar at `dotted` (`[]` dropped) on `resource`, from the JSON types prod sent there. */
+export function sdkType(resource: string, dotted: string, entry: PinnedPath): string {
+  const name = dotted.slice(dotted.lastIndexOf(".") + 1);
+  const types = new Set(entry.types.filter((t) => t !== "null" && t !== "object" && t !== "array"));
+  const kinds = stringKinds(entry);
+  if (isCode(name)) return "str";
+  if (types.has("boolean")) return "bool";
+  if (types.has("number")) return "Decimal";
+  if (types.has("integer") && types.has("string")) return subset(kinds, ["digits"]) ? "int" : "str";
+  if (types.has("integer")) return WHOLE_MONEY.has(name) ? "Decimal" : "int";
+  if (YES_NO_FLAGS.has(name) || RESOURCE_YES_NO_FLAGS[resource]?.has(name)) return "bool";
+  if (kinds.size && subset(kinds, ["date", "compact_date"])) return "date";
+  if ((kinds.has("datetime") && subset(kinds, ["date", "datetime"])) || HOUR_OFFSET_TIMESTAMPS.has(`${resource}:${dotted}`)) return "datetime";
+  if (isCount(name) && subset(kinds, ["digits"])) return "int";
+  if (isMoney(name) && kinds.size && subset(kinds, ["decimal", "digits"])) return "Decimal";
+  return "str";
+}
+
+/** A resource's pinned paths by dotted path (`[]` dropped), each with its own entry and, for a list, its items' entry. */
+export function pinnedPaths(resource: Record<string, PinnedPath>): Map<string, { self?: PinnedPath; items?: PinnedPath }> {
+  const out = new Map<string, { self?: PinnedPath; items?: PinnedPath }>();
+  for (const [at, entry] of Object.entries(resource)) {
+    const dotted = at.replace(/\[\]/g, "");
+    const slot = out.get(dotted) ?? {};
+    if (at.endsWith("[]")) slot.items = entry;
+    else slot.self = entry;
+    out.set(dotted, slot);
   }
-  return null;
+  return out;
 }
 
-function observe(value: unknown, node: ShapeNode | undefined, at: string, seen: Map<string, Seen>): void {
-  let rec = seen.get(at);
-  if (!rec) {
-    rec = { kinds: new Set(), list: false, nonnull: false, dictKeys: new Set() };
-    seen.set(at, rec);
-  }
-  if (value === null || value === undefined) return;
-  rec.nonnull = true;
-  if (value instanceof JsonFloat) {
-    rec.kinds.add("Decimal");
-    return;
-  }
-  if (Array.isArray(value)) {
-    rec.list = true;
-    for (const item of value) observe(item, node, at, seen);
-    return;
-  }
-  if (typeof value === "object") {
-    for (const key of Object.keys(value)) rec.dictKeys.add(key);
-    // A freeform object (a `*` expand or a dict-valued field) is walked too, so a fixture can rebuild the structure it arrives in; the overlay generator reads only the contract's paths, so these mint no schema.
-    const expands = node?.expands ?? {};
-    for (const [key, child] of Object.entries(value)) {
-      if (!key.includes(".")) observe(child, expands[key] ?? {}, at ? `${at}.${key}` : key, seen);
-    }
-    return;
-  }
-  const kind = scalarKind(value);
-  if (kind) rec.kinds.add(kind);
+/** What prod sent as the value at a dotted path: a list's items, or the path itself. */
+export function valueEntry(slot: { self?: PinnedPath; items?: PinnedPath }): PinnedPath | undefined {
+  return slot.self?.types.includes("array") ? slot.items : (slot.self ?? slot.items);
 }
 
-// Kinds that can share a path and the type that holds them all: an integral amount arrives as an int beside floats, a date-only value beside datetimes.
-const COMPATIBLE: Record<string, string> = { "Decimal,int": "Decimal", "date,datetime": "datetime" };
-
-function scalarType(at: string, kinds: Set<string>): string {
-  if (kinds.size <= 1) return [...kinds][0] ?? "str";
-  const joined = COMPATIBLE[[...kinds].sort().join(",")];
-  if (!joined) throw new Error(`${at} arrives as ${[...kinds].sort().join(" and ")}; type it by hand`);
-  return joined;
+function childNames(paths: Map<string, unknown>, dotted: string): Set<string> {
+  const prefix = `${dotted}.`;
+  return new Set([...paths.keys()].filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes(".")).map((p) => p.slice(prefix.length)));
 }
 
-function derive(at: string, rec: Seen): ObservedPath {
-  if (rec.dictKeys.size === 2 && rec.dictKeys.has("code") && rec.dictKeys.has("description")) return { kind: "code_object", is_list: rec.list };
-  // Only empty lists came back: the path is a list, but nothing says of what.
-  if (rec.list && rec.dictKeys.size === 0 && rec.kinds.size === 0) return { kind: "scalar", is_list: true, is_optional: true };
-  // An object on some rows and a scalar on others keeps the scalar's type beside `kind: "object"`.
-  if (rec.dictKeys.size > 0) {
-    const scalar = rec.kinds.size ? { type: scalarType(at, rec.kinds) } : {};
-    return { kind: "object", ...scalar, is_list: rec.list, is_optional: !rec.nonnull };
-  }
-  return { kind: "scalar", type: scalarType(at, rec.kinds), is_list: rec.list, is_optional: true };
-}
-
-/** The rows the recordings hold for `resource`, skipping error bodies, which carry none of a record's keys. */
-function recordedRows(samples: string, resource: string): unknown[] {
-  const prefix = `${resource.replace(/\//g, "-")}__`;
-  const rows: unknown[] = [];
-  for (const file of fs.readdirSync(samples).sort()) {
-    if (!file.startsWith(prefix) || !file.endsWith(".json")) continue;
-    const variant = file.slice(prefix.length, -".json".length);
-    const data = parseJson(fs.readFileSync(path.join(samples, file), "utf8"));
-    if (typeof data !== "object" || data === null || Array.isArray(data)) continue;
-    const record = data as Record<string, unknown>;
-    if (variant.startsWith("list") && Array.isArray(record.results)) rows.push(...record.results);
-    else if (variant.startsWith("detail") && !Object.keys(record).every((k) => ["detail", "error", "code", "issues"].includes(k))) rows.push(record);
-  }
-  return rows;
-}
-
-/** The earlier observations that still stand: every one except a scalar typed `int` or `Decimal`. */
-function trusted(base: Observed): Observed {
+export function derive(pinned: PinnedFile): Observed {
   const out: Observed = {};
-  for (const [resource, entry] of Object.entries(base)) {
-    const paths = Object.entries(entry.paths).filter(([, seen]) => !(seen.kind === "scalar" && (seen.type === "int" || seen.type === "Decimal")));
-    out[resource] = { paths: Object.fromEntries(paths) };
-  }
-  return out;
-}
-
-export function fromSamples(
-  samples: string,
-  contract: { resources: Record<string, { runtime?: { shape?: ShapeNode | null } | null }> },
-  base: Observed,
-): Observed {
-  const out = trusted(base);
-  for (const [resource, entry] of Object.entries(contract.resources)) {
-    const tree = entry.runtime?.shape;
-    const rows = tree ? recordedRows(samples, resource) : [];
-    if (!tree || rows.length === 0) continue;
-    const seen = new Map<string, Seen>();
-    for (const row of rows) observe(row, tree, "", seen);
-    const paths: Record<string, ObservedPath> = {};
-    for (const [at, rec] of seen) {
-      // A path seen only as null says nothing.
-      if (at && (rec.kinds.size || rec.dictKeys.size || rec.list)) paths[at] = derive(`${resource}:${at}`, rec);
+  for (const [resource, entries] of Object.entries(pinned.resources)) {
+    const paths = pinnedPaths(entries);
+    const derived: Record<string, ObservedPath> = {};
+    for (const [dotted, slot] of paths) {
+      const own = slot.self ?? slot.items!;
+      const isList = Boolean(slot.self?.types.includes("array"));
+      const value = valueEntry(slot);
+      const isOptional = own.types.includes("null");
+      if (!value || value.types.every((t) => t === "null")) {
+        // A list prod only sent empty is still a list; a path only ever null says nothing.
+        if (isList) derived[dotted] = { kind: "scalar", is_list: true, is_optional: isOptional };
+        continue;
+      }
+      if (value.types.includes("object") || JSON_TEXT_OBJECTS.has(`${resource}:${dotted}`)) {
+        const children = childNames(paths, dotted);
+        const kind = children.size === 2 && children.has("code") && children.has("description") ? "code_object" : "object";
+        const bare = value.types.some((t) => t !== "object" && t !== "null" && t !== "array");
+        derived[dotted] = { kind, ...(bare ? { type: sdkType(resource, dotted, value) } : {}), is_list: isList, is_optional: isOptional };
+        continue;
+      }
+      derived[dotted] = { kind: "scalar", type: sdkType(resource, dotted, value), is_list: isList, is_optional: isOptional };
     }
-    out[resource] = { paths: { ...(out[resource]?.paths ?? {}), ...paths } };
-    process.stderr.write(`${resource.padEnd(38)} rows=${String(rows.length).padStart(4)} paths=${Object.keys(paths).length}\n`);
+    out[resource] = { paths: derived };
   }
   return out;
 }
 
-/** JSON with object keys sorted at every depth, so a rerun on the same recordings writes the same bytes. */
+/** The cross-SDK observed-types file with its example values dropped: types only, nothing prod sent. */
+export function pin(canonical: PinnedFile & { resources: Record<string, Record<string, PinnedPath & { examples?: unknown }>> }): PinnedFile {
+  const resources: PinnedFile["resources"] = {};
+  for (const [resource, entries] of Object.entries(canonical.resources)) {
+    resources[resource] = Object.fromEntries(Object.entries(entries).map(([at, { examples: _examples, ...entry }]) => [at, entry]));
+  }
+  return { source: canonical.source, generated: canonical.generated, resources };
+}
+
+export function readPinned(file = PINNED_PATH): PinnedFile {
+  return JSON.parse(fs.readFileSync(file, "utf8")) as PinnedFile;
+}
+
+/** JSON with object keys sorted at every depth, so a rerun on the same input writes the same bytes. */
 function sortedJson(value: unknown): string {
   const sort = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(sort);
@@ -200,16 +220,20 @@ function sortedJson(value: unknown): string {
 
 function main(): number {
   const argv = process.argv.slice(2);
-  const at = argv.indexOf("--from-samples");
-  const samples = at === -1 ? undefined : argv[at + 1];
-  if (!samples) {
-    process.stderr.write("usage: npx tsx scripts/observe-shape-types.ts --from-samples DIR\n");
-    return 2;
+  const at = argv.indexOf("--pin");
+  if (at !== -1) {
+    const source = argv[at + 1];
+    if (!source) {
+      process.stderr.write("usage: npm run observe-shape-types -- [--pin PATH]\n");
+      return 2;
+    }
+    fs.writeFileSync(PINNED_PATH, sortedJson(pin(JSON.parse(fs.readFileSync(path.resolve(source), "utf8")))));
+    process.stderr.write(`pinned ${path.relative(REPO_ROOT, PINNED_PATH)}\n`);
   }
-  const contract = JSON.parse(fs.readFileSync(CONTRACT_PATH, "utf8"));
-  const base = fs.existsSync(OUT_PATH) ? (JSON.parse(fs.readFileSync(OUT_PATH, "utf8")) as Observed) : {};
-  fs.writeFileSync(OUT_PATH, sortedJson(fromSamples(path.resolve(samples), contract, base)));
-  process.stderr.write(`wrote ${path.relative(REPO_ROOT, OUT_PATH)}\n`);
+  const observed = derive(readPinned());
+  fs.writeFileSync(OUT_PATH, sortedJson(observed));
+  const count = Object.values(observed).reduce((n, r) => n + Object.keys(r.paths).length, 0);
+  process.stderr.write(`wrote ${path.relative(REPO_ROOT, OUT_PATH)}: ${count} paths across ${Object.keys(observed).length} resources\n`);
   return 0;
 }
 

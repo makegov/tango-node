@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import * as prettier from "prettier";
 
-import { loadModelTypes, MODEL_RESOURCES, type ModelType } from "./model-contract.js";
+import { loadModelTypes, type ModelType } from "./model-contract.js";
+import { MODEL_RESOURCES } from "./model-resources.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_PATH = path.join(REPO_ROOT, "src", "shapes", "generatedModelKeys.ts");

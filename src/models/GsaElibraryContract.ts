@@ -9,11 +9,11 @@ export interface GsaElibraryContract {
   contract_number?: string | null;
   cooperative_purchasing?: boolean | null;
   disaster_recovery_purchasing?: boolean | null;
-  file_urls?: unknown[] | null;
+  file_urls?: string[] | null;
   idv?: GsaElibraryContractIdv | null;
   recipient?: EntityRef | null;
   schedule?: string | null;
-  sins?: unknown[] | null;
+  sins?: string[] | null;
   uei?: string | null;
   uuid?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */

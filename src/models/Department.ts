@@ -6,7 +6,7 @@
 export interface Department {
   abbreviation?: string | null;
   cgac?: string | null;
-  code?: number | null;
+  code?: string | null;
   congressional_justification?: string | null;
   description?: string | null;
   name?: string | null;

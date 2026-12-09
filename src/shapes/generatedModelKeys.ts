@@ -231,10 +231,6 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     keys: ["location", "name", "small_business", "uei"],
     nested: {},
   },
-  AwardNaics: {
-    keys: ["code", "description"],
-    nested: {},
-  },
   AwardOfficers: {
     keys: [
       "highly_compensated_officer_1_amount",
@@ -507,7 +503,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       information_technology_commercial_item_category: "CodeDescription",
       inherently_governmental_functions: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
-      naics: "AwardNaics",
+      naics: "CodeDescription",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       parent_award: "ParentAwardReference",
@@ -928,7 +924,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
     nested: { organization: "OrganizationOfficePayload", primary_address: "ExclusionAddress", secondary_address: "ExclusionAddress" },
   },
   ExclusionAddress: {
-    keys: ["city", "countryCode", "stateOrProvinceCode", "zipCode"],
+    keys: ["addressLine1", "addressLine2", "city", "countryCode", "stateOrProvinceCode", "zipCode", "zipCodePlus4"],
     nested: {},
   },
   FederalObligationTotals: {
@@ -1221,7 +1217,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       idv_type: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
       multiple_or_single_award_idv: "CodeDescription",
-      naics: "AwardNaics",
+      naics: "CodeDescription",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       parent_award: "ParentAwardReference",
@@ -2398,7 +2394,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       idv_type: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
       multiple_or_single_award_idv: "CodeDescription",
-      naics: "AwardNaics",
+      naics: "CodeDescription",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       orders: "VehicleAwardeeOrder",
@@ -2499,7 +2495,7 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       information_technology_commercial_item_category: "CodeDescription",
       inherently_governmental_functions: "CodeDescription",
       legislative_mandates: "LegislativeMandates",
-      naics: "AwardNaics",
+      naics: "CodeDescription",
       obligations_by_fiscal_year: "FiscalYearObligation",
       officers: "AwardOfficers",
       parent_award: "ParentAwardReference",

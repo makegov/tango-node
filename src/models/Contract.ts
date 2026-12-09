@@ -20,7 +20,7 @@ export interface Contract {
   cost_or_pricing_data?: CodeDescription | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | string | null;
+  dod_transaction_number?: string | null;
   domestic_or_foreign_entity?: CodeDescription | null;
   epa_designated_product?: CodeDescription | null;
   evaluated_preference?: CodeDescription | null;
@@ -29,15 +29,15 @@ export interface Contract {
   fiscal_year?: number | null;
   foreign_funding?: CodeDescription | null;
   funding_office?: OrganizationOfficePayload | null;
-  government_furnished_property?: string | null;
+  government_furnished_property?: boolean | null;
   information_technology_commercial_item_category?: CodeDescription | null;
   inherently_governmental_functions?: CodeDescription | null;
   key?: string | null;
   legislative_mandates?: LegislativeMandates | null;
-  local_area_set_aside?: string | null;
+  local_area_set_aside?: boolean | null;
   major_program?: string | null;
-  naics?: AwardNaics | null;
-  naics_code?: number | null;
+  naics?: CodeDescription | null;
+  naics_code?: string | null;
   number_of_actions?: number | null;
   number_of_offers_source?: string | null;
   obligated?: string | null;
@@ -53,13 +53,13 @@ export interface Contract {
   price_evaluation_percent_difference?: string | null;
   psc?: CodeDescription | null;
   psc_code?: string | null;
-  purchase_card_as_payment_method?: string | null;
+  purchase_card_as_payment_method?: boolean | null;
   recipient?: EntityBasic | null;
   recovered_materials_sustainability?: CodeDescription | null;
   research?: CodeDescription | null;
   sam_exception?: CodeDescription | null;
   set_aside?: CodeDescription | string | null;
-  simplified_procedures_for_certain_commercial_items?: string | null;
+  simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
   subawards_summary?: SubawardsSummary | null;
@@ -77,14 +77,6 @@ export interface Contract {
 /** A code and its description: the form most FPDS and choice fields take when expanded. */
 export interface CodeDescription {
   code?: string | null;
-  description?: string | null;
-  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
-  extra: Record<string, unknown>;
-}
-
-/** The `naics` expand on a contract, IDV, or vehicle awardee or order, whose code the API sends as a number, like `naics_code`. */
-export interface AwardNaics {
-  code?: number | null;
   description?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -124,7 +116,7 @@ export interface LegislativeMandates {
   interagency_contracting_authority?: CodeDescription | null;
   labor_standards?: CodeDescription | null;
   materials_supplies_articles_equipment?: CodeDescription | null;
-  other_statutory_authority?: CodeDescription | string | null;
+  other_statutory_authority?: CodeDescription | null;
   service_contract_inventory?: boolean | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
@@ -214,7 +206,7 @@ export interface ContractVehicle {
   description?: string[] | null;
   fiscal_year?: number | null;
   last_date_to_order?: Date | null;
-  naics_code?: number | null;
+  naics_code?: string | null;
   psc_code?: string | null;
   set_aside?: string | null;
   solicitation_date?: Date | null;

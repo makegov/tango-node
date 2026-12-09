@@ -1,5 +1,4 @@
 import type {
-  AwardNaics,
   AwardOfficers,
   CodeDescription,
   Competition,
@@ -31,32 +30,32 @@ export interface IDV {
   cost_or_pricing_data?: string | null;
   description?: string | null;
   dod_acquisition_program?: string | null;
-  dod_transaction_number?: number | string | null;
+  dod_transaction_number?: string | null;
   domestic_or_foreign_entity?: string | null;
   email_address?: string | null;
   epa_designated_product?: string | null;
   evaluated_preference?: string | null;
   fair_opportunity_limited_sources?: string | null;
   fed_biz_opps?: string | null;
-  fee_range_lower_value?: number | string | null;
-  fee_range_upper_value?: number | string | null;
+  fee_range_lower_value?: string | null;
+  fee_range_upper_value?: string | null;
   fiscal_year?: number | null;
   fixed_fee_value?: string | null;
   foreign_funding?: string | null;
   funding_office?: OrganizationOfficePayload | null;
-  government_furnished_property?: string | null;
+  government_furnished_property?: boolean | null;
   gsa_elibrary?: IDVGsaElibrary | null;
   idv_type?: CodeDescription | string | null;
   idv_website?: string | null;
   inherently_governmental_functions?: string | null;
   key?: string | null;
   legislative_mandates?: LegislativeMandates | null;
-  local_area_set_aside?: string | null;
+  local_area_set_aside?: boolean | null;
   major_program?: string | null;
   multiple_or_single_award_idv?: CodeDescription | string | null;
-  naics?: AwardNaics | null;
-  naics_code?: number | null;
-  number_of_actions?: number | string | null;
+  naics?: CodeDescription | null;
+  naics_code?: string | null;
+  number_of_actions?: number | null;
   number_of_offers_source?: string | null;
   obligated?: string | null;
   /** The API always sends null on an IDV (read as `[]` by the client's shaped response), because an IDV's transactions report a running lifetime total rather than each action's obligation. Accepted in `shape` for parity with contracts. Requires Tango API 5.11.0. */
@@ -76,7 +75,7 @@ export interface IDV {
   research?: string | null;
   sam_exception?: string | null;
   set_aside?: CodeDescription | string | null;
-  simplified_procedures_for_certain_commercial_items?: string | null;
+  simplified_procedures_for_certain_commercial_items?: boolean | null;
   small_business_competitiveness_demonstration_program?: string | null;
   solicitation_identifier?: string | null;
   subawards_summary?: SubawardsSummary | null;
@@ -107,7 +106,7 @@ export interface IDVAward {
   description?: string | null;
   fiscal_year?: number | null;
   key?: string | null;
-  naics_code?: number | null;
+  naics_code?: string | null;
   obligated?: string | null;
   piid?: string | null;
   psc_code?: string | null;

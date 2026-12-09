@@ -1,140 +1,251 @@
-// Each row is built from the contract's shape tree for its route, with values of the JSON type prod sent at that path (contracts/observed_shape_types.json), and checked against the model interface the method returns, read from src/models with the TypeScript compiler.
-// The check covers what the client produces: parsed dates and decimals, nesting, extra, and every plain scalar's type.
+// Each row is built from the contract's shape tree for its route (or, for an unshaped route, the paths prod sent), with every value in each JSON form prod sent at that path (contracts/observed_types.json), and checked against the model interface the method returns, read from src/models with the TypeScript compiler.
+// A path prod sent decodes to the one type contracts/observed_shape_types.json gives it, and the model declares exactly that type; the check also covers parsed dates and decimals, nesting, and extra.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import {
-  loadModelTypes,
-  MODEL_RESOURCES,
-  nestedSchemaName,
-  type Kind,
-  type ModelType,
-  type PropInfo,
-  type ShapeNode,
-} from "../../scripts/model-contract.js";
+import { loadModelTypes, nestedSchemaName, type Kind, type ModelType, type PropInfo, type ShapeNode } from "../../scripts/model-contract.js";
+import { MODEL_RESOURCES } from "../../scripts/model-resources.js";
+import { pinnedPaths, readPinned, valueEntry, type ObservedPath, type PinnedPath } from "../../scripts/observe-shape-types.js";
 import { TangoClient } from "../../src/client.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
 
 type Row = Record<string, unknown>;
 
-interface ObservedPath {
-  is_list?: boolean;
-  kind: "scalar" | "object" | "code_object";
-  type?: string;
-}
-
 const CONTRACT = JSON.parse(readFileSync(new URL("../../contracts/filter_shape_contract.json", import.meta.url), "utf8")) as {
   resources: Record<string, { runtime: { shape: ShapeNode } }>;
 };
-const OBSERVED = JSON.parse(readFileSync(new URL("../../contracts/observed_shape_types.json", import.meta.url), "utf8")) as Record<
+const TYPE_MAP = JSON.parse(readFileSync(new URL("../../contracts/observed_shape_types.json", import.meta.url), "utf8")) as Record<
   string,
   { paths: Record<string, ObservedPath> }
 >;
+const PINNED = readPinned();
 const registry = new SchemaRegistry();
 const types = loadModelTypes();
 const MODEL_OF = new Map(MODEL_RESOURCES.map(({ registry: r, model }) => [r, model]));
 
-/** What prod sent at each path of a resource, falling back to the other routes the same model types, since a path one route only sent as null another may have filled. */
-function observedPaths(resource: string): Record<string, ObservedPath> {
-  const siblings = MODEL_RESOURCES.find((m) => m.resources.includes(resource))?.resources ?? [];
+/** The routes whose rows the same model types as `resource`'s, `resource` first: a path one route only sent as null, another may have filled. */
+function siblings(resource: string): string[] {
+  const entry = MODEL_RESOURCES.find((m) => m.resources.includes(resource) || m.observed?.includes(resource));
+  return [resource, ...[...(entry?.resources ?? []), ...(entry?.observed ?? [])].filter((r) => r !== resource)];
+}
+
+/** The SDK type of each path, from the route itself or the first sibling that sent it. */
+function typeMap(resource: string): Record<string, ObservedPath> {
   const merged: Record<string, ObservedPath> = {};
-  for (const other of [...siblings].reverse()) Object.assign(merged, OBSERVED[other]?.paths ?? {});
-  return { ...merged, ...(OBSERVED[resource]?.paths ?? {}) };
+  for (const r of [...siblings(resource)].reverse()) Object.assign(merged, TYPE_MAP[r]?.paths ?? {});
+  return merged;
 }
 
-/** The keys of each fixture row whose value took the type prod sent, which are the ones a scalar's type is checked on. */
-const SAMPLED = new WeakMap<object, Set<string>>();
-
-function sampled(row: Row, name: string): void {
-  const names = SAMPLED.get(row) ?? new Set<string>();
-  names.add(name);
-  SAMPLED.set(row, names);
+/** Every JSON form prod sent at each path, across the route and its siblings. */
+function wireMap(resource: string): Map<string, PinnedPath> {
+  const merged = new Map<string, PinnedPath>();
+  for (const r of siblings(resource)) {
+    for (const [dotted, slot] of pinnedPaths(PINNED.resources[r] ?? {})) {
+      const value = valueEntry(slot);
+      if (!value) continue;
+      const seen = merged.get(dotted);
+      if (!seen) {
+        merged.set(dotted, value);
+        continue;
+      }
+      const kinds = (e: PinnedPath): string[] => (e.string_kind === undefined ? [] : [e.string_kind].flat());
+      merged.set(dotted, {
+        ...seen,
+        types: [...new Set([...seen.types, ...value.types])],
+        string_kind: [...new Set([...kinds(seen), ...kinds(value)])],
+        datetime_tz: seen.datetime_tz === value.datetime_tz || !value.datetime_tz ? seen.datetime_tz : seen.datetime_tz ? "mixed" : value.datetime_tz,
+        types_by_shape: { ...value.types_by_shape, ...seen.types_by_shape },
+      });
+    }
+  }
+  return merged;
 }
 
-function realistic(type: string, name: string): unknown {
+/** What a value sent in one JSON form decodes to under the field's SDK type. */
+interface Form {
+  sent: unknown;
+  read: unknown;
+}
+
+const AT = Date.UTC(2024, 0, 15, 10, 30);
+const MIDNIGHT = Date.UTC(2024, 0, 15);
+
+/** Each JSON form prod sent a scalar in, and what the client reads it as. */
+function scalarForms(type: string, name: string, wire: PinnedPath | undefined): Form[] {
+  if (!wire) return [canonical(type, name)];
+  const forms: Form[] = [];
+  const kinds = wire.string_kind === undefined ? ["other"] : [wire.string_kind].flat();
+  for (const json of wire.types) {
+    if (json === "integer")
+      forms.push(type === "str" ? { sent: 42, read: "42" } : type === "Decimal" ? { sent: 1234, read: "1234" } : { sent: 7, read: 7 });
+    else if (json === "number") forms.push({ sent: 1234.5, read: "1234.5" });
+    else if (json === "boolean") forms.push({ sent: true, read: true });
+    else if (json === "string") for (const kind of kinds) forms.push(...stringForms(type, name, kind, wire.datetime_tz));
+  }
+  return forms.length ? forms : [canonical(type, name)];
+}
+
+function stringForms(type: string, name: string, kind: string, tz: string | undefined): Form[] {
+  if (type === "date")
+    return kind === "compact_date" ? [{ sent: "20240115", read: new Date(MIDNIGHT) }] : [{ sent: "2024-01-15", read: new Date(MIDNIGHT) }];
+  if (type === "datetime") {
+    if (kind === "date") return [{ sent: "2024-01-15", read: new Date(MIDNIGHT) }];
+    if (kind === "other") return [{ sent: "2024-01-15T10:30:00.000+00", read: new Date(AT) }];
+    const naive = { sent: "2024-01-15T10:30:00", read: new Date(AT) };
+    const aware = { sent: "2024-01-15T10:30:00Z", read: new Date(AT) };
+    return tz === "naive" ? [naive] : tz === "mixed" ? [naive, aware] : [aware];
+  }
+  if (type === "int") return [{ sent: "7", read: 7 }];
+  if (type === "Decimal") return [kind === "digits" ? { sent: "1234", read: "1234" } : { sent: "1234.50", read: "1234.50" }];
+  if (type === "bool")
+    return [
+      { sent: "Y", read: true },
+      { sent: "N", read: false },
+    ];
+  if (kind === "digits") return [{ sent: "0042", read: "0042" }];
+  return [{ sent: `${name} value`, read: `${name} value` }];
+}
+
+/** A value of the registry's type, for a path prod never sent. */
+function canonical(type: string, name: string): Form {
   switch (type) {
     case "date":
-      return "2024-01-15";
+      return { sent: "2024-01-15", read: new Date(MIDNIGHT) };
     case "datetime":
-      return "2024-01-15T10:30:00Z";
+      return { sent: "2024-01-15T10:30:00Z", read: new Date(AT) };
     case "Decimal":
-      return 1234.5;
+      return { sent: 1234.5, read: "1234.5" };
     case "int":
-      return 7;
+      return { sent: 7, read: 7 };
     case "float":
-      return 1.5;
+      return { sent: 1.5, read: 1.5 };
     case "bool":
-      return true;
+      return { sent: true, read: true };
     case "dict":
-      return { note: "freeform" };
+      return { sent: { note: "freeform" }, read: { note: "freeform" } };
     default:
-      return name.endsWith("code") ? "A1" : `${name} value`;
+      return { sent: `${name} value`, read: `${name} value` };
   }
 }
 
-/** A row with every key the shape tree publishes, valued as the API sends it: the sampled type at that path, or the registry's where the path wasn't sampled. */
-function fixture(resource: string, node: ShapeNode, schemaName: string, path: string): Row {
-  const observed = observedPaths(resource);
+/** One leaf of a fixture: every form it's sent in, and whether prod sent it (so its type is checked strictly). */
+interface Leaf {
+  forms: Form[];
+  sampled: boolean;
+}
+
+/** A fixture: a row's leaves and nested rows, before choosing which form each leaf takes. */
+interface Template {
+  leaves: Record<string, Leaf & { list: boolean }>;
+  nested: Record<string, { template: Template; list: boolean; jsonText: boolean }>;
+  freeform: Record<string, { value: unknown; list: boolean }>;
+}
+
+/** A template with every key the shape tree publishes, valued in each JSON form prod sent at that path, or as the registry types it where prod never sent it. */
+function template(resource: string, node: ShapeNode, schemaName: string, path: string): Template {
+  const seen = typeMap(resource);
+  const wire = wireMap(resource);
   const schema = registry.getSchema(schemaName).fields;
-  const row: Row = {};
-  for (const name of node.fields ?? []) {
-    if (name === "*" || name in (node.expands ?? {})) continue;
+  const out: Template = { leaves: {}, nested: {}, freeform: {} };
+  const expands = node.expands ?? {};
+  for (const name of new Set([...(node.fields ?? []), ...Object.keys(expands)])) {
+    if (name === "*") continue;
     const at = path ? `${path}.${name}` : name;
-    const seen = observed[at];
+    const observed = seen[at];
     const field = schema[name];
-    const type = seen?.type ?? field?.type ?? "str";
+    const list = observed?.is_list ?? field?.isList ?? false;
     const child = nestedSchemaName(registry, schemaName, name);
-    const value =
-      seen?.kind === "code_object"
-        ? { code: "A1", description: `${name} description` }
-        : seen?.kind === "object"
-          ? observedObject(resource, at)
-          : !seen && child
-            ? registryFixture(child)
-            : realistic(type, name);
-    row[name] = (seen?.is_list ?? field?.isList) && type !== "dict" ? [value] : value;
-    if (seen?.kind === "scalar" && seen.type) sampled(row, name);
+    // A list prod only sent empty records no item type, so the schema says what it holds.
+    const known = observed && (observed.kind !== "scalar" || observed.type);
+    const isObject = known ? observed.kind !== "scalar" : name in expands || Boolean(child) || field?.type === "dict";
+    if (isObject && child) {
+      const childNode = expands[name] ?? subtree(seen, at);
+      const bare = wire.get(at)?.types.includes("string") ?? false;
+      // A field prod sends bare without an expand is the shape-aware `X | string`; one sent as a string with the full shape is JSON text.
+      const jsonText = bare && !(wire.get(at)?.types_by_shape?.default ?? []).includes("string");
+      out.nested[name] = { template: template(resource, childNode, child, at), list, jsonText };
+    } else if (isObject) {
+      out.freeform[name] = { value: freeform(seen, wire, at), list };
+    } else {
+      const type = observed?.type ?? field?.type ?? "str";
+      out.leaves[name] = { forms: scalarForms(type, name, observed?.type ? wire.get(at) : undefined), sampled: Boolean(observed?.type), list };
+    }
   }
-  for (const [name, child] of Object.entries(node.expands ?? {})) {
-    const at = path ? `${path}.${name}` : name;
-    const childSchema = nestedSchemaName(registry, schemaName, name);
-    const one = childSchema
-      ? fixture(resource, child, childSchema, at)
-      : observed[at]?.kind === "object"
-        ? observedObject(resource, at)
-        : { note: "freeform" };
-    row[name] = (observed[at]?.is_list ?? schema[name]?.isList) ? [one] : one;
-  }
-  return row;
+  return out;
 }
 
-/** A dict-valued field the shape tree doesn't expand, with each key prod sent under it, valued by the type it arrived as. */
-function observedObject(resource: string, at: string): Row {
-  const row: Row = {};
-  for (const [path, seen] of Object.entries(observedPaths(resource))) {
+/** The shape tree the type map records under a path, for an object the contract publishes no tree for. */
+function subtree(seen: Record<string, ObservedPath>, at: string): ShapeNode {
+  const fields: string[] = [];
+  const expands: Record<string, ShapeNode> = {};
+  for (const [path, entry] of Object.entries(seen)) {
     const name = path.slice(at.length + 1);
     if (!path.startsWith(`${at}.`) || name.includes(".")) continue;
-    const value =
-      seen.kind === "code_object"
-        ? { code: "A1", description: `${name} description` }
-        : seen.kind === "object"
-          ? observedObject(resource, path)
-          : realistic(seen.type ?? "str", name);
-    row[name] = seen.is_list ? [value] : value;
-    if (seen.kind === "scalar" && seen.type) sampled(row, name);
+    if (entry.kind === "scalar") fields.push(name);
+    else expands[name] = subtree(seen, path);
   }
-  return row;
+  return { fields, expands };
 }
 
-/** A row for a route the contract publishes no shape tree for, keyed by the registry schema it parses with. */
-function registryFixture(schemaName: string): Row {
+/** A dict-valued field the shape tree doesn't expand, with each key prod sent under it, in the first form prod sent it. */
+function freeform(seen: Record<string, ObservedPath>, wire: Map<string, PinnedPath>, at: string): Row {
   const row: Row = {};
-  for (const [name, field] of Object.entries(registry.getSchema(schemaName).fields)) {
-    const value = realistic(field.type, name);
-    row[name] = field.isList && field.type !== "list" ? [value] : value;
+  for (const [path, entry] of Object.entries(seen)) {
+    const name = path.slice(at.length + 1);
+    if (!path.startsWith(`${at}.`) || name.includes(".")) continue;
+    const value = entry.kind === "scalar" ? scalarForms(entry.type ?? "str", name, wire.get(path))[0].sent : freeform(seen, wire, path);
+    row[name] = entry.is_list ? [value] : value;
   }
-  return row;
+  return Object.keys(row).length ? row : { note: "freeform" };
+}
+
+/** How many rows it takes to send every leaf in every form. */
+function variants(t: Template): number {
+  return Math.max(
+    1,
+    ...Object.values(t.leaves).map((l) => l.forms.length),
+    ...Object.values(t.nested).map((n) => variants(n.template) * (n.jsonText ? 2 : 1)),
+  );
+}
+
+/** The row sent in variant `k`, and the row the client should read back. */
+function build(t: Template, k: number): { sent: Row; read: Row; sampled: Set<string> } {
+  const sent: Row = {};
+  const read: Row = {};
+  const sampled = new Set<string>();
+  for (const [name, leaf] of Object.entries(t.leaves)) {
+    const form = leaf.forms[k % leaf.forms.length];
+    sent[name] = leaf.list ? [form.sent] : form.sent;
+    read[name] = leaf.list ? [form.read] : form.read;
+    if (leaf.sampled) sampled.add(name);
+  }
+  for (const [name, { template: child, list, jsonText }] of Object.entries(t.nested)) {
+    const inner = build(child, k);
+    const asText = jsonText && k % 2 === 1;
+    const one = asText ? JSON.stringify(inner.sent) : inner.sent;
+    sent[name] = list ? [one] : one;
+    read[name] = list ? [inner.read] : inner.read;
+    NESTED_SAMPLED.set(inner.read, inner.sampled);
+  }
+  for (const [name, { value, list }] of Object.entries(t.freeform)) {
+    sent[name] = list ? [value] : value;
+    read[name] = list ? [value] : value;
+  }
+  return { sent, read, sampled };
+}
+
+/** The sampled keys of each expected nested row, which are the ones whose model type is checked strictly. */
+const NESTED_SAMPLED = new WeakMap<object, Set<string>>();
+
+/** A row for a route the contract publishes no shape tree for, keyed by the registry schema it parses with. */
+function registryTemplate(schemaName: string): Template {
+  const out: Template = { leaves: {}, nested: {}, freeform: {} };
+  for (const [name, field] of Object.entries(registry.getSchema(schemaName).fields)) {
+    if (field.nestedModel) continue;
+    out.leaves[name] = { forms: [canonical(field.type, name)], sampled: false, list: field.isList && field.type !== "list" };
+  }
+  return out;
 }
 
 function kindOf(value: unknown): Kind {
@@ -151,13 +262,10 @@ function admits(kinds: Set<Kind>, value: unknown): boolean {
   return kinds.has("unknown") || kinds.has(kind) || (kind === "object" && kinds.has("record"));
 }
 
-const isDateString = (v: unknown): boolean => typeof v === "string" && /^\d{4}-\d{2}-\d{2}(T|$)/.test(v);
-
-/** Every key the fixture sent comes back declared on its model, `extra` empty, dates and decimals parsed the way the model types them, and nesting as the model declares it; returns the parsed leaves checked. */
-function checkAgainst(type: ModelType, sent: Row, got: Row, where: string): number {
-  let parsed = 0;
+/** Every key the fixture sent comes back declared on its model, read as expected, `extra` empty, and nesting as the model declares it; a key prod sent is typed as exactly one kind (plus null). */
+function checkAgainst(type: ModelType, read: Row, got: Row, sampled: Set<string>, where: string): void {
   expect(got.extra, `${where}.extra`).toEqual({});
-  for (const [name, sentValue] of Object.entries(sent)) {
+  for (const [name, expected] of Object.entries(read)) {
     const prop: PropInfo | undefined = type.props.get(name);
     const at = `${where}.${name}`;
     expect(prop, `${at} is declared on ${type.name}`).toBeDefined();
@@ -166,34 +274,19 @@ function checkAgainst(type: ModelType, sent: Row, got: Row, where: string): numb
     if (prop!.nested && (kindOf(value) === "object" || items)) {
       expect(admits(prop!.kinds, value), `${at}: ${kindOf(value)} is not ${[...prop!.kinds].join(" | ")}`).toBe(true);
       for (const [i, item] of (items ?? [value]).entries()) {
-        const sentItem = items ? (sentValue as Row[])[i] : (sentValue as Row);
-        if (kindOf(item) === "object") parsed += checkAgainst(prop!.nested, sentItem, item as Row, items ? `${at}[${i}]` : at);
+        const expectedItem = items ? (expected as Row[])[i] : (expected as Row);
+        if (kindOf(item) === "object")
+          checkAgainst(prop!.nested, expectedItem, item as Row, NESTED_SAMPLED.get(expectedItem) ?? new Set(), items ? `${at}[${i}]` : at);
       }
       continue;
     }
-    const leafKinds = items ? (prop!.elementKinds ?? prop!.kinds) : prop!.kinds;
-    for (const [i, leaf] of (items ?? [value]).entries()) {
-      const sentLeaf = items ? (sentValue as unknown[])[i] : sentValue;
-      const leafAt = items ? `${at}[${i}]` : at;
-      if (leaf instanceof Date) {
-        expect(leafKinds.has("Date"), `${leafAt} parsed to a Date the model types as ${[...leafKinds].join(" | ")}`).toBe(true);
-        parsed += 1;
-      } else if (typeof sentLeaf === "number" && typeof leaf === "string") {
-        expect(
-          leafKinds.has("string") && !leafKinds.has("number"),
-          `${leafAt} parsed to a decimal string the model types as ${[...leafKinds].join(" | ")}`,
-        ).toBe(true);
-        parsed += 1;
-      } else if (leafKinds.has("Date") && !leafKinds.has("string")) {
-        expect(isDateString(sentLeaf) ? leaf : null, `${leafAt}: the model types a Date the client didn't parse`).toBeNull();
-      } else {
-        expect(leaf, leafAt).toEqual(sentLeaf);
-        if (SAMPLED.get(sent)?.has(name))
-          expect(admits(leafKinds, leaf), `${leafAt}: ${kindOf(leaf)} is not ${[...leafKinds].join(" | ")}`).toBe(true);
-      }
+    expect(value, at).toEqual(expected);
+    if (!sampled.has(name)) continue;
+    const leafKinds = new Set([...(items ? (prop!.elementKinds ?? prop!.kinds) : prop!.kinds)].filter((k) => k !== "null"));
+    for (const leaf of items ?? [value]) {
+      expect([...leafKinds], `${at}: prod's ${kindOf(leaf)} is declared as ${[...leafKinds].join(" | ")}`).toEqual([kindOf(leaf)]);
     }
   }
-  return parsed;
 }
 
 interface Case {
@@ -487,19 +580,25 @@ const CASES: Case[] = [
   },
 ];
 
-function rowFor(c: Case): Row {
-  if (!c.resource) return registryFixture(c.registry);
-  return fixture(c.resource, CONTRACT.resources[c.resource].runtime.shape, c.registry, "");
+function templateFor(c: Case): Template {
+  if (c.resource) return template(c.resource, CONTRACT.resources[c.resource].runtime.shape, c.registry, "");
+  const observed = MODEL_RESOURCES.find((m) => m.registry === c.registry)?.observed?.[0];
+  return observed ? template(observed, subtree(typeMap(observed), ""), c.registry, "") : registryTemplate(c.registry);
 }
 
-async function decode(c: Case, sent: Row, shape?: string): Promise<Row> {
+function rowsFor(c: Case): Array<ReturnType<typeof build>> {
+  const t = templateFor(c);
+  return Array.from({ length: variants(t) }, (_, k) => build(t, k));
+}
+
+async function decode(c: Case, sent: Row[], shape?: string): Promise<Row[]> {
   const fetchImpl = (async () => {
-    const body = c.list ? { count: 1, next: null, previous: null, results: [sent] } : sent;
+    const body = c.list ? { count: sent.length, next: null, previous: null, results: sent } : sent[0];
     return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(body) };
   }) as unknown as typeof fetch;
   const client = new TangoClient({ apiKey: "k", baseUrl: "http://localhost:8000", fetchImpl, retries: 0 });
   const result = (await c.call(client, shape)) as Row & { results?: Row[] };
-  return c.list ? (result.results as Row[])[0] : result;
+  return c.list ? (result.results as Row[]) : [result];
 }
 
 describe("typed models decode through their methods", () => {
@@ -510,24 +609,40 @@ describe("typed models decode through their methods", () => {
     );
   });
 
-  it.each(CASES)("$method returns every key the contract publishes, typed as its model says", async (c) => {
+  it("sends codes, counts, flags, dates, and JSON-text objects in the forms prod uses", () => {
+    const contract = rowsFor(CASES.find((c) => c.method === "listContracts")!).map((r) => r.sent);
+    expect(contract.map((r) => (r.naics as Row).code)).toContain(42);
+    expect(contract.map((r) => r.government_furnished_property)).toEqual(expect.arrayContaining(["Y", "N"]));
+    const vehicle = rowsFor(CASES.find((c) => c.method === "listVehicles")!).map((r) => (r.sent.agency_details as Row).awarding_office);
+    expect(vehicle.some((o) => typeof o === "string" && o.startsWith("{"))).toBe(true);
+    const entity = rowsFor(CASES.find((c) => c.method === "listEntities")!).map((r) => r.sent.entity_start_date);
+    expect(entity).toEqual(expect.arrayContaining(["20240115", "2024-01-15"]));
+  });
+
+  it.each(CASES)("$method reads every key the contract publishes as its model types it", async (c) => {
     const type = types.get(MODEL_OF.get(c.registry)!)!;
-    const sent = rowFor(c);
+    const rows = rowsFor(c);
     for (const shape of [undefined, ""]) {
-      const got = await decode(c, sent, shape);
-      checkAgainst(type, sent, got, c.method);
+      for (const batch of c.list ? [rows] : rows.map((r) => [r])) {
+        const got = await decode(
+          c,
+          batch.map((r) => r.sent),
+          shape,
+        );
+        batch.forEach((r, i) => checkAgainst(type, r.read, got[i], r.sampled, c.method));
+      }
     }
   });
 
   it.each(CASES)("$method puts a key the model doesn't declare in extra", async (c) => {
-    const got = await decode(c, { ...rowFor(c), zz_unknown: "kept" });
+    const [got] = await decode(c, [{ ...rowsFor(c)[0].sent, zz_unknown: "kept" }]);
     expect(got).not.toHaveProperty("zz_unknown");
     expect(got.extra).toEqual({ zz_unknown: "kept" });
   });
 
   it("builds an eBuy opportunity row from its typed fields, dates parsed", async () => {
     const type = types.get("EbuyOpportunityRecord")!;
-    const sent = { ...registryFixture("EbuyOpportunity"), domain: "ebuy" };
+    const { sent, read, sampled } = build(registryTemplate("EbuyOpportunity"), 0);
     const c: Case = {
       method: "listOpportunities",
       registry: "EbuyOpportunity",
@@ -535,8 +650,8 @@ describe("typed models decode through their methods", () => {
       list: true,
       call: (client) => client.listOpportunities(),
     };
-    const got = await decode(c, sent);
-    expect(checkAgainst(type, sent, got, "ebuy")).toBe(2);
+    const [got] = await decode(c, [{ ...sent, domain: "ebuy" }]);
+    checkAgainst(type, { ...read, domain: "ebuy" }, got, sampled, "ebuy");
     expect(got.posted_at).toBeInstanceOf(Date);
   });
 });
