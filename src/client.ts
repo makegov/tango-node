@@ -796,9 +796,14 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
-/** SLED revision list options, for the nested `/revisions/` route. */
-export interface ListSledOpportunityRevisionsOptions extends ListOptionsBase {
-  joiner?: string;
+/**
+ * SLED revision list options, for the nested `/revisions/` route.
+ *
+ * The route is not shaped: it reads no `shape`, `flat`, `flatLists`, or `joiner`, and the SDK drops them if passed.
+ */
+export interface ListSledOpportunityRevisionsOptions {
+  page?: number;
+  limit?: number;
   /** Revision kind, plus `enrichment` — which the `revisions(*)` expand excludes and this route serves. Multi-value: use `|`. */
   kind?: string;
   /** Whether the portal's own amendment marker moved at this emission. True on about 5% of revisions; everything else is Tango inferring the change from the diff. */
@@ -2930,18 +2935,17 @@ export class TangoClient {
    * `observed_at` is the scrape that saw the change, not the date the agency made it: no state portal emits amendment notices, so resolution is that state's crawl cadence and history starts when Tango began reading the jurisdiction.
    *
    * Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those.
+   *
+   * The route is not shaped, so rows come back as the API sends them: `observed_at` (an ISO string), `sequence`, `kind`, `changed_fields`, `changes` (Small plan and above), and `source_declared`.
    */
   async listSledOpportunityRevisions(
     opportunityId: string,
     options: ListSledOpportunityRevisionsOptions = {},
   ): Promise<PaginatedResponse<Record<string, unknown>>> {
     if (!opportunityId) throw new TangoValidationError("opportunity_id is required");
-    return this._shapedPaginatedList(
-      `/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`,
-      "SledOpportunityRevision",
-      ShapeConfig.SLED_REVISIONS_MINIMAL,
-      options,
-    );
+    const { shape: _shape, flat: _flat, flatLists: _flatLists, joiner: _joiner, ...rest } = options;
+    void [_shape, _flat, _flatLists, _joiner];
+    return this._genericPaginatedList(`/api/sled/opportunities/${encodeURIComponent(opportunityId)}/revisions/`, rest);
   }
 
   /**

@@ -147,19 +147,32 @@ describe("TangoClient — SLED revisions", () => {
     const p = params(calls);
     expect(p.get("kind")).toBe("deadline_change");
     expect(p.get("source_declared")).toBe("true");
-    expect(p.get("shape")).toBe(ShapeConfig.SLED_REVISIONS_MINIMAL);
+    expect(p.has("shape")).toBe(false);
+  });
+
+  it("never sends shaping params, since the route is not shaped", async () => {
+    const { client, calls } = makeClient();
+    await client.listSledOpportunityRevisions("abc", { shape: "observed_at", flat: true, flatLists: true, joiner: "__", page: 2, limit: 50 });
+    expect(Object.fromEntries(params(calls))).toEqual({ page: "2", limit: "50" });
+  });
+
+  it("returns rows as the API sent them", async () => {
+    const row = {
+      observed_at: "2026-09-12T14:03:00Z",
+      sequence: 3,
+      kind: "deadline_change",
+      changed_fields: ["response_deadline"],
+      source_declared: false,
+    };
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
+    const page = await client.listSledOpportunityRevisions("abc");
+    expect(page.results).toEqual([row]);
   });
 
   it("reaches enrichment rows, which the revisions(*) expand excludes", async () => {
     const { client, calls } = makeClient();
     await client.listSledOpportunityRevisions("abc", { kind: "enrichment" });
     expect(params(calls).get("kind")).toBe("enrichment");
-  });
-
-  it("default revision shape omits the plan-gated changes leaf", () => {
-    // `changes` needs a Small plan, so naming it by default would 403 a Free caller.
-    expect(ShapeConfig.SLED_REVISIONS_MINIMAL).toContain("changed_fields");
-    expect(ShapeConfig.SLED_REVISIONS_MINIMAL.split(",")).not.toContain("changes");
   });
 });
 
@@ -227,7 +240,6 @@ describe("SLED shapes resolve against the registered schemas", () => {
   const defaults: Array<[string, string]> = [
     [ShapeConfig.SLED_OPPORTUNITIES_MINIMAL, "SledOpportunity"],
     [ShapeConfig.SLED_OPPORTUNITIES_COMPREHENSIVE, "SledOpportunity"],
-    [ShapeConfig.SLED_REVISIONS_MINIMAL, "SledOpportunityRevision"],
     [ShapeConfig.SLED_FORECASTS_MINIMAL, "SledForecast"],
     [ShapeConfig.SLED_FORECASTS_COMPREHENSIVE, "SledForecast"],
   ];

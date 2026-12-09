@@ -31,11 +31,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Behavior change: `limit` is no longer capped client-side.** Every list sent at most 100 (500 on transactions) whatever the caller passed; the SDK now sends `limit` as given and the API clamps it to the route's own maximum, which is higher on reference lists and on keyset lists for enterprise plans.
 - **`ShapeConfig.SLED_OPPORTUNITIES_MINIMAL` and `SLED_OPPORTUNITIES_COMPREHENSIVE` include `delisted_at`**, matching tango-python, so the SLED defaults say when a portal stopped listing a solicitation.
 
+### Deprecated
+
+- **`ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sends it; it will be removed in the next major version.
+
 ### Fixed
 
 - **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK still parsed every row against it, so an eBuy row came back with little more than `title`, and a combined listing's SAM row lost `domain`, `notice_id`, and every other field outside the shape. Those rows now come back as the API sent them (eBuy rows as `EbuyOpportunityRecord`), in the API's order, and `iterateOpportunities()` inherits the fix. A row with no `domain` key is shaped exactly as before.
 - **Array filters go out the way the API reads them.** An array value was sent as repeated keys, which most filters read as only the last value; it is now joined with `|`, or with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters.
 - **`listOrganizations()` takes several `type` values.** `type` accepts an array, sent as repeated keys, the one form that filter reads.
+- **Behavior change: `listSledOpportunityRevisions()` sends no shape and returns rows as the API sent them.** The route is not shaped, so the SDK's default `shape` (and any `flat`, `flatLists`, or `joiner`) was ignored by the API but still used to parse each row; `observed_at` is now the ISO string the API sends rather than a `Date`.
 
 ## [1.5.0] - 2026-10-29
 

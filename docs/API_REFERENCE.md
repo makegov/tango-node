@@ -1029,11 +1029,13 @@ Searching document text and reading it are separate. `search` matches inside att
 const revisions = await client.listSledOpportunityRevisions(id, { kind: "deadline_change" });
 ```
 
-Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`.
+Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`, plus `page` and `limit`.
+
+The route is not shaped: the SDK sends no `shape`, `flat`, `flatLists`, or `joiner` here (it drops them if passed), and each row comes back as the API sends it, with `observed_at` as an ISO string, `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
 
 `observed_at` is the scrape that saw the change, not the date the agency made it. No state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions, resolution is that state's crawl cadence, and history starts when Tango began reading the jurisdiction rather than when the solicitation was posted.
 
-Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) needs a Small plan, which is why it is left out of `SLED_REVISIONS_MINIMAL`; `changed_fields` is in the default and available at every plan.
+Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) is present only on a Small plan and above; `changed_fields` is available at every plan. `ShapeConfig.SLED_REVISIONS_MINIMAL` is deprecated, since no method sends it.
 
 ### `getSledCoverage()`
 

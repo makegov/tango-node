@@ -212,8 +212,7 @@ export const ShapeConfig = {
     "first_seen_at,last_seen_at,last_change_seen_at," +
     "organization(*),contact(*),meta(*),attachments(*),revisions(*)",
 
-  // Default for listSledOpportunityRevisions(). `changes` is omitted because it
-  // needs a Small plan; name it explicitly when the caller has one.
+  /** @deprecated The revisions route (`listSledOpportunityRevisions()`) is not shaped, so no method sends this. It will be removed in the next major version. */
   SLED_REVISIONS_MINIMAL: "observed_at,sequence,kind,changed_fields,source_declared",
 
   // Default for listSledForecasts()
