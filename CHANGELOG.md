@@ -47,7 +47,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Deprecated
 
 - **`ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sends it; it will be removed in the next major version.
-- **`AgencyRecord.agency_id`.** The API's agency payload has no such field, so it was never set; use `code`.
+- **`AgencyRecord`.** `getAgency()` returns `Agency`; use that. Its `agency_id` was never set, since the API's agency payload has no such field; use `code`.
 - **`listIdvTransactions()`'s `cursor` option.** The route is page-numbered and never read it; the SDK no longer sends it. Pass `page`.
 - **`searchOpportunityAttachments()`.** The API retired attachment search and answers 404 for every query; the method now sends only `q`, warns once, and will be removed in the next major version.
 - **`AssistanceCodeDescription`, `AssistanceOfficers`, and `DibbsOrganizationPayload`** — use the shared `CodeDescription`, `AwardOfficers`, and `OrganizationOfficePayload`; `Entity.key` is deprecated too, since the API's entity shape has no such field.

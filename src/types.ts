@@ -166,10 +166,7 @@ export interface ApiKeyRecord {
   [key: string]: unknown;
 }
 
-/**
- * Typed return model for `client.getAgency()`. Permissive index signature for
- * forward-compatibility with new server-side fields.
- */
+/** @deprecated `getAgency()` returns `Agency`; use that. It will be removed in the next major version. */
 export interface AgencyRecord {
   /** @deprecated The API's agency payload has no `agency_id`, so this is never set; use `code`. It will be removed in the next major version. */
   agency_id?: string;
