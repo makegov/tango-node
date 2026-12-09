@@ -465,6 +465,45 @@ const sub = await client.getSubaward("SUBAWARD_KEY", { shape: "award_key,subawar
 
 ---
 
+## Subgrants
+
+Subawards reported under federal grants and cooperative agreements, from USAspending. The API serves these routes only where subgrants are enabled, and returns 404 elsewhere.
+
+### `listSubgrants(options?)` / `getSubgrant(key, options?)`
+
+```ts
+const subgrants = await client.listSubgrants({ prime_uei: "PRIMEUEI1234", fiscal_year: 2025 });
+const report = await client.getSubgrant(subgrants.results[0].key as string);
+```
+
+`getSubgrant()` takes the report UUID and answers retired reports too.
+
+### Per-award and per-entity lists
+
+- `listAssistanceGrantSubgrants(key, options?)`, `listAssistanceLoanSubgrants(key, options?)`, `listAssistanceDirectPaymentSubgrants(key, options?)`, `listAssistanceOtherSubgrants(key, options?)`: the subgrants under one prime assistance award, by the award's `key` (a retired key still resolves).
+- `listEntitySubgrants(uei, options?)`: the subgrants an entity received, by the subgrantee's UEI.
+
+#### Parameters (subgrants)
+
+Every list takes the same options (`ListSubgrantsOptions`), and the API rejects any other param with a 400:
+
+| Name                                       | Type               | Description                                                                                                 |
+| ------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `assistance_listing`                       | `string`           | The prime award's assistance listing (CFDA) number, e.g. `12.300`.                                          |
+| `award_key`                                | `string`           | The prime award's key.                                                                                      |
+| `fain`                                     | `string`           | The prime award's FAIN, case-insensitive.                                                                   |
+| `fiscal_year` / `_gte` / `_lte`            | `number \| string` | Fiscal year, exact or bounded.                                                                              |
+| `include_retired`                          | `boolean`          | Include reports USAspending has retired; a list hides them otherwise.                                       |
+| `key`                                      | `string`           | Subgrant report UUID. OR several with `\|`.                                                                 |
+| `prime_assistance_group`                   | `string`           | `grant`, `loan`, `direct_payment`, or `other`. OR several with `\|`.                                        |
+| `prime_uei` / `sub_uei`                    | `string`           | The prime awardee's or the subgrantee's UEI.                                                                |
+| `recipient`                                | `string`           | Search by recipient, at least 2 characters.                                                                 |
+| `ordering`                                 | `string`           | `last_modified_date` or `-last_modified_date`.                                                              |
+
+The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. Every list and `getSubgrant()` default to `ShapeConfig.SUBGRANTS_MINIMAL` (`award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)`), and rows come back as the API sent them. Each list has an `iterate*` twin, e.g. `iterateSubgrants()` and `iterateEntitySubgrants(uei)`.
+
+---
+
 ## Financial-Assistance Awards
 
 Federal financial-assistance awards from USAspending, in four groups by GSDM assistance type. Requires Tango API 5.12.0.
@@ -1373,6 +1412,7 @@ Named wrappers, called like their list methods:
 - Opportunities and other sources: `iterateOpportunities`, `iterateNotices`, `iterateGrants`, `iterateForecasts`, `iterateProtests`, `iterateContractAppeals`, `iterateFederalRegisterDocuments`, `iterateAwardAnnouncements`, `iterateEbuyRequests`, `iterateItDashboard`, `iterateDibbsRfqs`, `iterateDibbsRfps`, `iterateDibbsAwards`, `iterateExclusions`, `iterateSbirTopics`, `iterateSbirSolicitations`, `iterateSledOpportunities`, `iterateSledOpportunityRevisions`, `iterateSledForecasts`.
 - Budget: `iterateBudgetAccounts`, `iterateBudgetAccountQuarters`, `iterateBudgetAccountRecipients`.
 - Reference data: `iterateNaics`, `iteratePsc`, `iterateMasSins`, `iterateAssistanceListings`, `iterateBusinessTypes`.
+- Subgrants: `iterateSubgrants`, `iterateAssistanceGrantSubgrants`, `iterateAssistanceLoanSubgrants`, `iterateAssistanceDirectPaymentSubgrants`, `iterateAssistanceOtherSubgrants`, `iterateEntitySubgrants`.
 - Webhooks: `iterateWebhookEndpoints`, `iterateWebhookAlerts`.
 
 ---

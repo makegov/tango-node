@@ -933,7 +933,8 @@ export type IterableListMethod =
   | "listPsc"
   | "listSubawards"
   | "listWebhookAlerts"
-  | "listWebhookEndpoints";
+  | "listWebhookEndpoints"
+  | "listSubgrants";
 
 /** List methods `iterate()` drives with the parent id first, e.g. `iterate("listEntityContracts", uei, { limit: 50 })`. */
 export type IterableSubresourceMethod =
@@ -964,7 +965,12 @@ export type IterableSubresourceMethod =
   | "listOtidvAwards"
   | "listSledOpportunityRevisions"
   | "listVehicleAwardees"
-  | "listVehicleOrders";
+  | "listVehicleOrders"
+  | "listAssistanceGrantSubgrants"
+  | "listAssistanceLoanSubgrants"
+  | "listAssistanceDirectPaymentSubgrants"
+  | "listAssistanceOtherSubgrants"
+  | "listEntitySubgrants";
 
 const ITERABLE_SUBRESOURCE_METHODS: ReadonlySet<string> = new Set<IterableSubresourceMethod>([
   "listAgencyAwardingContracts",
@@ -995,6 +1001,11 @@ const ITERABLE_SUBRESOURCE_METHODS: ReadonlySet<string> = new Set<IterableSubres
   "listSledOpportunityRevisions",
   "listVehicleAwardees",
   "listVehicleOrders",
+  "listAssistanceGrantSubgrants",
+  "listAssistanceLoanSubgrants",
+  "listAssistanceDirectPaymentSubgrants",
+  "listAssistanceOtherSubgrants",
+  "listEntitySubgrants",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -1103,6 +1114,36 @@ export interface ListSubawardsOptions extends ListOptionsBase {
    */
   ordering?: "last_modified_date" | "-last_modified_date";
   [key: string]: unknown;
+}
+
+/**
+ * Filters for the subgrant lists: `listSubgrants()`, the four `listAssistance{Grant,Loan,DirectPayment,Other}Subgrants()`, and `listEntitySubgrants()`.
+ *
+ * Subgrants are subawards reported under federal grants and cooperative agreements, from USAspending. The API answers any param outside this set with a 400, so the interface has no index signature.
+ */
+export interface ListSubgrantsOptions extends ListOptionsBase {
+  /** The prime award's assistance listing (CFDA) number, e.g. `12.300`; matches within the prime's listings. */
+  assistance_listing?: string;
+  /** The prime award's key, exact. */
+  award_key?: string;
+  /** The prime award's FAIN, case-insensitive. */
+  fain?: string;
+  fiscal_year?: number | string;
+  fiscal_year_gte?: number | string;
+  fiscal_year_lte?: number | string;
+  /** `true` includes reports USAspending has retired (they carry `retired_at`); a list hides them otherwise. */
+  include_retired?: boolean;
+  /** Subgrant report UUID, the id `getSubgrant()` takes. Multi-value OR via `|`. */
+  key?: string;
+  /** Which assistance resource holds the prime award: `grant`, `loan`, `direct_payment`, or `other`. Multi-value OR via `|`. */
+  prime_assistance_group?: string;
+  /** The prime awardee's UEI. */
+  prime_uei?: string;
+  /** Search by recipient, at least 2 characters. */
+  recipient?: string;
+  /** The subgrantee's UEI. */
+  sub_uei?: string;
+  ordering?: "last_modified_date" | "-last_modified_date";
 }
 
 export interface ListGsaElibraryContractsOptions extends ListOptionsBase {
@@ -2882,6 +2923,36 @@ export class TangoClient {
     return this.iterate<Record<string, unknown>>("listVehicleOrders", uuid, options);
   }
 
+  /** Walk every page of `listSubgrants()`, yielding each row. */
+  iterateSubgrants(options: ListSubgrantsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listSubgrants", options);
+  }
+
+  /** Walk every page of `listAssistanceGrantSubgrants()`, yielding each row. */
+  iterateAssistanceGrantSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAssistanceGrantSubgrants", key, options);
+  }
+
+  /** Walk every page of `listAssistanceLoanSubgrants()`, yielding each row. */
+  iterateAssistanceLoanSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAssistanceLoanSubgrants", key, options);
+  }
+
+  /** Walk every page of `listAssistanceDirectPaymentSubgrants()`, yielding each row. */
+  iterateAssistanceDirectPaymentSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAssistanceDirectPaymentSubgrants", key, options);
+  }
+
+  /** Walk every page of `listAssistanceOtherSubgrants()`, yielding each row. */
+  iterateAssistanceOtherSubgrants(key: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listAssistanceOtherSubgrants", key, options);
+  }
+
+  /** Walk every page of `listEntitySubgrants()`, yielding each row. */
+  iterateEntitySubgrants(uei: string, options: ListSubgrantsOptions = {}): AsyncIterableIterator<Record<string, unknown>> {
+    return this.iterate<Record<string, unknown>>("listEntitySubgrants", uei, options);
+  }
+
   // ---------------------------------------------------------------------------
   // Lookups
   // ---------------------------------------------------------------------------
@@ -3129,6 +3200,63 @@ export class TangoClient {
   async getSubaward(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
     if (!key) throw new TangoValidationError("Subaward key is required");
     return this._rawGet(`/api/subawards/${encodeURIComponent(key)}/`, options, ShapeConfig.SUBAWARDS_MINIMAL);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Subgrants (subawards under federal grants and cooperative agreements)
+  //
+  // The API serves these routes only where subgrants are enabled and returns
+  // 404 elsewhere. The lists are page-numbered and reject unknown params.
+  // ---------------------------------------------------------------------------
+
+  /** List subgrants (`/api/assistance/subgrants/`). Defaults to `ShapeConfig.SUBGRANTS_MINIMAL`; retired reports are hidden unless `include_retired` is `true`. */
+  async listSubgrants(options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+    return this._genericPaginatedList("/api/assistance/subgrants/", options as AnyRecord, ShapeConfig.SUBGRANTS_MINIMAL);
+  }
+
+  /** Get a single subgrant by its report UUID (`/api/assistance/subgrants/{key}/`). Answers retired reports too. */
+  async getSubgrant(key: string, options: ShapeOptions = {}): Promise<AnyRecord> {
+    if (!key) throw new TangoValidationError("Subgrant key is required");
+    return this._rawGet(`/api/assistance/subgrants/${encodeURIComponent(key)}/`, options, ShapeConfig.SUBGRANTS_MINIMAL);
+  }
+
+  /** List the subgrants reported under a grant award (`/api/assistance/grants/{key}/subgrants/`). A retired award key still resolves. */
+  async listAssistanceGrantSubgrants(key: string, options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+    return this._assistanceAwardSubgrants("grants", key, options);
+  }
+
+  /** List the subgrants reported under a loan award (`/api/assistance/loans/{key}/subgrants/`). */
+  async listAssistanceLoanSubgrants(key: string, options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+    return this._assistanceAwardSubgrants("loans", key, options);
+  }
+
+  /** List the subgrants reported under a direct-payment award (`/api/assistance/direct_payments/{key}/subgrants/`). */
+  async listAssistanceDirectPaymentSubgrants(key: string, options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+    return this._assistanceAwardSubgrants("direct_payments", key, options);
+  }
+
+  /** List the subgrants reported under an other-assistance award (`/api/assistance/other/{key}/subgrants/`). */
+  async listAssistanceOtherSubgrants(key: string, options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+    return this._assistanceAwardSubgrants("other", key, options);
+  }
+
+  /** List the subgrants an entity received, by the subgrantee's UEI (`/api/entities/{uei}/subgrants/`). */
+  async listEntitySubgrants(uei: string, options: ListSubgrantsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
+    if (!uei) throw new TangoValidationError("UEI is required");
+    return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/subgrants/`, options as AnyRecord, ShapeConfig.SUBGRANTS_MINIMAL);
+  }
+
+  private async _assistanceAwardSubgrants(
+    group: AssistanceAwardGroup,
+    key: string,
+    options: ListSubgrantsOptions,
+  ): Promise<PaginatedResponse<AnyRecord>> {
+    if (!key) throw new TangoValidationError("Assistance award key is required");
+    return this._genericPaginatedList(
+      `/api/assistance/${group}/${encodeURIComponent(key)}/subgrants/`,
+      options as AnyRecord,
+      ShapeConfig.SUBGRANTS_MINIMAL,
+    );
   }
 
   /** List GSA eLibrary contracts. */

@@ -21,6 +21,7 @@ export type {
   ListOtidvsOptions,
   ListOtidvAwardsOptions,
   ListSubawardsOptions,
+  ListSubgrantsOptions,
   ListGsaElibraryContractsOptions,
   ListLcatsOptions,
   ListDibbsRfqsOptions,

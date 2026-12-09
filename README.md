@@ -184,7 +184,13 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 - `listIdvs(options)` / `getIdv(key, options)`
 - `listIdvAwards(key, options)` / `listIdvChildIdvs({key, ...options})` / `listIdvTransactions(key, options)`
 - `listOtas(options)` / `getOta(key)` / `listOtidvs(options)` / `getOtidv(key)` / `listOtidvAwards(key, options)`
-- `listSubawards(options)` / `getSubaward(key)`
+- `listSubawards(options)` / `getSubaward(key, options)`
+
+**Subgrants** (subawards under grants and cooperative agreements)
+
+- `listSubgrants(options)` / `getSubgrant(key, options)`
+- `listAssistanceGrantSubgrants(key, options)` / `listAssistanceLoanSubgrants(key, options)` / `listAssistanceDirectPaymentSubgrants(key, options)` / `listAssistanceOtherSubgrants(key, options)`
+- `listEntitySubgrants(uei, options)`
 
 **Financial-Assistance Awards** (grants, loans, direct payments, other)
 
