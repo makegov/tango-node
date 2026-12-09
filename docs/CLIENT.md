@@ -114,6 +114,9 @@ Every `TangoAPIError` carries:
 - `message: string` — human-readable; for 400s, the SDK extracts the first `detail` / `message` / `error` / field-error from the response body when present.
 - `statusCode?: number` — HTTP status (or `408` for client-side timeouts).
 - `responseData?: unknown` — parsed JSON body of the error response (when the server returned JSON).
+- `detail: string | null` — the body's `detail`, the API's explanation naming the offending parameter or field.
+- `code: string | null` — the API's machine-readable error code, such as `unknown_query_param` or `tier_required`. Always a string, even when the API sends an integer.
+- `issues: TangoErrorIssue[]` — one entry per rejected parameter, body field, or shape path (`path`, `location`, `reason`, `expected`, `received`, `suggestion`); an empty array when the response carried none.
 
 The client also throws `TangoAPIError` when an HTTP 200 response body contains `{ "error": "..." }` — the Tango API occasionally signals errors in 200 payloads.
 

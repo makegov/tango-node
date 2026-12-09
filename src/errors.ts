@@ -1,5 +1,20 @@
 import { isRecord } from "./utils/guards.js";
 
+/** One rejected parameter, body field, or shape path from an API error response. */
+export interface TangoErrorIssue {
+  /** The offending parameter, field, or shape path, e.g. `awarding_agnecy` or `recipient(foo)`. */
+  path?: string;
+  /** Where the offending input was: `query`, `shape`, or `body`. */
+  location?: string;
+  /** Machine-readable reason, e.g. `unknown_query_param`, `unknown_field`, or `invalid_value`. */
+  reason?: string;
+  expected?: unknown;
+  received?: unknown;
+  /** The name the API suggests instead, when it has one. */
+  suggestion?: string | null;
+  [key: string]: unknown;
+}
+
 export class TangoAPIError extends Error {
   readonly statusCode?: number;
   readonly responseData?: unknown;
@@ -13,6 +28,41 @@ export class TangoAPIError extends Error {
     if (Error.captureStackTrace) {
       Error.captureStackTrace(this, this.constructor);
     }
+  }
+
+  /** The API's human-readable explanation from the body's `detail`, naming the offending parameter or field; `null` when the body has no string `detail`. */
+  get detail(): string | null {
+    const data = this.responseData;
+    if (!isRecord(data)) return null;
+    return typeof data.detail === "string" ? data.detail : null;
+  }
+
+  /**
+   * The API's machine-readable error code, e.g. `unknown_query_param`, `invalid_value`, or `tier_required`, read from the body's `code` (or a `code` nested under `detail`).
+   * Always a string: some error bodies carry the HTTP status as an integer `code`, which this returns as e.g. `"400"`. `null` when the body has none.
+   */
+  get code(): string | null {
+    const data = this.responseData;
+    if (!isRecord(data)) return null;
+    for (const body of [data, data.detail]) {
+      if (!isRecord(body)) continue;
+      const value = body.code;
+      if (typeof value === "string" && value) return value;
+      if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    }
+    return null;
+  }
+
+  /**
+   * Structured issues from the API response, one per rejected parameter, body field, or shape path, e.g. `{"path": "awarding_agnecy", "location": "query", "reason": "unknown_query_param", "suggestion": "awarding_agency"}`.
+   * Empty array when the response carried no structured issues.
+   */
+  get issues(): TangoErrorIssue[] {
+    const data = this.responseData;
+    if (!isRecord(data)) return [];
+    const val = data.issues;
+    if (!Array.isArray(val)) return [];
+    return val.filter(isRecord);
   }
 }
 
@@ -34,19 +84,6 @@ export class TangoValidationError extends TangoAPIError {
   constructor(message = "Invalid request parameters", statusCode?: number, responseData?: unknown) {
     super(message, statusCode, responseData);
     this.name = "TangoValidationError";
-  }
-
-  /**
-   * Structured validation issues from the API response.
-   * For shape errors the API returns entries like `{"path": "tradeoff_process", "reason": "unknown_field"}`.
-   * Empty array when the response carried no structured issues.
-   */
-  get issues(): Array<Record<string, unknown>> {
-    const data = this.responseData;
-    if (!isRecord(data)) return [];
-    const val = data.issues;
-    if (!Array.isArray(val)) return [];
-    return val.filter(isRecord);
   }
 
   /**
@@ -95,13 +132,6 @@ export class TangoRateLimitError extends TangoAPIError {
     super(message, statusCode, responseData);
     this.name = "TangoRateLimitError";
     this.headerLimitType = limitType || null;
-  }
-
-  /** Human-readable detail from the API response, when present. */
-  get detail(): string | null {
-    const data = this.responseData;
-    if (!isRecord(data)) return null;
-    return typeof data.detail === "string" ? data.detail : null;
   }
 
   /** Which limit was hit: `"daily"` or `"burst"`, from the `X-RateLimit-Type` header or else the response's detail; `null` when neither says. */

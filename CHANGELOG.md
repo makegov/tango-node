@@ -18,6 +18,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
   The lists are keyset-only, so they take a `cursor` and ignore `page`; the sub-routes are page-numbered, with transactions capped at 500 per page and listings at 100. A retired award key still resolves to the award that carries it now. To compare dollar amounts across groups, use `pragmatic_obligations`: the obligation for grants and payments, the subsidy cost for loans. These are awards already obligated; grant opportunities remain `listGrants()`.
 
+- **`detail`, `code`, and `issues` on every `TangoAPIError`**, whatever the status; `issues` used to exist only on a 400. `code` is always a string, even where the API sends an integer, and `issues` is an empty array when the body has none.
+
 ### Changed
 
 - The vendored API contract now tracks Tango API 5.20.0. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines.

@@ -1478,6 +1478,8 @@ All thrown by async methods:
 - `TypeGenerationError`
 - `ModelInstantiationError`
 
+Every `TangoAPIError`, whatever its status, carries `detail` (the body's `detail` string), `code` (the API's error code as a string, e.g. `unknown_query_param`), and `issues` (one `TangoErrorIssue` per rejected parameter, body field, or shape path; empty when the body has none), next to `statusCode` and the raw `responseData`.
+
 ### Structured validation details on `TangoValidationError`
 
 When the API rejects a request with a structured 400 payload (shape errors especially), `TangoValidationError` exposes it without any hand-parsing of `responseData`:
