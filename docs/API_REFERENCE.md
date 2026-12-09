@@ -135,6 +135,14 @@ Contracts support both **page-based** and **cursor-based** pagination. Use `curs
 
 `PaginatedResponse<Contract>` materialized according to the requested shape. Date/datetime fields are parsed, decimals normalized to strings, nested recipients, agencies, and locations are objects.
 
+### `getContractTransactions(key, options?)`
+
+```ts
+const tx = await client.getContractTransactions("CONTRACT_KEY", { page: 2 });
+```
+
+Page-numbered and unshaped: takes `page` and `limit` (the API caps it at 500) and sends nothing else, since the API rejects a `shape` on transactions.
+
 ---
 
 ## Vehicles
@@ -231,8 +239,10 @@ const children = await client.listIdvChildIdvs({ key: "SOME_IDV_KEY", limit: 25 
 ### `listIdvTransactions(key, options?)`
 
 ```ts
-const tx = await client.listIdvTransactions("SOME_IDV_KEY", { limit: 100 });
+const tx = await client.listIdvTransactions("SOME_IDV_KEY", { page: 2, limit: 100 });
 ```
+
+Page-numbered: takes `page` and `limit` (default 100; the API caps it at 500), and nothing else. The old `cursor` option is deprecated and ignored, since the route never read it.
 
 ---
 
@@ -429,6 +439,8 @@ const otidv = await client.getOtidv("OTIDV_KEY");
 ```ts
 const awards = await client.listOtidvAwards("OTIDV_KEY", { limit: 25 });
 ```
+
+Uses **keyset pagination** (`cursor` + `limit`), like `listOtas()` and `listOtidvs()`; none of the three sends `page`.
 
 ---
 
@@ -925,9 +937,11 @@ const account = await client.getBudgetAccount("ACCOUNT_ID");
 Quarterly lifecycle history and top recipients for one account.
 
 ```ts
-const quarters = await client.getBudgetAccountQuarters("ACCOUNT_ID");
-const recipients = await client.getBudgetAccountRecipients("ACCOUNT_ID");
+const quarters = await client.getBudgetAccountQuarters("ACCOUNT_ID", { tas: "075-0512", page: 2 });
+const recipients = await client.getBudgetAccountRecipients("ACCOUNT_ID", { funding_organization_id: "ORG_UUID" });
 ```
+
+Both are page-numbered (`page`, `limit`). `tas` narrows quarters to one Treasury Account Symbol; `funding_organization_id` narrows recipients to one funding office.
 
 ---
 
@@ -1249,6 +1263,8 @@ Required fields: `type` (`"piid"` | `"solicitation"` | `"uei"`), `value`.
 
 ## Entity Sub-resources
 
+`listEntityContracts()`, `listEntityIdvs()`, `listEntityOtas()`, and `listEntityOtidvs()` use **keyset pagination** (`cursor` + `limit`, never `page`), as do the two agency contract lists below.
+
 ### `listEntityContracts(uei, options?)`
 
 ```ts
@@ -1266,6 +1282,14 @@ const idvs = await client.listEntityIdvs("ABCDEF123456");
 ```ts
 const subawards = await client.listEntitySubawards("ABCDEF123456");
 ```
+
+### `getEntityBudgetFlows(uei, options?)`
+
+```ts
+const flows = await client.getEntityBudgetFlows("ABCDEF123456", { fiscal_year: 2025, page: 1, limit: 25 });
+```
+
+The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns the API's page body (`count`, `next`, `previous`, `results`). Options: `fiscal_year`, `page`, and `limit` (default 25).
 
 ---
 

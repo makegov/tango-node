@@ -194,6 +194,25 @@ export interface ListOptionsBase {
   joiner?: string;
 }
 
+/** Options shared by the keyset (cursor-paginated) lists, which read `cursor` and never `page`. */
+export interface CursorListOptionsBase {
+  limit?: number;
+  /** Keyset cursor from a previous page's `next` URL (exposed as `cursor` on the response). */
+  cursor?: string | null;
+  shape?: string | null;
+  flat?: boolean;
+  flatLists?: boolean;
+  /** Separator for flattened keys (default `.`). Sent only alongside `flat`. */
+  joiner?: string;
+}
+
+/** Options for a contract's or IDV's `/transactions/` list, which is page-numbered and reads nothing but `page` and `limit`. */
+export interface TransactionListOptions {
+  page?: number;
+  /** Page size. The API caps it at 500. */
+  limit?: number;
+}
+
 export interface ListContractsOptions extends ListOptionsBase {
   /** Cursor-based pagination. /api/contracts/ is cursor-only; `page` is ignored. */
   cursor?: string | null;
@@ -925,9 +944,7 @@ export interface ListDepartmentsOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
-export interface ListOtasOptions extends ListOptionsBase {
-  cursor?: string | null;
-  joiner?: string;
+export interface ListOtasOptions extends CursorListOptionsBase {
   /** Awardee UEI. Several UEIs joined by `|` match awards to any of them, up to 500 (Tango API 5.11.0). */
   uei?: string;
   /** Exact award key (the detail-endpoint identifier). */
@@ -1343,12 +1360,7 @@ export interface ValidateInput {
 // Entity / IDV / Agency sub-resource option interfaces
 // ---------------------------------------------------------------------------
 
-export interface EntitySubresourceOptions extends ListOptionsBase {
-  cursor?: string | null;
-  shape?: string | null;
-  flat?: boolean;
-  flatLists?: boolean;
-  joiner?: string;
+export interface EntitySubresourceOptions extends CursorListOptionsBase {
   ordering?: string;
   search?: string;
   [key: string]: unknown;
@@ -1362,18 +1374,21 @@ export interface EntitySubawardsOptions extends ListOptionsBase {
   [key: string]: unknown;
 }
 
+/** Options for `getEntityBudgetFlows()`. */
+export interface EntityBudgetFlowsOptions {
+  /** Narrow to one fiscal year. */
+  fiscal_year?: number | string;
+  page?: number;
+  limit?: number;
+}
+
 export interface EntityLcatsOptions extends ListOptionsBase {
   ordering?: string;
   search?: string;
   [key: string]: unknown;
 }
 
-export interface AgencyContractsOptions extends ListOptionsBase {
-  cursor?: string | null;
-  shape?: string | null;
-  flat?: boolean;
-  flatLists?: boolean;
-  joiner?: string;
+export interface AgencyContractsOptions extends CursorListOptionsBase {
   ordering?: string;
   search?: string;
   [key: string]: unknown;
@@ -1566,10 +1581,10 @@ export class TangoClient {
     return this._genericPaginatedList(`/api/contracts/${encodeURIComponent(key)}/subawards/`, options);
   }
 
-  /** List transactions under a contract (`/api/contracts/{key}/transactions/`). */
-  async getContractTransactions(key: string, options: ListOptionsBase & { [key: string]: unknown } = {}): Promise<PaginatedResponse<AnyRecord>> {
+  /** List transactions under a contract (`/api/contracts/{key}/transactions/`). The route is unshaped and reads only `page` and `limit`; the API rejects a `shape` here. */
+  async getContractTransactions(key: string, options: TransactionListOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!key) throw new TangoValidationError("Contract key is required");
-    return this._genericPaginatedList(`/api/contracts/${encodeURIComponent(key)}/transactions/`, options);
+    return this._transactionList(`/api/contracts/${encodeURIComponent(key)}/transactions/`, options, 25);
   }
 
   // ---------------------------------------------------------------------------
@@ -2162,20 +2177,24 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>({ ...data, results });
   }
 
+  /** List an IDV's transactions (`/api/idvs/{key}/transactions/`), page-numbered like every other transactions route. */
   async listIdvTransactions(
     key: string,
-    options: { limit?: number; cursor?: string | null } = {},
+    options: TransactionListOptions & {
+      /** @deprecated The route is page-numbered and ignores `cursor`; the SDK no longer sends it. Pass `page`, or use `iterateIdvTransactions()`. */
+      cursor?: string | null;
+    } = {},
   ): Promise<PaginatedResponse<Record<string, unknown>>> {
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
+    return this._transactionList(`/api/idvs/${encodeURIComponent(key)}/transactions/`, options, 100);
+  }
 
-    const { limit = 100, cursor = null } = options;
-    const params: AnyRecord = { limit };
-    if (cursor) params.cursor = cursor;
-
-    const data = await this.http.get<AnyRecord>(`/api/idvs/${encodeURIComponent(key)}/transactions/`, params);
-    return buildPaginatedResponse<Record<string, unknown>>(data);
+  private async _transactionList(path: string, options: TransactionListOptions, defaultLimit: number): Promise<PaginatedResponse<AnyRecord>> {
+    const { page = 1, limit = defaultLimit } = options ?? {};
+    const data = await this.http.get<AnyRecord>(path, { page, limit });
+    return buildPaginatedResponse<AnyRecord>(data);
   }
 
   // ---------------------------------------------------------------------------
@@ -2499,6 +2518,24 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>(data);
   }
 
+  /** Raw list for a keyset route: sends `cursor` and `limit`, never `page`, plus the shaping params and the remaining filters. */
+  private async _cursorPaginatedList(
+    path: string,
+    options: AnyRecord = {},
+    defaultShape: string | null = null,
+  ): Promise<PaginatedResponse<AnyRecord>> {
+    const { page: _page, cursor, limit = 25, shape, flat, flatLists, joiner, ...rest } = options;
+    void _page;
+    const params: AnyRecord = { limit };
+    if (cursor) params.cursor = cursor;
+    this.applyShapeParams(params, { shape, flat, flatLists, joiner }, defaultShape);
+    for (const [k, v] of Object.entries(rest)) {
+      if (v !== undefined && v !== null) params[k] = v;
+    }
+    const data = await this.http.get<AnyRecord>(path, params);
+    return buildPaginatedResponse<AnyRecord>(data);
+  }
+
   /**
    * Adds the shaping params to a request whose rows come back raw (unmaterialized): the caller's shape (else `defaultShape`; an empty string sends none), `flat` with its `joiner`, and `flat_lists`.
    */
@@ -2662,7 +2699,7 @@ export class TangoClient {
 
   /** List OTA (Other Transaction Authority) award actions. */
   async listOtas(options: ListOtasOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
-    return this._genericPaginatedList("/api/otas/", options);
+    return this._cursorPaginatedList("/api/otas/", options);
   }
 
   /** Get a single OTA by its key. */
@@ -2673,7 +2710,7 @@ export class TangoClient {
 
   /** List OTIDV (Other Transaction IDV) parents. */
   async listOtidvs(options: ListOtidvsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
-    return this._genericPaginatedList("/api/otidvs/", options);
+    return this._cursorPaginatedList("/api/otidvs/", options);
   }
 
   /** Get a single OTIDV by its key. */
@@ -2685,7 +2722,7 @@ export class TangoClient {
   /** List child awards under an OTIDV. */
   async listOtidvAwards(key: string, options: ListOtidvAwardsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!key) throw new TangoValidationError("OTIDV key is required");
-    return this._genericPaginatedList(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options);
+    return this._cursorPaginatedList(`/api/otidvs/${encodeURIComponent(key)}/awards/`, options);
   }
 
   /** List subawards (FSRS / USAspending-derived). */
@@ -2772,12 +2809,15 @@ export class TangoClient {
    *
    * `tas` narrows to a single Treasury Account Symbol.
    */
-  async getBudgetAccountQuarters(id: string | number, options: { tas?: string; limit?: number } = {}): Promise<PaginatedResponse<AnyRecord>> {
+  async getBudgetAccountQuarters(
+    id: string | number,
+    options: { tas?: string; page?: number; limit?: number } = {},
+  ): Promise<PaginatedResponse<AnyRecord>> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    const { tas, limit = 25 } = options;
-    const params: AnyRecord = { limit };
+    const { tas, page = 1, limit = 25 } = options;
+    const params: AnyRecord = { page, limit };
     if (tas) params.tas = tas;
     const data = await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/quarters/`, params);
     return buildPaginatedResponse<AnyRecord>(data);
@@ -2791,13 +2831,13 @@ export class TangoClient {
    */
   async getBudgetAccountRecipients(
     id: string | number,
-    options: { funding_organization_id?: string; limit?: number } = {},
+    options: { funding_organization_id?: string; page?: number; limit?: number } = {},
   ): Promise<PaginatedResponse<AnyRecord>> {
     if (id === undefined || id === null || id === "") {
       throw new TangoValidationError("Budget account id is required");
     }
-    const { funding_organization_id, limit = 25 } = options;
-    const params: AnyRecord = { limit };
+    const { funding_organization_id, page = 1, limit = 25 } = options;
+    const params: AnyRecord = { page, limit };
     if (funding_organization_id) params.funding_organization_id = funding_organization_id;
     const data = await this.http.get<AnyRecord>(`/api/budget/accounts/${encodeURIComponent(String(id))}/recipients/`, params);
     return buildPaginatedResponse<AnyRecord>(data);
@@ -3482,24 +3522,7 @@ export class TangoClient {
 
   private async _entitySubresource(uei: string, segment: string, options: EntitySubresourceOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    const { limit = 25, cursor, shape, flat, flatLists, joiner, ordering, search, ...rest } = options;
-    const params: AnyRecord = { limit };
-    if (cursor) params.cursor = cursor;
-    if (shape) {
-      params.shape = shape;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
-    if (ordering) params.ordering = ordering;
-    if (search !== undefined) params.search = search;
-    for (const [k, v] of Object.entries(rest)) {
-      if (v !== undefined && v !== null) params[k] = v;
-    }
-    const data = await this.http.get<AnyRecord>(`/api/entities/${encodeURIComponent(uei)}/${segment}/`, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    return this._cursorPaginatedList(`/api/entities/${encodeURIComponent(uei)}/${segment}/`, options);
   }
 
   /** List contracts awarded to an entity (`/api/entities/{uei}/contracts/`). */
@@ -3549,10 +3572,17 @@ export class TangoClient {
     return this._genericPaginatedList(`/api/entities/${encodeURIComponent(uei)}/lcats/`, options);
   }
 
-  /** Get budget flows for an entity (`/api/entities/{uei}/budget-flows/`). */
-  async getEntityBudgetFlows(uei: string): Promise<AnyRecord> {
+  /**
+   * Get the federal accounts that paid an entity, with budget context (`/api/entities/{uei}/budget-flows/`).
+   *
+   * Returns the API's page body (`count`, `next`, `previous`, `results`); rows are sorted by `contract_obligated`, largest first.
+   */
+  async getEntityBudgetFlows(uei: string, options: EntityBudgetFlowsOptions = {}): Promise<AnyRecord> {
     if (!uei) throw new TangoValidationError("UEI is required");
-    return await this.http.get<AnyRecord>(`/api/entities/${encodeURIComponent(uei)}/budget-flows/`);
+    const { fiscal_year, page = 1, limit = 25 } = options;
+    const params: AnyRecord = { page, limit };
+    if (fiscal_year !== undefined && fiscal_year !== null && fiscal_year !== "") params.fiscal_year = fiscal_year;
+    return await this.http.get<AnyRecord>(`/api/entities/${encodeURIComponent(uei)}/budget-flows/`, params);
   }
 
   /** Get rolling metrics for an entity (`/api/entities/{uei}/metrics/{months}/{periodGrouping}/`). */
@@ -3581,24 +3611,7 @@ export class TangoClient {
     options: AgencyContractsOptions = {},
   ): Promise<PaginatedResponse<AnyRecord>> {
     if (!code) throw new TangoValidationError("Agency code is required");
-    const { limit = 25, cursor, shape, flat, flatLists, joiner, ordering, search, ...rest } = options;
-    const params: AnyRecord = { limit };
-    if (cursor) params.cursor = cursor;
-    if (shape) {
-      params.shape = shape;
-      if (flat) {
-        params.flat = "true";
-        if (joiner) params.joiner = joiner;
-      }
-      if (flatLists) params.flat_lists = "true";
-    }
-    if (ordering) params.ordering = ordering;
-    if (search !== undefined) params.search = search;
-    for (const [k, v] of Object.entries(rest)) {
-      if (v !== undefined && v !== null) params[k] = v;
-    }
-    const data = await this.http.get<AnyRecord>(`/api/agencies/${encodeURIComponent(code)}/contracts/${which}/`, params);
-    return buildPaginatedResponse<AnyRecord>(data);
+    return this._cursorPaginatedList(`/api/agencies/${encodeURIComponent(code)}/contracts/${which}/`, options);
   }
 
   /** List contracts where this agency is the awarding agency. */

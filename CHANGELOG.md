@@ -36,6 +36,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - **`ShapeConfig.SLED_REVISIONS_MINIMAL`.** The revisions route is not shaped, so no method sends it; it will be removed in the next major version.
 - **`AgencyRecord.agency_id`.** The API's agency payload has no such field, so it was never set; use `code`.
+- **`listIdvTransactions()`'s `cursor` option.** The route is page-numbered and never read it; the SDK no longer sends it. Pass `page`.
 
 ### Fixed
 
@@ -48,6 +49,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **`ValidateResult.errors` is `string[]`**, the list of messages the API sends for a PIID; it was typed as objects, and `result` is documented as `valid`, `not_valid`, or `low_confidence` (not `invalid`).
 - **`listApiKeys()` returns `ApiKeyRecord[]`**: the API answers with a bare array of `{ name, key, created, is_active }`, which the old `Record` return type misdescribed.
 - **`joiner` is sent only with `flat`, and flat rows are rebuilt with it.** `listContracts()`, `listEntities()`, `listForecasts()`, `listOpportunities()`, `listNotices()`, and `listGrants()` never sent it and rebuilt rows on `.`, while `listVehicles()` and the raw lists sent it even without `flat`.
+- **`listIdvTransactions()` can reach past page 1.** It sent `cursor`, which the page-numbered route ignores, and never `page`; it now takes `page`.
+- **Keyset lists no longer send `page`.** `listOtas()`, `listOtidvs()`, and `listOtidvAwards()` always sent `page=1`, and the four entity and two agency contract lists forwarded a typed `page`; they now send `cursor` and `limit` only.
+- **`getContractTransactions()` takes only `page` and `limit`.** It forwarded `shape`, `flat`, and `flatLists`, and the API rejects a `shape` on transactions.
+- **`getBudgetAccountQuarters()` and `getBudgetAccountRecipients()` take `page`**, so pages past the first are reachable.
+- **`getEntityBudgetFlows()` takes `fiscal_year`, `page`, and `limit`**; it sent no params at all.
 
 ## [1.5.0] - 2026-10-29
 

@@ -143,3 +143,79 @@ describe("joiner", () => {
     expect((page.results[0].recipient as Record<string, unknown>).display_name).toBe("ACME");
   });
 });
+
+describe("pagination mode per route", () => {
+  it.each([
+    ["listOtas", (c: TangoClient) => c.listOtas({ cursor: "C1", page: 3, limit: 10 } as never), "/api/otas/"],
+    ["listOtidvs", (c: TangoClient) => c.listOtidvs({ cursor: "C1", page: 3, limit: 10 } as never), "/api/otidvs/"],
+    ["listOtidvAwards", (c: TangoClient) => c.listOtidvAwards("OT1", { cursor: "C1", page: 3, limit: 10 } as never), "/api/otidvs/OT1/awards/"],
+    [
+      "listEntityContracts",
+      (c: TangoClient) => c.listEntityContracts("UEI1", { cursor: "C1", page: 3, limit: 10 } as never),
+      "/api/entities/UEI1/contracts/",
+    ],
+    ["listEntityIdvs", (c: TangoClient) => c.listEntityIdvs("UEI1", { cursor: "C1", page: 3, limit: 10 } as never), "/api/entities/UEI1/idvs/"],
+    ["listEntityOtas", (c: TangoClient) => c.listEntityOtas("UEI1", { cursor: "C1", page: 3, limit: 10 } as never), "/api/entities/UEI1/otas/"],
+    ["listEntityOtidvs", (c: TangoClient) => c.listEntityOtidvs("UEI1", { cursor: "C1", page: 3, limit: 10 } as never), "/api/entities/UEI1/otidvs/"],
+    [
+      "listAgencyAwardingContracts",
+      (c: TangoClient) => c.listAgencyAwardingContracts("9700", { cursor: "C1", page: 3, limit: 10 } as never),
+      "/api/agencies/9700/contracts/awarding/",
+    ],
+    [
+      "listAgencyFundingContracts",
+      (c: TangoClient) => c.listAgencyFundingContracts("9700", { cursor: "C1", page: 3, limit: 10 } as never),
+      "/api/agencies/9700/contracts/funding/",
+    ],
+  ])("%s sends cursor and limit, never page", async (_name, call, path) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(urls[0].pathname).toBe(path);
+    expect(urls[0].searchParams.get("cursor")).toBe("C1");
+    expect(urls[0].searchParams.get("limit")).toBe("10");
+    expect(urls[0].searchParams.has("page")).toBe(false);
+  });
+
+  it("listIdvTransactions sends page and never the deprecated cursor", async () => {
+    const { client, urls } = makeClient();
+    await client.listIdvTransactions("IDV1", { page: 2, cursor: "C1" });
+    expect(urls[0].pathname).toBe("/api/idvs/IDV1/transactions/");
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "2", limit: "100" });
+  });
+
+  it("getContractTransactions sends only page and limit", async () => {
+    const { client, urls } = makeClient();
+    await client.getContractTransactions("K1", { page: 2, limit: 50, shape: "key", flat: true } as never);
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "2", limit: "50" });
+  });
+
+  it.each([
+    [
+      "getBudgetAccountQuarters",
+      (c: TangoClient) => c.getBudgetAccountQuarters(7, { page: 3, tas: "075-0512" }),
+      { page: "3", limit: "25", tas: "075-0512" },
+    ],
+    [
+      "getBudgetAccountRecipients",
+      (c: TangoClient) => c.getBudgetAccountRecipients(7, { page: 3, funding_organization_id: "ORG" }),
+      { page: "3", limit: "25", funding_organization_id: "ORG" },
+    ],
+  ])("%s sends page", async (_name, call, expected) => {
+    const { client, urls } = makeClient();
+    await call(client);
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual(expected);
+  });
+
+  it("getEntityBudgetFlows sends fiscal_year, page, and limit", async () => {
+    const { client, urls } = makeClient();
+    await client.getEntityBudgetFlows("UEI1", { fiscal_year: 2025, page: 2, limit: 50 });
+    expect(urls[0].pathname).toBe("/api/entities/UEI1/budget-flows/");
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual({ fiscal_year: "2025", page: "2", limit: "50" });
+  });
+
+  it("getEntityBudgetFlows pages at 25 by default", async () => {
+    const { client, urls } = makeClient();
+    await client.getEntityBudgetFlows("UEI1");
+    expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25" });
+  });
+});

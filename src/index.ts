@@ -1,6 +1,9 @@
 export { TangoClient } from "./client.js";
 export type {
   ListOptionsBase,
+  CursorListOptionsBase,
+  TransactionListOptions,
+  EntityBudgetFlowsOptions,
   ListBudgetAccountsOptions,
   ListContractsOptions,
   ListEntitiesOptions,
