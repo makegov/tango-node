@@ -15,11 +15,22 @@ import type { Contract } from "@makegov/tango-node/models";
 
 All methods are async and return Promises.
 
-When you pass no `shape`, a shaped method sends its `ShapeConfig` default (`docs/SHAPES.md` lists which); `shape: ""` sends none, so the API applies its own default.
-
 A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A filter given as an array is joined the way the API splits it: with `|` (OR) by default, with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters, and as repeated keys for `listOrganizations()`'s `type`.
 
 Every list and get method of a shaped resource returns that resource's model from `@makegov/tango-node/models` (`Contract`, `Entity`, `Opportunity`, and so on), wrapped in `PaginatedResponse` for lists. See [Typed models](#typed-models).
+
+## Default shapes
+
+When you pass no `shape`, the client's `defaultShapeMode` picks what a shaped method sends:
+
+- `"minimal"` (the default) sends the method's `ShapeConfig` preset, a short field list ([`SHAPES.md`](SHAPES.md#shapeconfig-presets) lists each method's).
+- `"api_default"` sends no shape, so the API applies its own default fields and the response comes back as the API sent it.
+
+```ts
+const client = new TangoClient({ defaultShapeMode: "api_default" }); // or "minimal", the default
+```
+
+Per call, `shape: "..."` is always sent, whatever the mode, and `shape: ""` sends none in either mode.
 
 ---
 

@@ -9,6 +9,7 @@ import { unflattenResponse } from "./utils/unflatten.js";
 import {
   ApiKeyRecord,
   ContractAppealRecord,
+  DefaultShapeMode,
   EbuyAccess,
   EbuyOpportunityRecord,
   EbuyRequestRecord,
@@ -1586,9 +1587,15 @@ export class TangoClient {
   private readonly http: HttpClient;
   private readonly shapeParser: ShapeParser;
   private readonly modelFactory: ModelFactory;
+  private readonly defaultShapeMode: DefaultShapeMode;
 
   constructor(options: TangoClientOptions = {}) {
-    const { apiKey, baseUrl, timeoutMs, timeout, fetchImpl, retries = 3, retryBackoffMs = 250 } = options;
+    const { apiKey, baseUrl, timeoutMs, timeout, fetchImpl, retries = 3, retryBackoffMs = 250, defaultShapeMode = "minimal" } = options;
+
+    if (defaultShapeMode !== "minimal" && defaultShapeMode !== "api_default") {
+      throw new TangoValidationError(`defaultShapeMode must be "minimal" or "api_default", got ${JSON.stringify(defaultShapeMode)}`);
+    }
+    this.defaultShapeMode = defaultShapeMode;
 
     let envKey: string | null = null;
     let envBaseUrl: string | null = null;
@@ -1694,7 +1701,7 @@ export class TangoClient {
       params.cursor = cursor;
     }
 
-    const shapeToUse = shape ?? ShapeConfig.CONTRACTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.CONTRACTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1728,7 +1735,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.CONTRACTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.CONTRACTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1767,7 +1774,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.ENTITIES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.ENTITIES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1815,7 +1822,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.FORECASTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.FORECASTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1845,7 +1852,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.FORECASTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.FORECASTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1881,7 +1888,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.OPPORTUNITIES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.OPPORTUNITIES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1914,7 +1921,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.OPPORTUNITIES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.OPPORTUNITIES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1941,7 +1948,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.NOTICES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.NOTICES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1971,7 +1978,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.NOTICES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.NOTICES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -1998,7 +2005,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.GRANTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.GRANTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2033,7 +2040,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.GRANTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.GRANTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2060,7 +2067,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.VEHICLES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2097,7 +2104,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = ".", search } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.VEHICLES_COMPREHENSIVE;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLES_COMPREHENSIVE);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2144,7 +2151,7 @@ export class TangoClient {
     };
     if (search) params.search = search;
 
-    const shapeToUse = shape ?? ShapeConfig.VEHICLE_AWARDEES_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLE_AWARDEES_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2192,7 +2199,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? ShapeConfig.VEHICLE_ORDERS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.VEHICLE_ORDERS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2225,7 +2232,7 @@ export class TangoClient {
     };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = shape ?? ShapeConfig.IDVS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.IDVS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2253,7 +2260,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? ShapeConfig.IDVS_COMPREHENSIVE;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.IDVS_COMPREHENSIVE);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2285,7 +2292,7 @@ export class TangoClient {
     };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = shape ?? ShapeConfig.CONTRACTS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.CONTRACTS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -2320,7 +2327,7 @@ export class TangoClient {
     };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = shape ?? ShapeConfig.IDVS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.IDVS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -3005,10 +3012,10 @@ export class TangoClient {
     return buildPaginatedResponse<AnyRecord>(data);
   }
 
-  /** Adds the shaping params for a raw request: the caller's shape, else `defaultShape` (`""` sends none), plus `flat` with its `joiner` and `flat_lists`. */
+  /** Adds the shaping params for a raw request: the shape `resolveShape` picks (`""` sends none), plus `flat` with its `joiner` and `flat_lists`. */
   private applyShapeParams(params: AnyRecord, options: AnyRecord, defaultShape: string | null = null): void {
     const { shape, flat, flatLists, joiner } = options;
-    const shapeToUse = shape ?? defaultShape;
+    const shapeToUse = this.resolveShape(shape as string | null | undefined, defaultShape);
     if (shapeToUse) params.shape = shapeToUse;
     if (flat) {
       params.flat = "true";
@@ -3017,7 +3024,7 @@ export class TangoClient {
     if (flatLists) params.flat_lists = "true";
   }
 
-  /** Raw detail GET: sends only the shaping params (the caller's shape, else `defaultShape`) and returns the body as the API sent it. */
+  /** Raw detail GET: sends only the shaping params `applyShapeParams` picks and returns the body as the API sent it. */
   private async _rawGet(path: string, options: ShapeOptions = {}, defaultShape: string | null = null): Promise<AnyRecord> {
     const params: AnyRecord = {};
     this.applyShapeParams(params, options as AnyRecord, defaultShape);
@@ -3040,7 +3047,7 @@ export class TangoClient {
       limit,
     };
 
-    const shapeToUse = shape ?? defaultShape;
+    const shapeToUse = this.resolveShape(shape, defaultShape);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -3071,7 +3078,7 @@ export class TangoClient {
     const { shape, flat = false, flatLists = false, joiner = "." } = options;
     const params: AnyRecord = {};
 
-    const shapeToUse = shape ?? defaultShape;
+    const shapeToUse = this.resolveShape(shape, defaultShape);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -3779,7 +3786,7 @@ export class TangoClient {
     const params: AnyRecord = { limit };
     if (cursor) params.cursor = cursor;
 
-    const shapeToUse = shape ?? ShapeConfig.ASSISTANCE_AWARDS_MINIMAL;
+    const shapeToUse = this.resolveShape(shape, ShapeConfig.ASSISTANCE_AWARDS_MINIMAL);
     const shapeSpec = this.parseShape(shapeToUse, flat, flatLists);
     if (shapeToUse) {
       params.shape = shapeToUse;
@@ -4208,6 +4215,12 @@ export class TangoClient {
   async listApiKeys(): Promise<ApiKeyRecord[]> {
     const data = await this.http.get<unknown>("/api/api-keys/");
     return Array.isArray(data) ? (data as ApiKeyRecord[]) : [];
+  }
+
+  /** The shape a request sends: the caller's when given (`""` sends none), else the route's `sdkDefault` in `minimal` mode or none in `api_default` mode. */
+  private resolveShape(shape: string | null | undefined, sdkDefault: string | null): string | null {
+    if (shape !== undefined && shape !== null) return shape;
+    return this.defaultShapeMode === "api_default" ? "" : sdkDefault;
   }
 
   private parseShape(shape: string | null | undefined, flat: boolean, flatLists: boolean): ShapeSpec | null {

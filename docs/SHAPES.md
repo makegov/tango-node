@@ -117,7 +117,7 @@ import { TangoClient, ShapeConfig } from "@makegov/tango-node";
 | `ShapeConfig.AWARD_ANNOUNCEMENTS_MINIMAL`           | `listAwardAnnouncements()`                                                                                                                                           |
 | `ShapeConfig.AWARD_ANNOUNCEMENTS_COMPREHENSIVE`     | `getAwardAnnouncement()`                                                                                                                                             |
 
-When you pass no `shape`, each method sends the constant this table lists for it. Pass `shape: ""` to send none and get the API's own default fields instead. Routes missing from the table (the lookups, LCATs, and transactions) send no shape by default. `SLED_REVISIONS_MINIMAL` is deprecated: the revisions route is unshaped.
+Routes missing from the table (the lookups, LCATs, and transactions) send no shape by default. `SLED_REVISIONS_MINIMAL` is deprecated: the revisions route is unshaped.
 
 These are plain strings — you can use them directly or as a starting point:
 
@@ -127,6 +127,31 @@ const contracts = await client.listContracts({
   limit: 10,
 });
 ```
+
+---
+
+## Default shapes
+
+When a call passes no `shape`, the client's `defaultShapeMode` decides what goes out:
+
+| Mode                  | Sends                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `"minimal"` (default) | The method's constant from [ShapeConfig Presets](#shapeconfig-presets)                             |
+| `"api_default"`       | No shape, so the API applies its own default fields and the response comes back as the API sent it |
+
+`"minimal"` is the default: each method's preset is the SDK's own short field list, so a call without a `shape` stays small. To get the API's defaults instead, set the mode when you build the client:
+
+```ts
+import { TangoClient, type DefaultShapeMode } from "@makegov/tango-node";
+
+const mode: DefaultShapeMode = "api_default";
+const client = new TangoClient({ defaultShapeMode: mode });
+```
+
+A call can override the mode either way:
+
+- `shape: "key,piid"` is sent as given, in either mode.
+- `shape: ""` sends no shape, in either mode, so the API applies its own default.
 
 ---
 

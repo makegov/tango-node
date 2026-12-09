@@ -29,6 +29,7 @@ const client = new TangoClient({
 | `retries` | `number` | `3` | Number of retries of a GET after a retryable failure. Set to `0` to disable. Total attempts = `retries + 1`. Writes are never retried. |
 | `retryBackoffMs` | `number` | `250` | Initial backoff between retries (ms). Doubles each retry, capped at 10s. |
 | `fetchImpl` | `typeof fetch` | global `fetch` | Custom fetch implementation. Useful for proxies, instrumentation, or runtimes without a global fetch. |
+| `defaultShapeMode` | `DefaultShapeMode` | `"minimal"` | What a shaped method sends when the call passes no `shape`: its `ShapeConfig` preset (`"minimal"`) or no shape, leaving the API's default (`"api_default"`). See [`SHAPES.md`](SHAPES.md#default-shapes). |
 
 ### Environment variables
 

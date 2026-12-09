@@ -41,7 +41,16 @@ export interface TangoClientOptions {
    * retry, capped at 10s. The server's requested wait, when a 429 or 503 carries one, overrides this. Default: `250`.
    */
   retryBackoffMs?: number;
+
+  /**
+   * The shape a shaped method sends when the call passes none. `"minimal"` (the default) sends the method's `ShapeConfig` preset; `"api_default"` sends no shape, so the API applies its own default fields.
+   * A call's own `shape` always wins, and `shape: ""` asks for the API's default in either mode.
+   */
+  defaultShapeMode?: DefaultShapeMode;
 }
+
+/** What a shaped method sends when the call passes no `shape`: its `ShapeConfig` preset (`"minimal"`) or nothing, leaving the API's default (`"api_default"`). */
+export type DefaultShapeMode = "minimal" | "api_default";
 
 export interface PaginatedResponse<T> {
   count: number;

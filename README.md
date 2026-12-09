@@ -143,6 +143,19 @@ const contracts = await client.listContracts({
 - A **schema registry** that knows what fields exist on each resource.
 - A **type generator** and **model factory** that convert raw API JSON into strongly-typed objects.
 
+### Default shapes
+
+When a call passes no `shape`, the client's `defaultShapeMode` picks what it sends:
+
+- `"minimal"` (the default) sends the method's `ShapeConfig` preset, a short field list such as `ShapeConfig.CONTRACTS_MINIMAL` for `listContracts()`. [`docs/SHAPES.md`](docs/SHAPES.md#shapeconfig-presets) lists each method's preset.
+- `"api_default"` sends no shape, so the API applies its own default fields, and the response comes back as the API sent it.
+
+```ts
+const client = new TangoClient({ defaultShapeMode: "api_default" });
+```
+
+A call's own `shape` is always sent, whatever the mode, and `shape: ""` sends none in either mode.
+
 ### Flat vs nested responses
 
 By default, nested fields are returned as nested objects:
