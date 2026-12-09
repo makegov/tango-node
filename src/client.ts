@@ -4,7 +4,7 @@ import { ModelFactory } from "./shapes/factory.js";
 import { ShapeParser } from "./shapes/parser.js";
 import type { ShapeSpec } from "./shapes/types.js";
 import { isRecord } from "./utils/guards.js";
-import { COUNT_TYPE_KEY, HttpClient } from "./utils/http.js";
+import { COUNT_TYPE_KEY, HttpClient, RepeatedParam } from "./utils/http.js";
 import { unflattenResponse } from "./utils/unflatten.js";
 import {
   AgencyRecord,
@@ -442,13 +442,13 @@ export interface ListGrantsOptions extends ListOptionsBase {
  * With no `ordering`, rows come back newest fiscal year first, then by `enacted_ba` descending with null `enacted_ba` last.
  */
 export interface ListBudgetAccountsOptions extends ListOptionsBase {
-  // Identity / categorical filters (`__in` variants take a comma-separated list)
+  // Identity / categorical filters (`__in` variants take a comma-separated list, or an array the SDK joins with commas)
   federal_account_symbol?: string;
-  federal_account_symbol__in?: string;
+  federal_account_symbol__in?: string | Array<string | number>;
   fiscal_year?: number | string;
   fiscal_year__gte?: number | string;
   fiscal_year__lte?: number | string;
-  fiscal_year__in?: string;
+  fiscal_year__in?: string | Array<string | number>;
   /** Legacy alias remapped to `fiscal_year__gte`. */
   fiscal_year_gte?: number | string;
   /** Legacy alias remapped to `fiscal_year__lte`. */
@@ -460,22 +460,22 @@ export interface ListBudgetAccountsOptions extends ListOptionsBase {
   /** `true` for account-years with no File A data (`data_through_period` is null), `false` for those with it. */
   data_through_period__isnull?: boolean;
   agency_code?: string;
-  agency_code__in?: string;
+  agency_code__in?: string | Array<string | number>;
   bureau_name?: string;
   bureau_name__icontains?: string;
-  bureau_name__in?: string;
+  bureau_name__in?: string | Array<string | number>;
   /** Legacy alias remapped to `account_title__icontains`. */
   account_title?: string;
   account_title__icontains?: string;
   bea_category?: string;
-  bea_category__in?: string;
+  bea_category__in?: string | Array<string | number>;
   on_off_budget?: string;
   subfunction_code?: string;
-  subfunction_code__in?: string;
+  subfunction_code__in?: string | Array<string | number>;
   /** Account category, e.g. `"budgetary"` or `"credit_financing"`. */
   account_category?: string;
-  /** Comma-separated list of account categories. */
-  account_category__in?: string;
+  /** Comma-separated list of account categories, or an array the SDK joins with commas. */
+  account_category__in?: string | string[];
   /** Agency by name, abbreviation, or code; a department rolls up across its bureaus. Multi-value OR via `|`. */
   agency?: string;
 
@@ -898,7 +898,8 @@ export interface ListAssistanceListingsOptions extends ListOptionsBase {
 
 export interface ListOrganizationsOptions extends ListOptionsBase {
   search?: string;
-  type?: string;
+  /** Organization type, e.g. `DEPARTMENT`, `AGENCY`, or `OFFICE`. Pass an array for several; they go out as repeated `type` keys, the only form this filter reads (`"A|B"` matches nothing). */
+  type?: string | string[];
   level?: string | number;
   cgac?: string;
   parent?: string;
@@ -2589,7 +2590,8 @@ export class TangoClient {
 
   /** List organizations (the canonical agency/dept/office hierarchy). */
   async listOrganizations(options: ListOrganizationsOptions = {}): Promise<PaginatedResponse<AnyRecord>> {
-    return this._genericPaginatedList("/api/organizations/", options);
+    const { type, ...rest } = options;
+    return this._genericPaginatedList("/api/organizations/", { ...rest, type: Array.isArray(type) ? new RepeatedParam(type) : type });
   }
 
   /**

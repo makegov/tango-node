@@ -35,6 +35,16 @@ function toParamValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** A query value sent as one `key=value` pair per item, for the one filter the API reads from repeated keys (organizations `type`). */
+export class RepeatedParam {
+  constructor(readonly values: readonly unknown[]) {}
+}
+
+// The API reads a list as `a|b`, except multi-field `ordering`, metrics `group_by`, and the budget `*__in` filters, which split on commas.
+function listSeparator(key: string): string {
+  return key === "ordering" || key === "group_by" || key.endsWith("__in") ? "," : "|";
+}
+
 function buildSearchParams(params?: Record<string, unknown>): string {
   if (!params) return "";
   const search = new URLSearchParams();
@@ -42,11 +52,14 @@ function buildSearchParams(params?: Record<string, unknown>): string {
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null) continue;
 
-    if (Array.isArray(value)) {
-      for (const item of value) {
+    if (value instanceof RepeatedParam) {
+      for (const item of value.values) {
         if (item === undefined || item === null) continue;
         search.append(key, toParamValue(item));
       }
+    } else if (Array.isArray(value)) {
+      const items = value.filter((item) => item !== undefined && item !== null).map(toParamValue);
+      if (items.length) search.append(key, items.join(listSeparator(key)));
     } else {
       search.append(key, toParamValue(value));
     }

@@ -1,4 +1,4 @@
-import { HttpClient } from "../../src/utils/http.js";
+import { HttpClient, RepeatedParam } from "../../src/utils/http.js";
 import { TangoAPIError, TangoAuthError, TangoNotFoundError, TangoRateLimitError, TangoTimeoutError, TangoValidationError } from "../../src/errors.js";
 
 describe("HttpClient", () => {
@@ -136,9 +136,43 @@ describe("HttpClient", () => {
     } as any);
 
     const search = new URL(calls[0].url).searchParams;
-    expect(search.getAll("tags")).toEqual(["a", "b"]);
+    expect(search.getAll("tags")).toEqual(["a|b"]);
     expect(search.get("since")).toBe(date.toISOString());
     expect(search.get("meta")).toBe(JSON.stringify({ foo: "bar" }));
+  });
+
+  it("joins lists the way the API splits them", async () => {
+    const calls: string[] = [];
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      fetchImpl: async (url: string | URL): Promise<any> => {
+        calls.push(String(url));
+        return {
+          ok: true,
+          status: 200,
+          async text() {
+            return "{}";
+          },
+        };
+      },
+    });
+
+    await client.get("/api/budget/accounts/", {
+      naics: ["541511", "541512"],
+      ordering: ["-fiscal_year", "enacted_ba"],
+      group_by: ["agency", "naics"],
+      fiscal_year__in: [2024, 2025],
+      type: new RepeatedParam(["DEPARTMENT", "AGENCY"]),
+      empty: [],
+    });
+
+    const search = new URL(calls[0]).searchParams;
+    expect(search.get("naics")).toBe("541511|541512");
+    expect(search.get("ordering")).toBe("-fiscal_year,enacted_ba");
+    expect(search.get("group_by")).toBe("agency,naics");
+    expect(search.get("fiscal_year__in")).toBe("2024,2025");
+    expect(search.getAll("type")).toEqual(["DEPARTMENT", "AGENCY"]);
+    expect(search.has("empty")).toBe(false);
   });
 
   it("falls back to empty object when JSON parsing fails", async () => {

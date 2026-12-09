@@ -15,6 +15,8 @@ import type { Contract } from "@makegov/tango-node/models";
 
 All methods are async and return Promises.
 
+A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A filter given as an array is joined the way the API splits it: with `|` (OR) by default, with commas for `ordering`, metrics `group_by`, and the budget `*__in` filters, and as repeated keys for `listOrganizations()`'s `type`.
+
 ---
 
 ## Agencies
@@ -338,6 +340,8 @@ They require Tango API 5.9.0; name them in `shape`, e.g. `shape: "notice_id,titl
 ### `listOrganizations(options?)`
 
 The canonical agency/department/office hierarchy. `level` filters by hierarchy depth: `1` = department, `2` = agency, `3` = sub-agency, and so on.
+
+`type` takes one organization type (`DEPARTMENT`, `AGENCY`, `OFFICE`, …) or an array of them, which goes out as repeated `type` keys, the only form this filter reads; a `|`-joined string matches nothing.
 
 ```ts
 const orgs = await client.listOrganizations({
