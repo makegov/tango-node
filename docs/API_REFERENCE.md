@@ -1070,7 +1070,7 @@ const open = await client.listSledOpportunities({
 });
 ```
 
-Typed filters: `state`, `jurisdiction`, `status`, `active`, `agency`, `solicitation_number`, `solicitation_type`, `has_documents`, `revision_kind`, `naics`, `nigp`, `unspsc`, `category`, `category_code`, `posted_after` / `posted_before`, `response_deadline_after` / `response_deadline_before`, `first_seen_after` / `first_seen_before`, `change_seen_after`, `modified_after` / `modified_before`, `platform`, `native_id`, `external_id`, `search`, `ordering`, and `verbose`. `verbose: true` swaps the API's list default for its wider verbose default, which applies only when no shape is sent, so pair it with `shape: ""`.
+Typed filters: `state`, `jurisdiction`, `status`, `active`, `agency`, `solicitation_number`, `solicitation_type`, `has_documents`, `revision_kind`, `naics`, `nigp`, `unspsc`, `category`, `category_code`, `posted_after` / `posted_before`, `response_deadline_after` / `response_deadline_before`, `first_seen_after` / `first_seen_before`, `change_seen_after`, `modified_after` / `modified_before`, `platform`, `native_id`, `external_id`, `search`, `ordering`, and `verbose`. `verbose: true` returns the API's wider verbose default fields. The API reads it only when no shape is sent, so the SDK sends no default shape with it, and `verbose` together with a `shape` throws `TangoValidationError`.
 
 **Two defaults to know before your first call:**
 

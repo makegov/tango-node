@@ -61,6 +61,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`listSledOpportunities({ verbose: true })` returns the verbose fields.** It still sent the default shape, and the API reads `verbose` only when no shape is sent, so the option did nothing; it now sends no default shape, and `verbose` with a `shape` throws.
 - **Iterators start at the caller's `page` or `cursor`.** `iterate()` and every `iterate*` helper dropped both and always began at the first page, so a walk couldn't resume; the first request now sends them and later ones follow `next`.
 - **`flat`, `flatLists`, and `joiner` are sent when no shape is.** With `shape: ""` the shaped list and detail methods dropped them, though the API flattens unshaped responses too; they now go out in either `defaultShapeMode`, `joiner` still only with `flat`.
 - **`listExclusions()` and `getExclusion()` keep `more_locations` and `references`.** The API sends each as one JSON object, but the shape schema took them for lists, so the parsed response replaced them with `[]`; they now come back as sent, typed `Record<string, unknown>`.

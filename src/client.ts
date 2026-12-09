@@ -990,7 +990,7 @@ export interface ListSledOpportunitiesOptions extends ListOptionsBase {
   search?: string;
   /** Sort field (rank, response_deadline, posted_date, first_seen_at, last_seen_at, last_change_seen_at, modified). `rank` requires a non-empty `search`. */
   ordering?: string | string[];
-  /** `true` swaps the API's list default for its wider verbose default. It applies only when no shape is sent, so pair it with `shape: ""`. */
+  /** `true` returns the API's wider verbose default fields. The API applies it only when no shape is sent, so the SDK sends no default shape with it, and passing a `shape` too throws. */
   verbose?: boolean;
   [key: string]: unknown;
 }
@@ -3152,10 +3152,14 @@ export class TangoClient {
    * Passing neither `status` nor `active` returns open solicitations only; that default is the API's, and this method deliberately does not synthesize one, since doing so would make `active: false` unreachable.
    */
   async listSledOpportunities(options: ListSledOpportunitiesOptions = {}): Promise<PaginatedResponse<SledOpportunity>> {
+    const { verbose, shape } = options;
+    // The API reads `verbose` only when no shape is sent, so a verbose call sends no default shape and can't take one.
+    if (verbose && shape)
+      throw new TangoValidationError("listSledOpportunities: `verbose` applies only when no `shape` is sent; pass one or the other");
     return this._list("/api/sled/opportunities/", options, {
       paging: "page",
       model: "SledOpportunity",
-      defaultShape: ShapeConfig.SLED_OPPORTUNITIES_MINIMAL,
+      defaultShape: verbose ? null : ShapeConfig.SLED_OPPORTUNITIES_MINIMAL,
       lists: { pipe: ["state", "status"], comma: ["ordering"] },
     });
   }

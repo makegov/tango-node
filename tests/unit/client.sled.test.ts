@@ -73,6 +73,19 @@ describe("TangoClient — SLED solicitations", () => {
     expect(p.get("shape")).toBe(ShapeConfig.SLED_OPPORTUNITIES_MINIMAL);
   });
 
+  it("sends verbose with no default shape, since the API reads it only without one", async () => {
+    const { client, calls } = makeClient();
+    await client.listSledOpportunities({ verbose: true });
+    expect(params(calls).get("verbose")).toBe("true");
+    expect(params(calls).has("shape")).toBe(false);
+  });
+
+  it("rejects verbose with a shape, which the API would ignore", async () => {
+    const { client, calls } = makeClient();
+    await expect(client.listSledOpportunities({ verbose: true, shape: "title" })).rejects.toThrow("`verbose` applies only when no `shape` is sent");
+    expect(calls).toHaveLength(0);
+  });
+
   it("sends no liveness filter when the caller requests none", async () => {
     // The open-only default is the API's. Synthesizing `status=open` here would
     // make `active: false` unreachable, since it is the complement of open.
