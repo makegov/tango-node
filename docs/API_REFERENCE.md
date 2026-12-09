@@ -1479,6 +1479,7 @@ All thrown by async methods:
 - `ModelInstantiationError`
 
 Every `TangoAPIError`, whatever its status, carries `detail` (the body's `detail` string), `code` (the API's error code as a string, e.g. `unknown_query_param`), and `issues` (one `TangoErrorIssue` per rejected parameter, body field, or shape path; empty when the body has none), next to `statusCode` and the raw `responseData`.
+`TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the full wait the API asked for, never capped). Only a `GET` is retried, and a `429` asking for more than 10 seconds is raised at once rather than slept on; see `docs/CLIENT.md`.
 
 ### Structured validation details on `TangoValidationError`
 

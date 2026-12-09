@@ -26,7 +26,7 @@ describe("TangoRateLimitError.limitType", () => {
     ["Rate limit exceeded for daily. Please try again in 1 minute.", "daily"],
     ["Rate limit exceeded for burst. Please try again in 45 seconds.", "burst"],
     ["Rate limit exceeded for burst. Please try again in 1 minute.", "burst"],
-    ["Rate limit exceeded for premium_daily. Please try again in 5 hours, 2 minutes.", "daily"],
+    ["Rate limit exceeded for premium_daily. Please try again in 5 hours, 2 minutes.", "premium_daily"],
     ["Too many requests.", null],
   ])("reads %j as %s", (detail, expected) => {
     const error = new TangoRateLimitError("Rate limit exceeded", 429, { detail });
@@ -90,5 +90,30 @@ describe("rate limit type on a 429", () => {
 
     expect(error.limitType).toBe("burst");
     expect(client.rateLimitInfo?.limitType).toBe("burst");
+  });
+});
+
+describe("TangoRateLimitError.waitInSeconds", () => {
+  it("reads the body's wait_in_seconds over the Retry-After header", async () => {
+    const client = rateLimitedClient(
+      JSON.stringify({ detail: "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.", wait_in_seconds: 61080 }),
+      { "retry-after": "30" },
+    );
+
+    const error = await catchRateLimit(client);
+
+    expect(error.waitInSeconds).toBe(61080);
+  });
+
+  it("falls back to an uncapped Retry-After when the body has no wait", async () => {
+    const client = rateLimitedClient(JSON.stringify({ detail: "Too many requests.", wait_in_seconds: null }), { "retry-after": "3600" });
+
+    const error = await catchRateLimit(client);
+
+    expect(error.waitInSeconds).toBe(3600);
+  });
+
+  it("is null when the API sent neither", () => {
+    expect(new TangoRateLimitError("Rate limit exceeded", 429, { detail: "Too many requests." }).waitInSeconds).toBeNull();
   });
 });

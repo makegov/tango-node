@@ -1,4 +1,4 @@
-<!-- markdownlint-disable MD024, MD013 -->
+<!-- markdownlint-disable MD024 MD013 -->
 
 # Changelog
 
@@ -19,10 +19,14 @@ This project follows [Semantic Versioning](https://semver.org/).
   The lists are keyset-only, so they take a `cursor` and ignore `page`; the sub-routes are page-numbered, with transactions capped at 500 per page and listings at 100. A retired award key still resolves to the award that carries it now. To compare dollar amounts across groups, use `pragmatic_obligations`: the obligation for grants and payments, the subsidy cost for loans. These are awards already obligated; grant opportunities remain `listGrants()`.
 
 - **`detail`, `code`, and `issues` on every `TangoAPIError`**, whatever the status; `issues` used to exist only on a 400. `code` is always a string, even where the API sends an integer, and `issues` is an empty array when the body has none.
+- **`TangoRateLimitError.waitInSeconds`**: the full wait the API asked for, from the body's `wait_in_seconds` or else `Retry-After`, never capped.
 
 ### Changed
 
 - The vendored API contract now tracks Tango API 5.20.0. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines.
+- **Behavior change: only a `GET` is retried.** A failed `POST`, `PATCH`, or `DELETE` (`createWebhookEndpoint()`, `createWebhookAlert()`, `resolve()`, `validate()`, every `update*` and `delete*`) used to be retried up to 3 times, which could repeat a write that had already landed.
+- **Behavior change: a 429 asking for more than 10 seconds raises at once.** `Retry-After` was capped at 10 seconds, so a daily-limit lockout was slept on and retried 3 times before failing; it now throws `TangoRateLimitError` immediately with the full wait in `waitInSeconds`.
+- **`limitType` reports `"premium_daily"`** for a per-endpoint premium daily budget, matching tango-python; it used to report `"daily"`.
 
 ### Fixed
 

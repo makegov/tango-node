@@ -114,11 +114,12 @@ export class TangoEbuyAttachmentLinkError extends TangoValidationError {
 // The API names the tripped rate in its 429 detail: "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes."
 const RATE_NAME = /exceeded for ([\w-]+)/i;
 
-/** Which limit a 429's detail names: `"daily"`, `"burst"`, or `null` when it names neither. */
+/** Which limit a 429's detail names: `"daily"`, `"burst"`, `"premium_daily"`, or `null` when it names none of them. */
 function limitTypeFromDetail(detail: string): string | null {
   // Read the rate's name, not the whole sentence: a daily lockout's wait reads "16 hours, 58 minutes", and "minute" there is not a burst.
   const match = RATE_NAME.exec(detail);
   const text = (match ? match[1] : detail).toLowerCase();
+  if (text === "premium_daily") return "premium_daily";
   if (text.includes("daily") || /\bday\b/.test(text)) return "daily";
   if (text.includes("burst") || text.includes("minute")) return "burst";
   return null;
@@ -126,19 +127,41 @@ function limitTypeFromDetail(detail: string): string | null {
 
 export class TangoRateLimitError extends TangoAPIError {
   private readonly headerLimitType: string | null;
+  private readonly retryAfterSeconds: number | null;
 
-  /** `limitType` is the server's `X-RateLimit-Type` header, which takes precedence over the body's detail when present. */
-  constructor(message = "Rate limit exceeded", statusCode?: number, responseData?: unknown, limitType?: string | null) {
+  /**
+   * `limitType` is the server's `X-RateLimit-Type` header, which takes precedence over the body's detail when present.
+   * `retryAfterSeconds` is the server's `Retry-After` header in seconds, used for `waitInSeconds` when the body carries no `wait_in_seconds`.
+   */
+  constructor(
+    message = "Rate limit exceeded",
+    statusCode?: number,
+    responseData?: unknown,
+    limitType?: string | null,
+    retryAfterSeconds?: number | null,
+  ) {
     super(message, statusCode, responseData);
     this.name = "TangoRateLimitError";
     this.headerLimitType = limitType || null;
+    this.retryAfterSeconds = typeof retryAfterSeconds === "number" && Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : null;
   }
 
-  /** Which limit was hit: `"daily"` or `"burst"`, from the `X-RateLimit-Type` header or else the response's detail; `null` when neither says. */
+  /** Which limit was hit: `"daily"`, `"burst"`, or `"premium_daily"` (a per-endpoint daily budget), from the `X-RateLimit-Type` header or else the response's detail; `null` when neither says. */
   get limitType(): string | null {
     if (this.headerLimitType) return this.headerLimitType;
     const detail = this.detail;
     return detail ? limitTypeFromDetail(detail) : null;
+  }
+
+  /** Seconds to wait before the limit lets a request through: the body's `wait_in_seconds`, else the `Retry-After` header, never capped; `null` when the API sent neither. A daily lockout can report many hours. */
+  get waitInSeconds(): number | null {
+    const data = this.responseData;
+    if (isRecord(data)) {
+      const raw = data.wait_in_seconds;
+      const value = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+      if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+    }
+    return this.retryAfterSeconds;
   }
 }
 

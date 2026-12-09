@@ -8,7 +8,7 @@ export interface HttpClientOptions {
   apiKey?: string | null;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
-  /** Number of retry attempts on retryable failures. Default: 3. */
+  /** Number of retries of a GET after a retryable failure. Default: 3. */
   retries?: number;
   /** Initial backoff in ms for exponential backoff. Default: 250. */
   retryBackoffMs?: number;
@@ -58,6 +58,9 @@ function buildSearchParams(params?: Record<string, unknown>): string {
 
 const MAX_BACKOFF_MS = 10_000;
 
+/** The longest server-requested wait a retry will sleep through; a 429 asking for more raises at once. */
+const MAX_RETRY_AFTER_MS = 10_000;
+
 /**
  * Sleep helper. Uses `setTimeout` and resolves on tick.
  */
@@ -88,42 +91,34 @@ function errorReason(data: unknown): string | null {
 }
 
 /**
- * Parse a `Retry-After` header. Accepts both a delta-seconds form and an
- * HTTP-date form. Returns milliseconds, or `null` if header is missing/invalid.
+ * Parse a `Retry-After` header in either its delta-seconds or HTTP-date form.
+ * Returns the full wait in milliseconds, uncapped, or `null` if the header is missing or invalid.
  */
 function parseRetryAfter(headers: Headers | undefined | null): number | null {
   if (!headers) return null;
   const raw = headers.get("retry-after") ?? headers.get("Retry-After");
   if (!raw) return null;
 
-  // Numeric (delta seconds)
   const asNum = Number(raw);
   if (Number.isFinite(asNum) && asNum >= 0) {
-    return Math.min(Math.floor(asNum * 1000), MAX_BACKOFF_MS);
+    return Math.floor(asNum * 1000);
   }
 
-  // HTTP-date
   const asDate = Date.parse(raw);
   if (Number.isFinite(asDate)) {
-    const delta = asDate - Date.now();
-    if (delta > 0) return Math.min(delta, MAX_BACKOFF_MS);
-    return 0;
+    return Math.max(0, asDate - Date.now());
   }
 
   return null;
 }
 
 /**
- * Decide whether a given status code is retryable.
- *
- * - 5xx: always retry
- * - 408 (Request Timeout) and 429 (Too Many Requests): retry
- * - other 4xx: do NOT retry
+ * Decide whether a given status code is retryable: 5xx and 408.
+ * A 429 is decided separately, by how long the server asks the caller to wait.
  */
 function isRetryableStatus(status: number): boolean {
   if (status >= 500 && status < 600) return true;
-  if (status === 408 || status === 429) return true;
-  return false;
+  return status === 408;
 }
 
 function parseInt10(value: string | null | undefined): number | null {
@@ -208,9 +203,9 @@ export class HttpClient {
    * Execute a single HTTP attempt without retry/backoff logic.
    *
    * Returns either a parsed success body, or throws a Tango* error. When the
-   * error is potentially retryable (5xx, 408, 429, or network failure), the
-   * thrown error carries `__retryable = true` plus an optional `__retryAfterMs`
-   * extracted from the response's `Retry-After` header.
+   * error is potentially retryable (5xx, 408, a 429 asking for at most 10 s, a
+   * timeout, or a network failure), the thrown error carries `__retryable = true`
+   * plus an optional `__retryAfterMs` with the server's requested wait.
    */
   private async attemptRequest<T>(options: RequestOptions): Promise<T> {
     const { method, path, query, body, redirect } = options;
@@ -333,11 +328,16 @@ export class HttpClient {
     }
 
     if (res.status === 429) {
-      const e = new TangoRateLimitError("Rate limit exceeded", res.status, data, rateLimitInfo.limitType);
+      const e = new TangoRateLimitError("Rate limit exceeded", res.status, data, rateLimitInfo.limitType, retryAfterMs === null ? null : retryAfterMs / 1000);
       rateLimitInfo.limitType = e.limitType;
-      (e as unknown as Record<string, unknown>).__retryable = true;
-      if (retryAfterMs !== null) {
-        (e as unknown as Record<string, unknown>).__retryAfterMs = retryAfterMs;
+      const waitSeconds = e.waitInSeconds;
+      const waitMs = waitSeconds === null ? null : waitSeconds * 1000;
+      // A wait past the cap is a daily lockout or similar; sleeping through it would hang the caller, so it raises at once with the full wait.
+      if (waitMs === null || waitMs <= MAX_RETRY_AFTER_MS) {
+        (e as unknown as Record<string, unknown>).__retryable = true;
+        if (waitMs !== null) {
+          (e as unknown as Record<string, unknown>).__retryAfterMs = waitMs;
+        }
       }
       throw e;
     }
@@ -349,7 +349,7 @@ export class HttpClient {
       if (isRetryableStatus(res.status)) {
         (e as unknown as Record<string, unknown>).__retryable = true;
         if (retryAfterMs !== null) {
-          (e as unknown as Record<string, unknown>).__retryAfterMs = retryAfterMs;
+          (e as unknown as Record<string, unknown>).__retryAfterMs = Math.min(retryAfterMs, MAX_RETRY_AFTER_MS);
         }
       }
       throw e;
@@ -371,11 +371,9 @@ export class HttpClient {
 
   async request<T = unknown>(options: RequestOptions): Promise<T> {
     let attempt = 0;
-    // We do `retries` retries in addition to the first try, for a total of
-    // `retries + 1` attempts.
-    const maxAttempts = this.retries + 1;
+    // `retries` retries follow the first try, for `retries + 1` attempts in all; only a GET is ever retried, since a write may have landed before it failed.
+    const maxAttempts = options.method === "GET" ? this.retries + 1 : 1;
 
-     
     while (true) {
       try {
         return await this.attemptRequest<T>(options);

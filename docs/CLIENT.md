@@ -26,7 +26,7 @@ const client = new TangoClient({
 | `baseUrl` | `string` | `https://tango.makegov.com` | API base URL. Override for staging/local. |
 | `timeoutMs` | `number` | `30000` | Per-request timeout in milliseconds. Aborts with `TangoTimeoutError`. |
 | `timeout` | `number` | — | Ergonomic shorthand for `timeoutMs` (also in ms). If both are supplied, `timeoutMs` wins. |
-| `retries` | `number` | `3` | Number of retry attempts on retryable failures. Set to `0` to disable. Total attempts = `retries + 1`. |
+| `retries` | `number` | `3` | Number of retries of a GET after a retryable failure. Set to `0` to disable. Total attempts = `retries + 1`. Writes are never retried. |
 | `retryBackoffMs` | `number` | `250` | Initial backoff between retries (ms). Doubles each retry, capped at 10s. |
 | `fetchImpl` | `typeof fetch` | global `fetch` | Custom fetch implementation. Useful for proxies, instrumentation, or runtimes without a global fetch. |
 
@@ -39,11 +39,13 @@ const client = new TangoClient({
 
 ## Retry semantics
 
-The client retries failed requests automatically. A request is retried when:
+The client retries a failed `GET` automatically. A `GET` is retried when:
 
-- The HTTP status is `5xx` (any server error),
-- The status is `408` (Request Timeout) or `429` (Too Many Requests),
+- The HTTP status is `5xx` (any server error) or `408` (Request Timeout),
+- The status is `429` (Too Many Requests) and the server asks for a wait of at most 10 seconds,
 - Or the request fails at the network layer (DNS, connection refused, fetch network error, abort due to client-side timeout).
+
+`POST`, `PATCH`, and `DELETE` (`createWebhookEndpoint()`, `createWebhookAlert()`, `resolve()`, `validate()`, every `update*` and `delete*`) are **never** retried: the write may have landed before the failure, and a retry could repeat it.
 
 Other `4xx` statuses (`400`, `401`, `403`, `404`, …) are **not** retried — they're surfaced as the appropriate `Tango*` error immediately.
 
@@ -54,11 +56,12 @@ Other `4xx` statuses (`400`, `401`, `403`, `404`, …) are **not** retried — t
 - Third retry: `retryBackoffMs * 4`
 - Each wait is capped at **10 seconds**.
 
-If the response includes a `Retry-After` header (typical on `429` and `503`), the client honors that value instead of computing its own backoff:
+When the server states how long to wait, the client honors it instead of computing its own backoff. On a `429` the wait is the body's `wait_in_seconds`, else the `Retry-After` header; on a `503` it is `Retry-After`. Both forms of the header work:
 
 - A delta-seconds value (`Retry-After: 5`) → waits 5 seconds.
 - An HTTP-date value (`Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`) → waits until that time.
-- The honored wait is still capped at 10 seconds.
+
+A `429` that asks for more than 10 seconds, such as a daily-limit lockout, is not slept on: the client throws `TangoRateLimitError` at once, and its `waitInSeconds` carries the full wait. A `503` asking for more than 10 seconds waits 10.
 
 To disable retries entirely (e.g. for smoke tests or one-shot scripts where you'd rather see the raw failure):
 
@@ -97,8 +100,8 @@ try {
   } else if (err instanceof TangoAuthError) {
     console.error("Check your API key");
   } else if (err instanceof TangoRateLimitError) {
-    // The client already retried `retries` times before giving up.
-    console.error("Rate limited; back off harder");
+    // `limitType` is "daily", "burst", or "premium_daily"; `waitInSeconds` is the full wait the API asked for.
+    console.error(`Rate limited (${err.limitType}); retry in ${err.waitInSeconds}s`);
   } else if (err instanceof TangoTimeoutError) {
     console.error("Request timed out; consider raising timeoutMs");
   } else if (err instanceof TangoAPIError) {
@@ -117,6 +120,8 @@ Every `TangoAPIError` carries:
 - `detail: string | null` — the body's `detail`, the API's explanation naming the offending parameter or field.
 - `code: string | null` — the API's machine-readable error code, such as `unknown_query_param` or `tier_required`. Always a string, even when the API sends an integer.
 - `issues: TangoErrorIssue[]` — one entry per rejected parameter, body field, or shape path (`path`, `location`, `reason`, `expected`, `received`, `suggestion`); an empty array when the response carried none.
+
+`TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the body's `wait_in_seconds`, else `Retry-After`, never capped; `null` when the API sent neither).
 
 The client also throws `TangoAPIError` when an HTTP 200 response body contains `{ "error": "..." }` — the Tango API occasionally signals errors in 200 payloads.
 

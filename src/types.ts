@@ -28,16 +28,14 @@ export interface TangoClientOptions {
   fetchImpl?: typeof fetch;
 
   /**
-   * Number of retry attempts for retryable failures (5xx, 408, 429, network
-   * errors). The first attempt is not counted as a retry. Default: `3`.
-   * Set to `0` to disable retries entirely.
+   * Number of retries for a GET that fails with a 5xx, a 408, a timeout, a network error, or a 429 whose wait is at most 10 seconds. The first attempt is not counted as a retry. Default: `3`. Set to `0` to disable retries entirely.
+   * POST, PATCH, and DELETE are never retried, since the write may have landed before the failure. A 429 asking for a longer wait, such as a daily lockout, raises `TangoRateLimitError` at once with the full wait in `waitInSeconds`.
    */
   retries?: number;
 
   /**
    * Initial backoff for retries, in milliseconds. Exponential — doubles each
-   * retry, capped at 10s. The server's `Retry-After` header, when present on
-   * 429/503, overrides this. Default: `250`.
+   * retry, capped at 10s. The server's requested wait, when a 429 or 503 carries one, overrides this. Default: `250`.
    */
   retryBackoffMs?: number;
 }
@@ -107,7 +105,7 @@ export interface RateLimitInfo {
   resetIn: number | null;
   /** Server's `Retry-After` header value, in seconds, when present. */
   retryAfter: number | null;
-  /** Which limit a 429 hit (`"daily"` or `"burst"`), from the `X-RateLimit-Type` header or else the 429's detail; `null` on other responses unless the header is sent. */
+  /** Which limit a 429 hit (`"daily"`, `"burst"`, or `"premium_daily"`), from the `X-RateLimit-Type` header or else the 429's detail; `null` on other responses unless the header is sent. */
   limitType: string | null;
 }
 

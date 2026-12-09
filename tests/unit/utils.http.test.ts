@@ -319,6 +319,82 @@ describe("HttpClient", () => {
   });
 });
 
+describe("HttpClient — retry policy", () => {
+  const failingClient = (status: number, headers: Record<string, string> = {}, body: unknown = { detail: "nope" }) => {
+    const calls: string[] = [];
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      retries: 3,
+      retryBackoffMs: 1,
+      fetchImpl: async (_url: string | URL, init?: RequestInit): Promise<any> => {
+        calls.push(String(init?.method));
+        return {
+          ok: false,
+          status,
+          headers: new Headers(headers),
+          async text() {
+            return JSON.stringify(body);
+          },
+        };
+      },
+    });
+    return { client, calls };
+  };
+
+  it.each([
+    ["POST", (c: HttpClient) => c.post("/api/resolve/", { name: "x" })],
+    ["PATCH", (c: HttpClient) => c.patch("/api/webhooks/alerts/a/", { name: "x" })],
+    ["DELETE", (c: HttpClient) => c.delete("/api/webhooks/alerts/a/")],
+  ])("never retries a %s", async (method, send) => {
+    const { client, calls } = failingClient(503);
+
+    await expect(send(client)).rejects.toBeInstanceOf(TangoAPIError);
+    expect(calls).toEqual([method]);
+  });
+
+  it("never retries a write after a network error", async () => {
+    let calls = 0;
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      retries: 3,
+      retryBackoffMs: 1,
+      fetchImpl: async (): Promise<any> => {
+        calls += 1;
+        throw new TypeError("fetch failed");
+      },
+    });
+
+    await expect(client.post("/api/validate/", { type: "uei", value: "X" })).rejects.toBeInstanceOf(TangoAPIError);
+    expect(calls).toBe(1);
+  });
+
+  it("raises a 429 whose Retry-After exceeds 10 s at once, with the full wait", async () => {
+    const { client, calls } = failingClient(429, { "Retry-After": "3600" }, { detail: "Rate limit exceeded for daily." });
+
+    const err = (await client.get("/api/contracts/").catch((e: unknown) => e)) as TangoRateLimitError;
+
+    expect(err).toBeInstanceOf(TangoRateLimitError);
+    expect(err.waitInSeconds).toBe(3600);
+    expect(calls).toEqual(["GET"]);
+  });
+
+  it("raises a daily lockout at once from the body's wait_in_seconds", async () => {
+    const { client, calls } = failingClient(429, {}, { detail: "Rate limit exceeded for daily.", wait_in_seconds: 61080 });
+
+    const err = (await client.get("/api/contracts/").catch((e: unknown) => e)) as TangoRateLimitError;
+
+    expect(err.waitInSeconds).toBe(61080);
+    expect(calls).toEqual(["GET"]);
+  });
+
+  it("retries a 429 with no stated wait on the exponential backoff", async () => {
+    const { client, calls } = failingClient(429, {}, { detail: "Too many requests.", wait_in_seconds: null });
+
+    await expect(client.get("/api/contracts/")).rejects.toBeInstanceOf(TangoRateLimitError);
+    expect(calls).toHaveLength(4);
+  });
+});
+
 describe("HttpClient — structured 400 payloads", () => {
   it("a shape-error 400 surfaces issues and availableFields on the thrown error", async () => {
     const body = {
