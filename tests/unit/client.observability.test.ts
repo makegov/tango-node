@@ -156,10 +156,8 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
   it("resolve returns ResolveResult-shaped object", async () => {
     const fakeFetch = async () =>
       jsonResponse({
+        candidates: [{ identifier: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", display_name: "Department of Defense", match_tier: "high" }],
         count: 1,
-        candidates: [
-          { agency_id: "9700", display_name: "Department of Defense", score: 0.98, match_tier: "exact" },
-        ],
       });
     const client = new TangoClient({
       apiKey: "k",
@@ -167,10 +165,11 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
       fetchImpl: fakeFetch as unknown as typeof fetch,
       retries: 0,
     });
-    const r: ResolveResult = await client.resolve({ name: "DOD", target_type: "agency" });
-    expect(r.count).toBe(1);
-    expect(r.candidates).toHaveLength(1);
-    expect(r.candidates[0].display_name).toBe("Department of Defense");
+    const r: ResolveResult = await client.resolve({ name: "DOD", target_type: "organization" });
+    expect(r).toEqual({
+      candidates: [{ identifier: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", display_name: "Department of Defense", match_tier: "high" }],
+      count: 1,
+    });
   });
 
   it("validate returns ValidateResult-shaped object", async () => {

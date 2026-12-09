@@ -1319,6 +1319,8 @@ const result = await client.resolve({ name: "Lockheed Martin", target_type: "ent
 
 Required fields: `name`, `target_type` (`"entity"` | `"organization"`). Optional: `state`, `city`, `context`. The SDK posts only these five fields, since the API rejects any other body field.
 
+Returns a `ResolveResult`: `candidates`, best first, and their `count`. Each `ResolveCandidate` has `identifier` (the entity's UEI or the organization's key) and `display_name`; `match_tier` (`"high"`, `"medium"`, or `"low"`) comes only on a Pro plan and above. The Free plan gets up to 3 candidates and Pro and above up to 5.
+
 ### `validate(input)`
 
 Validate the format of a PIID, solicitation number, or UEI.
@@ -1329,7 +1331,7 @@ const result = await client.validate({ type: "uei", value: "ABCDEF123456" });
 
 Required fields: `type` (`"piid"` | `"solicitation"` | `"uei"`), `value`.
 
-`result` is `"valid"`, `"not_valid"`, or `"low_confidence"` (plausible but no named pattern matched; solicitations only). `errors`, sent only for a PIID, is a list of strings, one per problem.
+Returns a `ValidateResult`: `result` is `"valid"`, `"not_valid"`, or `"low_confidence"` (plausible but no named pattern matched; solicitations only), `type` and `value` echo the input (`value` trimmed and cut to 100 characters), and `errors`, sent only for a PIID, is a list of strings, one per problem.
 
 ---
 
