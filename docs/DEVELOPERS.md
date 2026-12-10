@@ -557,21 +557,23 @@ npm run clean          # rm -rf dist
 
 ### Release workflow
 
-Releases are triggered by creating a GitHub Release (tag + notes). The [publish workflow](../.github/workflows/publish.yml) then:
+**Changelog fragments.** A PR that changes the SDK adds its changelog entry as `changelog.d/<branch>.md`, named after its branch with each `/` turned into `-`: branch `fix/rate-limit-type` writes `changelog.d/fix-rate-limit-type.md`. `mgt changelog new` creates it, or write it by hand in the format [`changelog.d/README.md`](../changelog.d/README.md) shows. Don't edit `CHANGELOG.md`: the changelog check fails a PR that does, unless the PR only corrects a bullet already there and carries the `changelog: correction` label.
 
-1. Installs dependencies from the committed lockfile (`npm ci --ignore-scripts`)
-2. Lints (`npm run lint`)
-3. Tests (`npm test`)
-4. Builds (`npm run build`)
-5. Publishes to npm with provenance (`npm publish --access public --provenance`)
+**Releasing.** Label a PR for what it is under SemVer: `version:patch` for a fix, `version:minor` for new surface, `version:major` for a breaking change. Merging it releases. Every merge to `main` runs the [version workflow](../.github/workflows/version.yml), which folds the waiting fragments into `## [Unreleased]`; when any PR merged since the last `v*` tag carries a `version:*` label, the same run takes the highest of them and:
 
-The `TANGO_NPM_TOKEN` secret must be configured in the repository's GitHub Actions secrets.
+1. Bumps the version in `package.json` and `package-lock.json` and turns `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` (`scripts/bump-version.ts`).
+2. Commits that to `main`, tags `vX.Y.Z`, and creates the GitHub Release with that changelog section as its notes.
+3. Starts the [publish workflow](../.github/workflows/publish.yml) at the tag, which installs from the lockfile, lints, tests, builds, and publishes to npm through trusted publishing, with provenance.
 
-To cut a release locally (dry run):
+- `skip version` keeps a PR out of the tally. A PR with no version label never releases; its entry waits in `## [Unreleased]` and ships with the next labeled merge.
+- To release without a new merge, run the version workflow from the Actions tab: `auto` tallies the labels as a merge would, and `patch`, `minor`, or `major` forces that bump.
+- Publishing needs no manual tag or GitHub Release; the workflow makes both. Never bump `package.json` by hand.
+
+To see what would be published:
 
 ```bash
 npm run build
-npm pack --dry-run  # inspect what would be published
+npm pack --dry-run
 ```
 
 ### Smoke scripts (ad hoc, live)

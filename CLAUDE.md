@@ -10,7 +10,7 @@ MakeGov team members: additional local tooling notes are in `.claude/mg-tools-in
 
 - **Node.js >= 18, ESM-only.** The package is `"type": "module"`, built for native `fetch`; no CommonJS output, no `require()` in source.
 - **Public SDK — surface is contract.** Method names, option names, and return shapes are promises. Deprecate, don't break. If you rename a method, leave an alias + `@deprecated` JSDoc for at least one minor version.
-- **Always update `CHANGELOG.md`** under `## [Unreleased]` when source files change. Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [SemVer](https://semver.org/).
+- **Changelog entries are fragments, never `CHANGELOG.md` edits.** When source files change, add `changelog.d/<branch, / → ->.md` in the format `changelog.d/README.md` shows (`mgt changelog new` writes it); a merge folds it into `## [Unreleased]`. The one direct edit allowed is correcting an existing bullet on a PR labeled `changelog: correction`. Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [SemVer](https://semver.org/).
 - **Strict TypeScript.** `npm run typecheck` (`tsc --noEmit`) must pass cleanly; don't loosen `tsconfig.json` to make an error go away.
 - **No untyped filter bags on new surface.** Every accepted filter on a new `list*` method must be an explicit typed property on its `Options` interface. The `[key: string]: unknown` index signature exists only for forward-compatibility with not-yet-ported server filters — never as a substitute for typing known ones.
 - **Both conformance gates stay green.** `npm run check-conformance` and `npm run check-shape-coverage` are hard CI gates against the vendored contract in `contracts/`. Shrink the baselines as gaps close; never grow them to silence a legitimate failure.
@@ -61,10 +61,7 @@ npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (
 
 ### Release flow
 
-1. Bump `version` in `package.json`.
-2. Promote `## [Unreleased]` → a dated version section in `CHANGELOG.md`.
-3. Open a PR to `main` and merge it.
-4. Create a GitHub Release (tag + notes) — the publish workflow (`.github/workflows/publish.yml`) lints, tests, builds, and publishes to npm with provenance.
+A merged PR labeled `version:patch`, `version:minor`, or `version:major` releases; `skip version` keeps one out. `.github/workflows/version.yml` folds the fragments, bumps every version source through `scripts/bump-version.ts`, graduates `## [Unreleased]`, tags `vX.Y.Z`, creates the GitHub Release, and dispatches `publish.yml` at the tag. Never bump `package.json`, tag, or create a release by hand. Details: `docs/DEVELOPERS.md` § Release workflow.
 
 ### Style
 
@@ -78,13 +75,13 @@ npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (
 | SDK source | `src/` (client in `src/client.ts`, shaping pipeline in `src/shapes/`) |
 | Shape presets | `src/config.ts` (`ShapeConfig`) |
 | Vendored API contract + baselines | `contracts/` |
-| Conformance gates + overlay generator + smoke scripts | `scripts/` |
+| Conformance gates + overlay generator + version bump + smoke scripts | `scripts/` |
 | Tests | `tests/` (`unit/`, `integration/`, `cassettes/`, `production/`, `scripts/`, `webhooks/`) |
 | User-facing docs | `docs/` (API reference, shapes, client, webhooks, developer guide) |
 | Maintainer guide (gates, cassettes, release) | `docs/DEVELOPERS.md` |
 | README | `README.md` |
-| Changelog | `CHANGELOG.md` |
-| CI + publish workflows | `.github/workflows/` |
+| Changelog + its fragments | `CHANGELOG.md`, `changelog.d/` |
+| CI, version, publish, and docs-dispatch workflows | `.github/workflows/` |
 
 ## Context precedence (read order)
 
