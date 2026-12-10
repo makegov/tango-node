@@ -561,9 +561,11 @@ npm run clean          # rm -rf dist
 
 **Releasing.** Label a PR for what it is under SemVer: `version:patch` for a fix, `version:minor` for new surface, `version:major` for a breaking change. Merging it releases. Every merge to `main` runs the [version workflow](../.github/workflows/version.yml), which folds the waiting fragments into `## [Unreleased]`; when any PR merged since the last `v*` tag carries a `version:*` label, the same run takes the highest of them and:
 
-1. Bumps the version in `package.json` and `package-lock.json` and turns `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` (`scripts/bump-version.ts`).
-2. Commits that to `main`, tags `vX.Y.Z`, and creates the GitHub Release with that changelog section as its notes.
+1. Sets the new version in `package.json` and `package-lock.json` (`scripts/bump-version.ts`), then lints, tests, and builds.
+2. Turns `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD`, commits that to `main`, tags `vX.Y.Z`, and creates the GitHub Release with that changelog section as its notes.
 3. Starts the [publish workflow](../.github/workflows/publish.yml) at the tag, which installs from the lockfile, lints, tests, builds, and publishes to npm through trusted publishing, with provenance.
+
+The planning, the changelog, the tag, and the release come from the shared actions in [makegov/actions](https://github.com/makegov/actions); only the version sources are this repo's own.
 
 - `skip version` keeps a PR out of the tally. A PR with no version label never releases; its entry waits in `## [Unreleased]` and ships with the next labeled merge.
 - To release without a new merge, run the version workflow from the Actions tab: `auto` tallies the labels as a merge would, and `patch`, `minor`, or `major` forces that bump.

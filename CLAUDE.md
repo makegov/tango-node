@@ -61,7 +61,7 @@ npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (
 
 ### Release flow
 
-A merged PR labeled `version:patch`, `version:minor`, or `version:major` releases; `skip version` keeps one out. `.github/workflows/version.yml` folds the fragments, bumps every version source through `scripts/bump-version.ts`, graduates `## [Unreleased]`, tags `vX.Y.Z`, creates the GitHub Release, and dispatches `publish.yml` at the tag. Never bump `package.json`, tag, or create a release by hand. Details: `docs/DEVELOPERS.md` § Release workflow.
+A merged PR labeled `version:patch`, `version:minor`, or `version:major` releases; `skip version` keeps one out. `.github/workflows/version.yml` folds the fragments and plans the bump from the labels, sets every version source through `scripts/bump-version.ts`, and `makegov/actions/release-cut` graduates `## [Unreleased]`, tags `vX.Y.Z`, creates the GitHub Release, and dispatches `publish.yml` at the tag. Never bump `package.json`, tag, or create a release by hand. Details: `docs/DEVELOPERS.md` § Release workflow.
 
 ### Style
 

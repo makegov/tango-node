@@ -1,12 +1,10 @@
 /**
- * Bump the SDK's version in every file that carries it, and graduate CHANGELOG.md's `## [Unreleased]` into the new version's section.
+ * Set the SDK's version in every file that carries it.
  *
- * The version workflow runs it after folding changelog fragments; it neither commits nor tags.
+ * The version workflow runs it with the version `makegov/actions/release-plan` chose; `release-cut` then graduates the changelog, commits, and tags.
  * Version sources: package.json, both version fields in package-lock.json, and src/version.ts when the repo has it (rewritten by `npm run generate-version`).
  *
- * Run: npx tsx scripts/bump-version.ts <patch|minor|major>
- *
- * Prints `previous=`, `version=`, and `files=` lines, ready to append to `$GITHUB_OUTPUT`.
+ * Run: npx tsx scripts/bump-version.ts X.Y.Z
  */
 
 import { execFileSync } from "node:child_process";
@@ -17,10 +15,6 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), "..");
 
-export const BUMP_LEVELS = ["patch", "minor", "major"] as const;
-export type BumpLevel = (typeof BUMP_LEVELS)[number];
-
-const UNRELEASED_HEADING = "## [Unreleased]";
 const VERSION_MODULE = "src/version.ts";
 
 export interface BumpResult {
@@ -35,11 +29,11 @@ export function parseVersion(version: string): [number, number, number] {
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
-export function nextVersion(current: string, level: BumpLevel): string {
-  const [major, minor, patch] = parseVersion(current);
-  if (level === "major") return `${major + 1}.0.0`;
-  if (level === "minor") return `${major}.${minor + 1}.0`;
-  return `${major}.${minor}.${patch + 1}`;
+export function isNewer(candidate: string, current: string): boolean {
+  const next = parseVersion(candidate);
+  const now = parseVersion(current);
+  const at = next.findIndex((part, index) => part !== now[index]);
+  return at !== -1 && next[at] > now[at];
 }
 
 type Json = Record<string, unknown>;
@@ -69,60 +63,36 @@ export function setLockVersion(text: string, version: string): string {
   return serialize(data);
 }
 
-export function graduateChangelog(text: string, version: string, date: string): string {
-  const lines = text.split("\n");
-  const at = lines.flatMap((line, index) => (line.trimEnd() === UNRELEASED_HEADING ? [index] : []));
-  if (at.length !== 1) throw new Error(`CHANGELOG.md needs exactly one "${UNRELEASED_HEADING}" heading, found ${at.length}`);
-  const start = at[0];
-  const end = lines.findIndex((line, index) => index > start && line.startsWith("## "));
-  const section = lines.slice(start + 1, end === -1 ? lines.length : end);
-  // An empty section would publish a release with no notes; the fix is a fragment, or dropping the PR's version label.
-  if (!section.some((line) => line.startsWith("- "))) throw new Error(`"${UNRELEASED_HEADING}" has no entries to release`);
-  if (lines.some((line) => line.startsWith(`## [${version}]`))) throw new Error(`CHANGELOG.md already has a section for ${version}`);
-  lines.splice(start + 1, 0, "", `## [${version}] - ${date}`);
-  return lines.join("\n");
-}
-
-// The release date is MakeGov's calendar day, not the runner's UTC one.
-export function todayInNewYork(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-}
-
-export function bumpRepo(root: string, level: BumpLevel, date: string): BumpResult {
+export function bumpRepo(root: string, version: string): BumpResult {
   const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
   const write = (file: string, text: string) => fs.writeFileSync(path.join(root, file), text);
 
   const pkg = read("package.json");
   const lock = read("package-lock.json");
   const previous = String((JSON.parse(pkg) as Json).version);
+  if (!isNewer(version, previous)) throw new Error(`${version} is not newer than package.json's ${previous}`);
   const drifted = lockVersions(lock).filter((value) => value !== previous);
   if (drifted.length > 0) throw new Error(`package-lock.json carries ${drifted.join(", ")} but package.json is ${previous}; run npm install first`);
 
-  const version = nextVersion(previous, level);
-  const changelog = graduateChangelog(read("CHANGELOG.md"), version, date);
-
   write("package.json", setPackageVersion(pkg, version));
   write("package-lock.json", setLockVersion(lock, version));
-  write("CHANGELOG.md", changelog);
-  const files = ["package.json", "package-lock.json", "CHANGELOG.md"];
+  const files = ["package.json", "package-lock.json"];
 
   if (fs.existsSync(path.join(root, VERSION_MODULE))) {
-    // The generator's progress line goes to stderr: stdout is reserved for the `key=value` lines `$GITHUB_OUTPUT` parses.
-    execFileSync("npm", ["run", "--silent", "generate-version"], { cwd: root, stdio: ["ignore", 2, 2] });
+    execFileSync("npm", ["run", "--silent", "generate-version"], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
     files.push(VERSION_MODULE);
   }
   return { previous, version, files };
 }
 
 function main(argv: string[]): number {
-  const level = argv[0] as BumpLevel;
-  if (argv.length !== 1 || !BUMP_LEVELS.includes(level)) {
-    process.stderr.write(`usage: bump-version.ts <${BUMP_LEVELS.join("|")}>\n`);
+  if (argv.length !== 1) {
+    process.stderr.write("usage: bump-version.ts X.Y.Z\n");
     return 2;
   }
   try {
-    const result = bumpRepo(REPO_ROOT, level, todayInNewYork());
-    process.stdout.write(`previous=${result.previous}\nversion=${result.version}\nfiles=${result.files.join(" ")}\n`);
+    const result = bumpRepo(REPO_ROOT, argv[0]);
+    process.stdout.write(`${result.previous} -> ${result.version}: ${result.files.join(", ")}\n`);
     return 0;
   } catch (error) {
     process.stderr.write(`bump-version: ${error instanceof Error ? error.message : String(error)}\n`);

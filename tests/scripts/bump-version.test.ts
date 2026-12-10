@@ -3,78 +3,32 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  bumpRepo,
-  graduateChangelog,
-  nextVersion,
-  parseVersion,
-  setLockVersion,
-  setPackageVersion,
-  todayInNewYork,
-} from "../../scripts/bump-version.js";
+import { bumpRepo, isNewer, parseVersion, setLockVersion, setPackageVersion } from "../../scripts/bump-version.js";
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
-
-const CHANGELOG = [
-  "# Changelog",
-  "",
-  "## [Unreleased]",
-  "",
-  "### Added",
-  "",
-  "- **New thing**: does it.",
-  "",
-  "## [1.5.0] - 2026-10-29",
-  "",
-  "### Added",
-  "",
-  "- Old thing.",
-  "",
-].join("\n");
+const CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- **New thing**: does it.\n";
 
 function changedLines(before: string, after: string): string[] {
   const old = before.split("\n");
   return after.split("\n").filter((line, index) => line !== old[index]);
 }
 
-describe("nextVersion", () => {
-  it.each([
-    ["patch", "1.5.4"],
-    ["minor", "1.6.0"],
-    ["major", "2.0.0"],
-  ] as const)("%s bump of 1.5.3 is %s", (level, expected) => {
-    expect(nextVersion("1.5.3", level)).toBe(expected);
-  });
-
+describe("parseVersion", () => {
   it("refuses a prerelease version", () => {
     expect(() => parseVersion("1.6.0-rc.1")).toThrow(/MAJOR\.MINOR\.PATCH/);
   });
 });
 
-describe("graduateChangelog", () => {
-  it("opens the dated section under an emptied Unreleased", () => {
-    const out = graduateChangelog(CHANGELOG, "1.6.0", "2026-12-10");
-    expect(out.split("\n").slice(2, 9)).toEqual(["## [Unreleased]", "", "## [1.6.0] - 2026-12-10", "", "### Added", "", "- **New thing**: does it."]);
-    expect(out.endsWith("## [1.5.0] - 2026-10-29\n\n### Added\n\n- Old thing.\n")).toBe(true);
-  });
-
-  it("refuses an Unreleased section with no entries", () => {
-    const empty = CHANGELOG.replace("### Added\n\n- **New thing**: does it.\n\n", "");
-    expect(() => graduateChangelog(empty, "1.6.0", "2026-12-10")).toThrow(/no entries/);
-  });
-
-  it("refuses a changelog without an Unreleased heading", () => {
-    expect(() => graduateChangelog(CHANGELOG.replace("## [Unreleased]", "## Unreleased"), "1.6.0", "2026-12-10")).toThrow(/exactly one/);
-  });
-
-  it("refuses a version that already has a section", () => {
-    expect(() => graduateChangelog(CHANGELOG, "1.5.0", "2026-12-10")).toThrow(/already has a section/);
-  });
-});
-
-describe("todayInNewYork", () => {
-  it("dates an evening release on the New York day, not the UTC one", () => {
-    expect(todayInNewYork(new Date("2026-12-11T03:00:00Z"))).toBe("2026-12-10");
+describe("isNewer", () => {
+  it.each([
+    ["1.5.1", true],
+    ["1.6.0", true],
+    ["2.0.0", true],
+    ["1.5.0", false],
+    ["1.4.9", false],
+    ["0.9.0", false],
+  ])("%s against 1.5.0 is %s", (candidate, expected) => {
+    expect(isNewer(candidate, "1.5.0")).toBe(expected);
   });
 });
 
@@ -120,31 +74,32 @@ describe("bumpRepo", () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  it("moves every version source to the next version together", () => {
+  it("moves every version source to the planned version and leaves the changelog to release-cut", () => {
     writeRepo();
-    expect(bumpRepo(root, "minor", "2026-12-10")).toEqual({
-      previous: "1.5.0",
-      version: "1.6.0",
-      files: ["package.json", "package-lock.json", "CHANGELOG.md"],
-    });
+    expect(bumpRepo(root, "1.6.0")).toEqual({ previous: "1.5.0", version: "1.6.0", files: ["package.json", "package-lock.json"] });
     expect(JSON.parse(read("package.json")).version).toBe("1.6.0");
     const lock = JSON.parse(read("package-lock.json"));
     expect([lock.version, lock.packages[""].version]).toEqual(["1.6.0", "1.6.0"]);
-    expect(read("CHANGELOG.md")).toContain("## [Unreleased]\n\n## [1.6.0] - 2026-12-10\n");
+    expect(read("CHANGELOG.md")).toBe(CHANGELOG);
   });
 
   it("regenerates src/version.ts through the repo's generator when it exists", () => {
     const generator =
       "import fs from 'node:fs';\nconst { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));\nfs.writeFileSync('src/version.ts', `export const SDK_VERSION = \"${version}\";\\n`);\n";
     writeRepo("1.5.0", { "src/version.ts": 'export const SDK_VERSION = "1.5.0";\n', "gen.mjs": generator }, { "generate-version": "node gen.mjs" });
-    expect(bumpRepo(root, "patch", "2026-12-10").files).toContain("src/version.ts");
+    expect(bumpRepo(root, "1.5.1").files).toContain("src/version.ts");
     expect(read("src/version.ts")).toBe('export const SDK_VERSION = "1.5.1";\n');
+  });
+
+  it("refuses a version that isn't newer, writing nothing", () => {
+    writeRepo();
+    expect(() => bumpRepo(root, "1.5.0")).toThrow(/not newer/);
+    expect(JSON.parse(read("package.json")).version).toBe("1.5.0");
   });
 
   it("refuses a lockfile that has drifted from package.json, writing nothing", () => {
     writeRepo("1.4.1");
-    expect(() => bumpRepo(root, "patch", "2026-12-10")).toThrow(/package-lock\.json carries 1\.4\.1/);
+    expect(() => bumpRepo(root, "1.5.1")).toThrow(/package-lock\.json carries 1\.4\.1/);
     expect(JSON.parse(read("package.json")).version).toBe("1.5.0");
-    expect(read("CHANGELOG.md")).toBe(CHANGELOG);
   });
 });
