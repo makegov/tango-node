@@ -66,20 +66,20 @@ jobs:
         if: steps.changes.outputs.has_external == 'true'
         id: role
         env:
-          ROLE_ARN: ${{ vars.SDK_DOCS_DISPATCH_ROLE_ARN }}
+          ROLE_ARN: ${{ secrets.SDK_DOCS_DISPATCH_ROLE_ARN }}
         run: |
           if [ -n "$ROLE_ARN" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Docs dispatch skipped: the SDK_DOCS_DISPATCH_ROLE_ARN org variable is not set."
+            echo "::notice::Docs dispatch skipped: the SDK_DOCS_DISPATCH_ROLE_ARN org secret is not set."
           fi
 
       - name: Assume the docs-dispatch role
         if: steps.role.outputs.ready == 'true'
         uses: aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7 # v6.0.0
         with:
-          role-to-assume: ${{ vars.SDK_DOCS_DISPATCH_ROLE_ARN }}
+          role-to-assume: ${{ secrets.SDK_DOCS_DISPATCH_ROLE_ARN }}
           aws-region: us-east-1
 
       - name: Dispatch to the docs composer (makegov/docs)
