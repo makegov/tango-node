@@ -644,6 +644,14 @@ export interface ListIdvsOptions {
   [key: string]: unknown;
 }
 
+/** Options for `listIdvChildIdvs()`: `key` names the parent IDV, so the child IDVs' own key filter is `idv_key`. */
+export interface ListIdvChildIdvsOptions extends ListIdvsOptions {
+  /** The parent IDV's key, which picks the route. */
+  key: string;
+  /** A child IDV's own award key, sent as the API's `key` filter. Several values OR together: pass an array, or join them with `|`. */
+  idv_key?: string | string[];
+}
+
 /**
  * Forecasts list options — matches `tango_python.TangoClient.list_forecasts`.
  */
@@ -2143,17 +2151,21 @@ export class TangoClient {
     });
   }
 
-  async listIdvChildIdvs(options: { key: string } & ListIdvsOptions): Promise<PaginatedResponse<IDV>> {
-    const { key, ...rest } = options;
+  async listIdvChildIdvs(options: ListIdvChildIdvsOptions): Promise<PaginatedResponse<IDV>> {
+    const { key, idv_key, ...rest } = options;
     if (!key) {
       throw new TangoValidationError("IDV key is required");
     }
-    return this._list(`/api/idvs/${encodeURIComponent(key)}/idvs/`, rest, {
-      paging: "cursor",
-      model: "IDV",
-      defaultShape: ShapeConfig.IDVS_MINIMAL,
-      lists: AWARD_LISTS,
-    });
+    return this._list(
+      `/api/idvs/${encodeURIComponent(key)}/idvs/`,
+      { ...rest, key: idv_key },
+      {
+        paging: "cursor",
+        model: "IDV",
+        defaultShape: ShapeConfig.IDVS_MINIMAL,
+        lists: AWARD_LISTS,
+      },
+    );
   }
 
   /** List an IDV's transactions (`/api/idvs/{key}/transactions/`), page-numbered like every other transactions route. */
@@ -2518,7 +2530,7 @@ export class TangoClient {
   }
 
   /** Walk every page of `listIdvChildIdvs()`, yielding each row. */
-  iterateIdvChildIdvs(options: { key: string } & ListIdvsOptions): AsyncIterableIterator<IDV> {
+  iterateIdvChildIdvs(options: ListIdvChildIdvsOptions): AsyncIterableIterator<IDV> {
     return this.iterate("listIdvChildIdvs", options);
   }
 

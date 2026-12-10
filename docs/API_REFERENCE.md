@@ -264,6 +264,8 @@ const awards = await client.listIdvAwards("SOME_IDV_KEY", { limit: 25 });
 const children = await client.listIdvChildIdvs({ key: "SOME_IDV_KEY", limit: 25 });
 ```
 
+`key` names the parent IDV and picks the route, so the API's `key` filter, a child IDV's own award key, is the `idv_key` option.
+
 ### `listIdvTransactions(key, options?)`
 
 ```ts

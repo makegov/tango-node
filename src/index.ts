@@ -10,6 +10,7 @@ export type {
   ListEntitiesOptions,
   ListVehiclesOptions,
   ListIdvsOptions,
+  ListIdvChildIdvsOptions,
   ListNaicsOptions,
   ListPscOptions,
   ListMasSinsOptions,

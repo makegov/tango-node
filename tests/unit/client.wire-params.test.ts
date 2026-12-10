@@ -355,6 +355,16 @@ describe("per-route params", () => {
     expect(Object.fromEntries(urls[0].searchParams)).toEqual({ page: "1", limit: "25", search: "defense" });
   });
 
+  it("listIdvChildIdvs and iterateIdvChildIdvs put the parent key in the path and send idv_key as the key filter", async () => {
+    const { client, urls } = makeClient();
+    await client.listIdvChildIdvs({ key: "PARENT", idv_key: ["CHILD1", "CHILD2"], shape: "" });
+    for await (const _ of client.iterateIdvChildIdvs({ key: "PARENT", idv_key: "CHILD1", shape: "" })) void _;
+    expect(urls.map((u) => [u.pathname, Object.fromEntries(u.searchParams)])).toEqual([
+      ["/api/idvs/PARENT/idvs/", { limit: "25", key: "CHILD1|CHILD2" }],
+      ["/api/idvs/PARENT/idvs/", { limit: "25", key: "CHILD1" }],
+    ]);
+  });
+
   const shaping = (shape: string) => ({ shape, flat: true, flatLists: true, joiner: "__" });
   const shapingSent = (shape: string) => ({ shape, flat: "true", flat_lists: "true", joiner: "__" });
 
