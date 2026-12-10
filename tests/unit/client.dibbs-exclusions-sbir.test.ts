@@ -310,7 +310,7 @@ describe("TangoClient — joiner threading on the new list methods", () => {
       count: 1,
       next: null,
       previous: null,
-      results: [{ uuid: "u1", "organization__agency_name": "DLA" }],
+      results: [{ uuid: "u1", organization__agency_name: "DLA" }],
     });
 
     const res = await client.listDibbsRfqs({ shape: "uuid,organization(agency_name)", flat: true, joiner: "__" });
@@ -339,18 +339,19 @@ describe("TangoClient — DIBBS/exclusions/SBIR list responses", () => {
     expect(res.results[0].is_currently_excluded).toBe(true);
   });
 
-  it("listExclusions keeps more_locations and references as the objects the API sends", async () => {
+  it("listExclusions keeps more_locations as sent and reads references as an ExclusionReference", async () => {
     const moreLocations = { exclusionName: "ACME WEST", city: "Reno", stateOrProvinceCode: "NV" };
-    const references = { exclusionName: "ACME HOLDINGS", type: "Affiliate" };
     const { client } = makeClient({
       count: 1,
       next: null,
       previous: null,
-      results: [{ exclusion_key: "K1", more_locations: moreLocations, references }],
+      results: [
+        { exclusion_key: "K1", more_locations: moreLocations, references: { exclusionName: "ACME HOLDINGS", type: "Affiliate", zz_unknown: "kept" } },
+      ],
     });
 
     const res = await client.listExclusions({ shape: "exclusion_key,more_locations,references" });
     expect(res.results[0].more_locations).toEqual(moreLocations);
-    expect(res.results[0].references).toEqual(references);
+    expect(res.results[0].references).toEqual({ exclusionName: "ACME HOLDINGS", type: "Affiliate", extra: { zz_unknown: "kept" } });
   });
 });

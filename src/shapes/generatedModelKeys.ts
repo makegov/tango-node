@@ -1046,10 +1046,19 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
       "vessel_tonnage",
       "vessel_type",
     ],
-    nested: { organization: "OrganizationOfficePayload", primary_address: "ExclusionAddress", secondary_address: "ExclusionAddress" },
+    nested: {
+      organization: "OrganizationOfficePayload",
+      primary_address: "ExclusionAddress",
+      references: "ExclusionReference",
+      secondary_address: "ExclusionAddress",
+    },
   },
   ExclusionAddress: {
     keys: ["addressLine1", "addressLine2", "city", "countryCode", "stateOrProvinceCode", "zipCode", "zipCodePlus4"],
+    nested: {},
+  },
+  ExclusionReference: {
+    keys: ["exclusionName", "type"],
     nested: {},
   },
   FederalObligationTotals: {

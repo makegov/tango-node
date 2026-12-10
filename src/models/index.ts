@@ -60,7 +60,7 @@ export type {
   FederalObligations,
   FederalObligationTotals,
 } from "./Entity.js";
-export type { Exclusion, ExclusionAddress } from "./Exclusion.js";
+export type { Exclusion, ExclusionAddress, ExclusionReference } from "./Exclusion.js";
 export type { FederalRegisterAgency, FederalRegisterDocument } from "./FederalRegister.js";
 export type { AgencyOfficePayload, Forecast, ForecastContact, ForecastDisplay } from "./Forecast.js";
 export type { Grant, GrantAdditionalInfo, GrantAttachment, GrantContact, GrantFundingDetails, GrantImportantDates } from "./Grant.js";

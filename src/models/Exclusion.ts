@@ -36,7 +36,7 @@ export interface Exclusion {
   organization_id?: string | null;
   prefix?: string | null;
   primary_address?: ExclusionAddress | null;
-  references?: Record<string, unknown> | null;
+  references?: ExclusionReference | null;
   secondary_address?: ExclusionAddress | null;
   suffix?: string | null;
   termination_date?: Date | null;
@@ -62,6 +62,14 @@ export interface ExclusionAddress {
   stateOrProvinceCode?: string | null;
   zipCode?: string | null;
   zipCodePlus4?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `Exclusion.references`: SAM.gov's two references columns, keyed as SAM.gov publishes them. */
+export interface ExclusionReference {
+  exclusionName?: string | null;
+  type?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

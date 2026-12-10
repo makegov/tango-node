@@ -4798,7 +4798,7 @@ export const EXCLUSION_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "ExclusionReference",
   },
   vessel_call_sign: {
     name: "vessel_call_sign",
@@ -8955,6 +8955,23 @@ export const EXCLUSION_ADDRESS_SCHEMA: FieldSchemaMap = {
   },
 };
 
+export const EXCLUSION_REFERENCE_SCHEMA: FieldSchemaMap = {
+  exclusionName: {
+    name: "exclusionName",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  type: {
+    name: "type",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
 export const FEDERAL_REGISTER_AGENCY_SCHEMA: FieldSchemaMap = {
   id: {
     name: "id",
@@ -10193,6 +10210,7 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   BudgetAccountAppendix: BUDGET_ACCOUNT_APPENDIX_SCHEMA,
   BudgetAccount: BUDGET_ACCOUNT_SCHEMA,
   ExclusionAddress: EXCLUSION_ADDRESS_SCHEMA,
+  ExclusionReference: EXCLUSION_REFERENCE_SCHEMA,
   FederalRegisterAgency: FEDERAL_REGISTER_AGENCY_SCHEMA,
   ForecastContact: FORECAST_CONTACT_SCHEMA,
   ForecastDisplay: FORECAST_DISPLAY_SCHEMA,
