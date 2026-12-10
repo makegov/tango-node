@@ -34,7 +34,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The vendored API contract now tracks Tango API 5.20.1. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines.
+- The vendored API contract now tracks Tango API 5.20.2. The filters and resources it adds that the SDK doesn't type yet are recorded as known gaps in both conformance baselines. From 5.20.2 a protest docket's `decision_text` is Enterprise-only, like the case's own, and the doc comments on `ProtestRecord.decision_text` and `ProtestDocket.decision_text` say the key is absent, not null, below that tier.
 - **Behavior change: only a `GET` is retried.** A failed `POST`, `PATCH`, or `DELETE` (`createWebhookEndpoint()`, `createWebhookAlert()`, `resolve()`, `validate()`, every `update*` and `delete*`) used to be retried up to 3 times, which could repeat a write that had already landed.
 - **Behavior change: a 429 asking for more than 10 seconds raises at once.** `Retry-After` was capped at 10 seconds, so a daily-limit lockout was slept on and retried 3 times before failing; it now throws `TangoRateLimitError` immediately with the full wait in `waitInSeconds`.
 - **`limitType` reports `"premium_daily"`** for a per-endpoint premium daily budget, matching tango-python; it used to report `"daily"`.

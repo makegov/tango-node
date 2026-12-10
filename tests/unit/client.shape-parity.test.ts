@@ -203,6 +203,51 @@ describe("fields the API added in 5.11.0", () => {
   });
 });
 
+describe("meta(notice_type(code,type)) on opportunities and notices (Tango API 5.20.2)", () => {
+  const NOTICE_TYPE = { code: "o", type: "Solicitation" };
+
+  it("getOpportunity shapes meta(notice_type(code,type))", async () => {
+    const shape = "opportunity_id,meta(notice_type(code,type))";
+    const { client, calls } = makeClient({ opportunity_id: "opp-1", meta: { notice_type: NOTICE_TYPE } });
+    const opp = await client.getOpportunity("opp-1", { shape });
+
+    expect(new URL(calls[0].url).searchParams.get("shape")).toBe(shape);
+    expect(opp.meta?.notice_type).toEqual({ ...NOTICE_TYPE, extra: {} });
+  });
+
+  it("listOpportunities shapes meta(notice_type(code,type))", async () => {
+    const { client } = makeClient(page({ opportunity_id: "opp-1", meta: { notice_type: NOTICE_TYPE } }));
+    const resp = await client.listOpportunities({ shape: "opportunity_id,meta(notice_type(code,type))" });
+
+    expect(resp.results[0].meta?.notice_type).toEqual({ ...NOTICE_TYPE, extra: {} });
+  });
+
+  it("getNotice shapes meta(notice_type(code,type))", async () => {
+    const shape = "notice_id,meta(notice_type(code,type))";
+    const { client, calls } = makeClient({ notice_id: "notice-1", meta: { notice_type: NOTICE_TYPE } });
+    const notice = await client.getNotice("notice-1", { shape });
+
+    expect(new URL(calls[0].url).searchParams.get("shape")).toBe(shape);
+    expect(notice.meta?.notice_type).toEqual({ ...NOTICE_TYPE, extra: {} });
+  });
+
+  it("listNotices reads a notice type whose code and type are null", async () => {
+    const { client } = makeClient(page({ notice_id: "notice-2", meta: { notice_type: { code: null, type: null } } }));
+    const resp = await client.listNotices({ shape: "notice_id,meta(notice_type(code,type))" });
+
+    expect(resp.results[0].meta?.notice_type).toEqual({ code: null, type: null, extra: {} });
+  });
+
+  it("listVehicles shapes opportunity(meta(notice_type(code,type)))", async () => {
+    const shape = "uuid,opportunity(opportunity_id,meta(notice_type(code,type)))";
+    const record = { uuid: "veh-1", opportunity: { opportunity_id: "opp-1", meta: { notice_type: NOTICE_TYPE } } };
+    const { client } = makeClient(page(record));
+    const resp = await client.listVehicles({ shape });
+
+    expect(resp.results[0].opportunity?.meta?.notice_type).toEqual({ ...NOTICE_TYPE, extra: {} });
+  });
+});
+
 describe("entity business_types is a list of {code, description}", () => {
   const BUSINESS_TYPES = [
     { code: "2X", description: "For Profit Organization" },

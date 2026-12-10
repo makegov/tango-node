@@ -119,7 +119,7 @@ describe("typed filters added in Tango API 5.10.0 and 5.11.0", () => {
   });
 });
 
-describe("typed filters the Tango API 5.20.1 contract lists", () => {
+describe("typed filters the Tango API 5.20.2 contract lists", () => {
   it("listOpportunities sends domain", async () => {
     const { client, urls } = makeClient();
     await client.listOpportunities({ domain: "sam" });

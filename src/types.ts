@@ -186,7 +186,7 @@ export interface ApiKeyRecord {
 /**
  * A bid protest case from GAO, the Court of Federal Claims (COFC), or SBA OHA, from `listProtests()` and `getProtest()`.
  *
- * Every field is optional: the shape decides which ones the API returns. The client parses dates to `Date` and returns decimals as strings.
+ * Every field is optional: the shape decides which ones the API returns, and `decision_text`, the case's and each docket's, is absent entirely below the Enterprise tier. The client parses dates to `Date` and returns decimals as strings.
  */
 export interface ProtestRecord {
   /** The protested agency's name as the source publishes it. The resolved office is under `organization`. */
@@ -197,6 +197,7 @@ export interface ProtestRecord {
   case_type?: string | null;
   challenged_party?: string | null;
   decision_date?: Date | null;
+  /** Full decision text. Enterprise only — below that tier the key is absent rather than null, so check with `in` rather than for a nullish value. */
   decision_text?: string | null;
   decision_url?: string | null;
   decisions?: ProtestDecision[] | null;
@@ -246,6 +247,7 @@ export interface ProtestDocket {
   case_type?: string | null;
   challenged_party?: string | null;
   decision_date?: Date | null;
+  /** Full decision text. Enterprise only — below that tier the key is absent rather than null, so check with `in` rather than for a nullish value. */
   decision_text?: string | null;
   decision_url?: string | null;
   digest?: string | null;

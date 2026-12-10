@@ -108,7 +108,7 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   "assistance/subgrants": "listSubgrants",
   assistance_direct_payments_subgrants: "listAssistanceDirectPaymentSubgrants",
   entities_subgrants: "listEntitySubgrants",
-  // Listed by the contract at API 5.20.1, not yet ported; baselined in contracts/conformance_baseline.json.
+  // Listed by the contract at API 5.20.2, not yet ported; baselined in contracts/conformance_baseline.json.
   entities_products: null,
   idvs_products: null,
   "pricing/products": null,
