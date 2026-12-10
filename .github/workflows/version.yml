@@ -1,0 +1,91 @@
+name: Version
+
+# Folds changelog fragments on every merge to main, and releases when a PR merged since the last v* tag carries a `version:*` label. Usage: docs/DEVELOPERS.md, "Release workflow".
+#
+# Pushes use GITHUB_TOKEN, which triggers no workflow, so release-cut dispatches publish.yml at the new tag and docs-dispatch.yml on main itself.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: "Bump type; auto takes the highest version:* label on PRs merged since the last v* tag"
+        required: true
+        default: auto
+        type: choice
+        options: [auto, patch, minor, major]
+
+# Two quick merges must not race to push or tag.
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: write # release-cut runs gh workflow run for publish.yml and docs-dispatch.yml
+
+jobs:
+  version:
+    name: Fold, and release when labeled
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # `main`, not the triggering SHA: a run queued behind another must start from that run's commit, or its push is non-fast-forward.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fold changelog fragments
+        uses: makegov/actions/changelog-fold@v1
+        with:
+          push: "false"
+
+      - name: Read the current version
+        id: current
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Plan the release
+        id: plan
+        uses: makegov/actions/release-plan@v1
+        with:
+          version-type: ${{ inputs.version_type || 'auto' }}
+          current-version: ${{ steps.current.outputs.version }}
+          github-token: ${{ github.token }}
+
+      - name: Set up Node.js
+        if: steps.plan.outputs.release == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.plan.outputs.release == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Set the new version
+        if: steps.plan.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: npx tsx scripts/bump-version.ts "$VERSION"
+
+      # publish.yml runs these again after the tag; failing here instead means no tag or release ever exists without its npm package.
+      - name: Lint, test, and build the release
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          npm run lint
+          npx vitest run
+          npm run build
+
+      - name: Commit, tag, release, and dispatch
+        uses: makegov/actions/release-cut@v1
+        with:
+          release: ${{ steps.plan.outputs.release }}
+          version: ${{ steps.plan.outputs.version }}
+          dispatch: publish.yml
+          dispatch-main: docs-dispatch.yml
+          github-token: ${{ github.token }}
