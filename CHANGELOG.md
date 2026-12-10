@@ -26,6 +26,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - **`listOpportunities()` no longer strips eBuy and combined-listing rows down to the shape.** The API ignores `shape` for a row that carries a `domain` key, but the SDK still parsed every row against it, so an eBuy row came back with little more than `title`, and a combined listing's SAM row lost `domain`, `notice_id`, and every other field outside the shape. Those rows now come back as the API sent them (eBuy rows as `EbuyOpportunityRecord`), in the API's order, and `iterateOpportunities()` inherits the fix. A row with no `domain` key is shaped exactly as before.
 
+### Internal / Infra
+
+- **A labeled merge releases.** Merging a PR labeled `version:patch`, `version:minor`, or `version:major` runs the new `version.yml` workflow: `scripts/bump-version.ts` sets the new version in `package.json` and `package-lock.json` together, and the shared `makegov/actions` release actions graduate `## [Unreleased]`, tag `vX.Y.Z`, create the GitHub Release, and dispatch `publish.yml` at the tag. `skip version` keeps a PR out of the tally, an unlabeled merge never releases, and `workflow_dispatch` cuts a release on demand.
+- **Changelog entries are fragments.** A PR adds `changelog.d/<branch>.md` instead of editing `CHANGELOG.md`, every merge to `main` folds the fragments into `## [Unreleased]`, and the new changelog check fails a PR that changes source without one.
+- **Docs dispatch holds no credential.** `docs-dispatch.yml` assumes an AWS role through GitHub OIDC and invokes the `sdk-docs-dispatch` Lambda, which sends the docs-site rebuild request; the workflow no longer needs a GitHub App key.
+
 ## [1.5.0] - 2026-10-29
 
 ### Added
