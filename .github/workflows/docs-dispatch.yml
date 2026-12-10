@@ -1,21 +1,10 @@
 name: Docs dispatch
 
-# Fires on push to main when content that affects the published docs site
-# changes (docs/, README, or CHANGELOG). Notifies makegov/docs via
-# repository_dispatch so the docs site rebuilds without waiting for someone
-# to push to the composer.
+# Fires on a push to main that changes docs/, README, or CHANGELOG, and when the version workflow dispatches it, asking makegov/docs to rebuild the docs site.
 #
-# tango-node is a `coloc-source` repo: its docs/ folder is the authoritative
-# source for the Node SDK pages on docs.makegov.com (see makegov/docs#15).
+# tango-node is a `coloc-source` repo: its docs/ folder is the authoritative source for the Node SDK pages on docs.makegov.com.
 #
-# Required org settings for the makegov-dispatchbot App:
-#   DISPATCHBOT_CLIENT_ID   — org variable: the App's Client ID, visible to all repos.
-#   DISPATCHBOT_PRIVATE_KEY — org secret: its private key. The secret has `visibility: selected`, so this repo has to be on its selected list or every dispatch fails auth.
-#
-# The App mints a short-lived installation token scoped to the one repo this dispatches to (makegov/docs unless DOCS_TARGET_REPO overrides it).
-#
-# Required variables (optional):
-#   DOCS_TARGET_REPO — override the dispatch target (default: makegov/docs).
+# No credential lives here: OIDC assumes the role in `SDK_DOCS_DISPATCH_ROLE_ARN`, which can only invoke the `sdk-docs-dispatch` Lambda that sends the dispatch.
 
 on:
   push:
@@ -32,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -49,6 +39,8 @@ jobs:
           empty_tree=4b825dc642cb6eb9a060e54bf8d69288fbee4904
           # Without a usable `before` (a manual run, a new branch, or a force-push whose old tip is gone) the push range is unknown, so dispatch regardless and report the tip commit's paths.
           force=false
+          # `0*` is meant as a regex: with -x it matches the all-zero `before` of a new branch.
+          # shellcheck disable=SC2063
           if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qx '0*' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             base="$BEFORE"
           else
@@ -70,46 +62,44 @@ jobs:
             echo "has_external=$has_external"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Resolve the docs composer target
+      - name: Check for the dispatch role
         if: steps.changes.outputs.has_external == 'true'
-        id: docs_target
+        id: role
         env:
-          TARGET: ${{ vars.DOCS_TARGET_REPO || 'makegov/docs' }}
+          ROLE_ARN: ${{ vars.SDK_DOCS_DISPATCH_ROLE_ARN }}
         run: |
-          set -euo pipefail
-          # The token below is scoped to whatever repo the dispatch hits, so a `DOCS_TARGET_REPO` override still authenticates.
-          if ! [[ "$TARGET" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
-            echo "::error::DOCS_TARGET_REPO must be owner/repo, got '$TARGET'"
-            exit 1
+          if [ -n "$ROLE_ARN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Docs dispatch skipped: the SDK_DOCS_DISPATCH_ROLE_ARN org variable is not set."
           fi
-          {
-            echo "target=$TARGET"
-            echo "owner=${TARGET%%/*}"
-            echo "repo=${TARGET#*/}"
-          } >> "$GITHUB_OUTPUT"
 
-      - name: Mint an installation token for the docs composer
-        if: steps.changes.outputs.has_external == 'true'
-        id: docs_composer
-        uses: actions/create-github-app-token@v3
+      - name: Assume the docs-dispatch role
+        if: steps.role.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@8df5847569e6427dd6c4fb1cf565c83acfa8afa7 # v6.0.0
         with:
-          client-id: ${{ vars.DISPATCHBOT_CLIENT_ID }}
-          private-key: ${{ secrets.DISPATCHBOT_PRIVATE_KEY }}
-          owner: ${{ steps.docs_target.outputs.owner }}
-          # Scoped to the single repo this step dispatches to, so a leaked token can't reach the rest of the org. A repository_dispatch needs Contents:write on the receiving repo.
-          repositories: ${{ steps.docs_target.outputs.repo }}
+          role-to-assume: ${{ vars.SDK_DOCS_DISPATCH_ROLE_ARN }}
+          aws-region: us-east-1
 
-      - name: Dispatch to docs composer (makegov/docs)
-        if: steps.changes.outputs.has_external == 'true'
+      - name: Dispatch to the docs composer (makegov/docs)
+        if: steps.role.outputs.ready == 'true'
         env:
-          GH_TOKEN: ${{ steps.docs_composer.outputs.token }}
-          TARGET: ${{ steps.docs_target.outputs.target }}
           SOURCE_REPO: ${{ github.repository }}
           SOURCE_REF: ${{ github.sha }}
           CHANGED_PATHS: ${{ steps.changes.outputs.external }}
         run: |
-          gh api "repos/$TARGET/dispatches" \
-            -f event_type=external_updated \
-            -f "client_payload[source_repo]=$SOURCE_REPO" \
-            -f "client_payload[source_ref]=$SOURCE_REF" \
-            -f "client_payload[changed_paths]=$CHANGED_PATHS"
+          set -euo pipefail
+          payload="$RUNNER_TEMP/payload.json"
+          response="$RUNNER_TEMP/response.json"
+          jq -n --arg repo "$SOURCE_REPO" --arg ref "$SOURCE_REF" --arg paths "$CHANGED_PATHS" \
+            '{source_repo: $repo, source_ref: $ref, changed_paths: $paths}' > "$payload"
+          result=$(aws lambda invoke --function-name sdk-docs-dispatch --payload "fileb://$payload" "$response")
+          echo "$result"
+          cat "$response"
+          echo
+          # The CLI exits 0 when the function itself raised; only `FunctionError` in its output says so.
+          if jq -e '.FunctionError' <<< "$result" >/dev/null; then
+            echo "::error::sdk-docs-dispatch failed; its response is above."
+            exit 1
+          fi
