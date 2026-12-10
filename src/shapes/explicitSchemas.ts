@@ -5594,13 +5594,210 @@ export const SLED_REVISION_SCHEMA: FieldSchemaMap = {
     type: "dict",
     isOptional: true,
     isList: false,
-    nestedModel: null,
+    nestedModel: "SledRevisionChanges",
   },
   source_declared: {
     name: "source_declared",
     type: "bool",
     isOptional: true,
     isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_REVISION_CHANGES_SCHEMA: FieldSchemaMap = {
+  agency: {
+    name: "agency",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+  category_codes: {
+    name: "category_codes",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionCodesChange",
+  },
+  contact_email: {
+    name: "contact_email",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+  contact_name: {
+    name: "contact_name",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+  contact_phone: {
+    name: "contact_phone",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+  description: {
+    name: "description",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionDescriptionChange",
+  },
+  due_date: {
+    name: "due_date",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionDateChange",
+  },
+  files: {
+    name: "files",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionFilesChange",
+  },
+  posted_date: {
+    name: "posted_date",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionDateChange",
+  },
+  solicitation_number: {
+    name: "solicitation_number",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+  source_status: {
+    name: "source_status",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+  title: {
+    name: "title",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTextChange",
+  },
+};
+
+export const SLED_REVISION_TEXT_CHANGE_SCHEMA: FieldSchemaMap = {
+  from: {
+    name: "from",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  to: {
+    name: "to",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+// A description over 500 characters comes as `{truncated, length}`; a shorter one as the string, which the factory keeps as sent.
+export const SLED_REVISION_DESCRIPTION_CHANGE_SCHEMA: FieldSchemaMap = {
+  from: {
+    name: "from",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTruncatedText",
+  },
+  to: {
+    name: "to",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "SledRevisionTruncatedText",
+  },
+};
+
+export const SLED_REVISION_TRUNCATED_TEXT_SCHEMA: FieldSchemaMap = {
+  length: {
+    name: "length",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  truncated: {
+    name: "truncated",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_REVISION_DATE_CHANGE_SCHEMA: FieldSchemaMap = {
+  from: {
+    name: "from",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  to: {
+    name: "to",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const SLED_REVISION_CODES_CHANGE_SCHEMA: FieldSchemaMap = {
+  from: {
+    name: "from",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+  to: {
+    name: "to",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+};
+
+export const SLED_REVISION_FILES_CHANGE_SCHEMA: FieldSchemaMap = {
+  added: {
+    name: "added",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+  removed: {
+    name: "removed",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+  replaced: {
+    name: "replaced",
+    type: "str",
+    isOptional: true,
+    isList: true,
     nestedModel: null,
   },
 };
@@ -10180,6 +10377,13 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   SledMeta: SLED_META_SCHEMA,
   SledAttachment: SLED_ATTACHMENT_SCHEMA,
   SledRevision: SLED_REVISION_SCHEMA,
+  SledRevisionChanges: SLED_REVISION_CHANGES_SCHEMA,
+  SledRevisionTextChange: SLED_REVISION_TEXT_CHANGE_SCHEMA,
+  SledRevisionDescriptionChange: SLED_REVISION_DESCRIPTION_CHANGE_SCHEMA,
+  SledRevisionTruncatedText: SLED_REVISION_TRUNCATED_TEXT_SCHEMA,
+  SledRevisionDateChange: SLED_REVISION_DATE_CHANGE_SCHEMA,
+  SledRevisionCodesChange: SLED_REVISION_CODES_CHANGE_SCHEMA,
+  SledRevisionFilesChange: SLED_REVISION_FILES_CHANGE_SCHEMA,
   SledEstimatedValue: SLED_ESTIMATED_VALUE_SCHEMA,
   SbirTopicGrantRef: SBIR_TOPIC_GRANT_REF_SCHEMA,
   SbirTopicOpportunityRef: SBIR_TOPIC_OPPORTUNITY_REF_SCHEMA,

@@ -124,7 +124,14 @@ export type {
   SledOpportunity,
   SledOpportunityRevision,
   SledOrganizationPayload,
+  SledRevisionChanges,
+  SledRevisionCodesChange,
+  SledRevisionDateChange,
+  SledRevisionDescriptionChange,
+  SledRevisionFilesChange,
   SledRevisionPayload,
+  SledRevisionTextChange,
+  SledRevisionTruncatedText,
   SledStatusCounts,
 } from "./Sled.js";
 export type {

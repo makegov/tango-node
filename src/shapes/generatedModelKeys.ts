@@ -2302,14 +2302,68 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   SledOpportunityRevision: {
     keys: ["changed_fields", "changes", "kind", "observed_at", "sequence", "source_declared"],
-    nested: {},
+    nested: { changes: "SledRevisionChanges" },
   },
   SledOrganizationPayload: {
     keys: ["agency", "level", "state"],
     nested: {},
   },
+  SledRevisionChanges: {
+    keys: [
+      "agency",
+      "category_codes",
+      "contact_email",
+      "contact_name",
+      "contact_phone",
+      "description",
+      "due_date",
+      "files",
+      "posted_date",
+      "solicitation_number",
+      "source_status",
+      "title",
+    ],
+    nested: {
+      agency: "SledRevisionTextChange",
+      category_codes: "SledRevisionCodesChange",
+      contact_email: "SledRevisionTextChange",
+      contact_name: "SledRevisionTextChange",
+      contact_phone: "SledRevisionTextChange",
+      description: "SledRevisionDescriptionChange",
+      due_date: "SledRevisionDateChange",
+      files: "SledRevisionFilesChange",
+      posted_date: "SledRevisionDateChange",
+      solicitation_number: "SledRevisionTextChange",
+      source_status: "SledRevisionTextChange",
+      title: "SledRevisionTextChange",
+    },
+  },
+  SledRevisionCodesChange: {
+    keys: ["from", "to"],
+    nested: {},
+  },
+  SledRevisionDateChange: {
+    keys: ["from", "to"],
+    nested: {},
+  },
+  SledRevisionDescriptionChange: {
+    keys: ["from", "to"],
+    nested: { from: "SledRevisionTruncatedText", to: "SledRevisionTruncatedText" },
+  },
+  SledRevisionFilesChange: {
+    keys: ["added", "removed", "replaced"],
+    nested: {},
+  },
   SledRevisionPayload: {
     keys: ["changed_fields", "changes", "kind", "observed_at", "sequence", "source_declared"],
+    nested: { changes: "SledRevisionChanges" },
+  },
+  SledRevisionTextChange: {
+    keys: ["from", "to"],
+    nested: {},
+  },
+  SledRevisionTruncatedText: {
+    keys: ["length", "truncated"],
     nested: {},
   },
   SledStatusCounts: {

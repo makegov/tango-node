@@ -1125,6 +1125,8 @@ The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, 
 
 Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) is present only on a Small plan and above; `changed_fields` is available at every plan.
 
+`changes` is a `SledRevisionChanges` keyed by the fields that moved, each a `{ from, to }` pair: text fields as strings, `due_date` and `posted_date` as `Date`s, and `category_codes` as sorted code lists. A `description` over 500 characters comes as a `SledRevisionTruncatedText` (its first 500 characters and the full `length`) instead of a string, and `files` is `{ added, removed, replaced }` lists of document paths.
+
 ### `getSledCoverage()`
 
 ```ts

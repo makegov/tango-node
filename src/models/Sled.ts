@@ -139,13 +139,84 @@ export interface SledOrganizationPayload {
 export interface SledRevisionPayload {
   changed_fields?: string[] | null;
   /** The per-field before and after. Requires a Small plan or above; the key is absent below it. */
-  changes?: Record<string, unknown> | null;
+  changes?: SledRevisionChanges | null;
   /** `deadline_change`, `status_change`, `documents_added`, `documents_removed`, `documents_replaced`, `title_change`, `content_change` — plus `enrichment` on the nested revisions route only. */
   kind?: string | null;
   observed_at?: Date | null;
   /** 1-based within the record; what to page the history by. */
   sequence?: number | null;
   source_declared?: boolean | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/**
+ * The payload of `SledRevisionPayload.changes`: each field the revision moved, with its value before and after.
+ *
+ * Only the fields that moved are present. `from` is null where the field was empty before, as on an `enrichment` revision.
+ */
+export interface SledRevisionChanges {
+  agency?: SledRevisionTextChange | null;
+  category_codes?: SledRevisionCodesChange | null;
+  contact_email?: SledRevisionTextChange | null;
+  contact_name?: SledRevisionTextChange | null;
+  contact_phone?: SledRevisionTextChange | null;
+  description?: SledRevisionDescriptionChange | null;
+  due_date?: SledRevisionDateChange | null;
+  files?: SledRevisionFilesChange | null;
+  posted_date?: SledRevisionDateChange | null;
+  solicitation_number?: SledRevisionTextChange | null;
+  source_status?: SledRevisionTextChange | null;
+  title?: SledRevisionTextChange | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** A text field's value before and after a revision. */
+export interface SledRevisionTextChange {
+  from?: string | null;
+  to?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The description before and after a revision. A description over 500 characters comes as a `SledRevisionTruncatedText`, so check for a string before reading one as text. */
+export interface SledRevisionDescriptionChange {
+  from?: string | SledRevisionTruncatedText | null;
+  to?: string | SledRevisionTruncatedText | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** A changed description over 500 characters: its first 500, and the whole description's length. */
+export interface SledRevisionTruncatedText {
+  length?: number | null;
+  truncated?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** `due_date` or `posted_date` before and after a revision. */
+export interface SledRevisionDateChange {
+  from?: Date | null;
+  to?: Date | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The category codes before and after a revision, sorted, without their schemes. An empty list on one side means Tango started or stopped reading the codes, not that the agency changed them. */
+export interface SledRevisionCodesChange {
+  from?: string[] | null;
+  to?: string[] | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The documents a revision changed, by stored path; `replaced` is a path whose content changed under the same name. */
+export interface SledRevisionFilesChange {
+  added?: string[] | null;
+  removed?: string[] | null;
+  replaced?: string[] | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }

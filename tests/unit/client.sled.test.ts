@@ -187,6 +187,37 @@ describe("TangoClient — SLED revisions", () => {
     expect(revision.observed_at?.getTime()).toBe(Date.UTC(2026, 8, 12, 14, 3));
   });
 
+  it("reads changes as each moved field's typed before and after", async () => {
+    const changes = {
+      due_date: { from: "2026-09-16 22:00:00+00:00", to: "2026-09-30T22:00:00Z" },
+      title: { from: "Road salt", to: "Road salt, FY27" },
+      description: { from: null, to: { truncated: "Furnish and deliver", length: 1834 } },
+      contact_name: { from: "A. Buyer", to: "B. Buyer" },
+      category_codes: { from: ["91536"], to: ["91536", "96585"] },
+      files: { added: ["sow.pdf"], removed: [], replaced: ["bid.pdf"] },
+      zz_unknown: { from: 1, to: 2 },
+    };
+    const row = { sequence: 4, kind: "deadline_change", changed_fields: ["due_date", "title"], changes };
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
+    const [revision] = (await client.listSledOpportunityRevisions("abc")).results;
+    expect(revision.changes).toEqual({
+      due_date: { from: new Date(Date.UTC(2026, 8, 16, 22)), to: new Date(Date.UTC(2026, 8, 30, 22)), extra: {} },
+      title: { from: "Road salt", to: "Road salt, FY27", extra: {} },
+      description: { from: null, to: { truncated: "Furnish and deliver", length: 1834, extra: {} }, extra: {} },
+      contact_name: { from: "A. Buyer", to: "B. Buyer", extra: {} },
+      category_codes: { from: ["91536"], to: ["91536", "96585"], extra: {} },
+      files: { added: ["sow.pdf"], removed: [], replaced: ["bid.pdf"], extra: {} },
+      extra: { zz_unknown: { from: 1, to: 2 } },
+    });
+  });
+
+  it("keeps a description change under 500 characters as the string the API sends", async () => {
+    const changes = { description: { from: "Old scope", to: "New scope" } };
+    const { client } = makeClient({ opportunity_id: "abc", revisions: [{ sequence: 1, changes }] });
+    const opportunity = await client.getSledOpportunity("abc", { shape: "opportunity_id,revisions(sequence,changes)" });
+    expect(opportunity.revisions?.[0].changes?.description).toEqual({ from: "Old scope", to: "New scope", extra: {} });
+  });
+
   it("reaches enrichment rows, which the revisions(*) expand excludes", async () => {
     const { client, calls } = makeClient();
     await client.listSledOpportunityRevisions("abc", { kind: "enrichment" });
