@@ -1,4 +1,4 @@
-<!-- markdownlint-disable MD024, MD013 -->
+<!-- markdownlint-disable MD024 MD013 -->
 
 # Changelog
 
