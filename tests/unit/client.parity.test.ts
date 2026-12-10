@@ -407,6 +407,16 @@ describe("TangoClient — filter-surface catch-up", () => {
     expect(rows[1].account_category).toBe("credit_financing");
   });
 
+  it("getBudgetAccount reads appendix.request's requested_* amounts as decimal strings", async () => {
+    const { client } = makeClient({
+      federal_account_symbol: "097-0100",
+      appendix: { fiscal_year: 2026, request: { requested_travel: 1250.5, requested_printing: null, requested_drones: 7 } },
+    });
+    const account: BudgetAccount = await client.getBudgetAccount(1, { shape: "" });
+    expect(account.appendix?.request).toEqual({ requested_travel: "1250.5", requested_printing: null, extra: { requested_drones: 7 } });
+    expect(account.appendix?.request?.requested_travel).toBe("1250.5");
+  });
+
   it("listNaics sends the employee_limit filters", async () => {
     const { client, calls } = makeClient();
     await client.listNaics({ employee_limit: 500, employee_limit_gte: 100 });

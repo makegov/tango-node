@@ -8754,7 +8754,139 @@ export const BUDGET_SOURCE_ANOMALY_SCHEMA: FieldSchemaMap = {
   },
 };
 
+export const BUDGET_ACCOUNT_APPENDIX_REQUEST_SCHEMA: FieldSchemaMap = {
+  requested_contractual_services: {
+    name: "requested_contractual_services",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_equipment: {
+    name: "requested_equipment",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_grants_subsidies: {
+    name: "requested_grants_subsidies",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_insurance_claims: {
+    name: "requested_insurance_claims",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_interest_dividends: {
+    name: "requested_interest_dividends",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_investments_loans: {
+    name: "requested_investments_loans",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_land_structures: {
+    name: "requested_land_structures",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_other_object_class: {
+    name: "requested_other_object_class",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_personnel_benefits: {
+    name: "requested_personnel_benefits",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_personnel_comp: {
+    name: "requested_personnel_comp",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_printing: {
+    name: "requested_printing",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_rent_communications_utilities: {
+    name: "requested_rent_communications_utilities",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_supplies_materials: {
+    name: "requested_supplies_materials",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_total_from_object_class: {
+    name: "requested_total_from_object_class",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_transportation: {
+    name: "requested_transportation",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  requested_travel: {
+    name: "requested_travel",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+export const BUDGET_ACCOUNT_APPENDIX_SCHEMA: FieldSchemaMap = {
+  request: {
+    name: "request",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "BudgetAccountAppendixRequest",
+  },
+};
+
 export const BUDGET_ACCOUNT_SCHEMA: FieldSchemaMap = {
+  appendix: {
+    name: "appendix",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "BudgetAccountAppendix",
+  },
   source_anomalies: {
     name: "source_anomalies",
     type: "dict",
@@ -10057,6 +10189,8 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   BudgetSourceAnomalyRow: BUDGET_SOURCE_ANOMALY_ROW_SCHEMA,
   BudgetSourceAnomalySource: BUDGET_SOURCE_ANOMALY_SOURCE_SCHEMA,
   BudgetSourceAnomaly: BUDGET_SOURCE_ANOMALY_SCHEMA,
+  BudgetAccountAppendixRequest: BUDGET_ACCOUNT_APPENDIX_REQUEST_SCHEMA,
+  BudgetAccountAppendix: BUDGET_ACCOUNT_APPENDIX_SCHEMA,
   BudgetAccount: BUDGET_ACCOUNT_SCHEMA,
   ExclusionAddress: EXCLUSION_ADDRESS_SCHEMA,
   FederalRegisterAgency: FEDERAL_REGISTER_AGENCY_SCHEMA,

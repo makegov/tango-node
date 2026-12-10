@@ -15,6 +15,7 @@ export type { AwardAnnouncement, AwardAnnouncementAwardee } from "./AwardAnnounc
 export type {
   BudgetAccount,
   BudgetAccountAppendix,
+  BudgetAccountAppendixRequest,
   BudgetAccountNarrative,
   BudgetAccountQuarter,
   BudgetAccountRecipient,

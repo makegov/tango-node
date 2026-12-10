@@ -103,8 +103,30 @@ export interface BudgetAccountAppendix {
   n_program_activities?: number | null;
   narrative_length?: number | null;
   on_off_budget?: string | null;
-  request?: Record<string, number | null> | null;
+  request?: BudgetAccountAppendixRequest | null;
   subfunction_code?: string | null;
+  /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
+  extra: Record<string, unknown>;
+}
+
+/** The payload of `BudgetAccountAppendix.request`: the President's budget request by object class, each a decimal string. */
+export interface BudgetAccountAppendixRequest {
+  requested_contractual_services?: string | null;
+  requested_equipment?: string | null;
+  requested_grants_subsidies?: string | null;
+  requested_insurance_claims?: string | null;
+  requested_interest_dividends?: string | null;
+  requested_investments_loans?: string | null;
+  requested_land_structures?: string | null;
+  requested_other_object_class?: string | null;
+  requested_personnel_benefits?: string | null;
+  requested_personnel_comp?: string | null;
+  requested_printing?: string | null;
+  requested_rent_communications_utilities?: string | null;
+  requested_supplies_materials?: string | null;
+  requested_total_from_object_class?: string | null;
+  requested_transportation?: string | null;
+  requested_travel?: string | null;
   /** Keys the API sent that this model doesn't declare, such as an aliased field or one the API added later. */
   extra: Record<string, unknown>;
 }
