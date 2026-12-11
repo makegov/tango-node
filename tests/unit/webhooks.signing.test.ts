@@ -222,6 +222,8 @@ describe("verifyWebhookSignatureOrThrow", () => {
     [`v1=${good}`, T, "invalid_timestamp"],
     [`t=abc,v1=${good}`, T, "invalid_timestamp"],
     [`t=1.5,v1=${good}`, T, "invalid_timestamp"],
+    [`t=+${T},v1=${good}`, T, "invalid_timestamp"],
+    [`t=-${T},v1=${good}`, T, "invalid_timestamp"],
     [`t=${T},t=${T},v1=${good}`, T, "invalid_timestamp"],
     [`t=${T}`, T, "missing_signature"],
     [`t=${T},v1=`, T, "missing_signature"],
