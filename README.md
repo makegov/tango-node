@@ -273,6 +273,8 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 - `listWebhookEventTypes()`
 - `listWebhookEndpoints(options)` / `getWebhookEndpoint(id)`
 - `createWebhookEndpoint(...)` / `updateWebhookEndpoint(id, patch)` / `deleteWebhookEndpoint(id)`
+- `rotateWebhookEndpointSecret(id, { overlapHours? })`
+- Verify deliveries with `verifyWebhookSignature(rawBody, header, secret)` (`X-Tango-Webhook-Signature`); see `docs/WEBHOOKS.md`
 - `testWebhookEndpoint(endpointId)` (preferred) / `testWebhookDelivery(options?)` (legacy alias)
 - `getWebhookSamplePayload(options?)`
 - `listWebhookAlerts(options)` / `getWebhookAlert(id)` / `createWebhookAlert(input)`

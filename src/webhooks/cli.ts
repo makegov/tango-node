@@ -73,6 +73,7 @@ interface ListenOptions {
   secret?: string;
   forwardTo?: string;
   requireSignature?: boolean;
+  acceptLegacySignature?: boolean;
 }
 
 /**
@@ -95,6 +96,7 @@ export async function runListen(opts: ListenOptions): Promise<WebhookReceiver> {
     port,
     forwardTo: opts.forwardTo,
     requireSignature: opts.requireSignature,
+    acceptLegacySignature: opts.acceptLegacySignature,
     onDelivery: printDelivery,
   });
   await receiver.start();
@@ -208,6 +210,7 @@ export async function runSimulate(opts: SimulateOptions): Promise<number> {
     target_url: opts.to,
     status_code: result.statusCode,
     signature: `${SIGNATURE_PREFIX}${result.signature}`,
+    webhook_signature: result.webhookSignature,
     sent_payload: payload,
     receiver_response: result.responseBody.slice(0, 500),
   });
@@ -379,6 +382,10 @@ export function buildProgram(): Command {
     )
     .addOption(
       new Option("--allow-unsigned", "Accept unsigned deliveries.").conflicts("requireSignature"),
+    )
+    .option(
+      "--accept-legacy-signature",
+      "Also accept deliveries signed only with the deprecated X-Tango-Signature header.",
     )
     .action(async (opts: ListenOptions & { allowUnsigned?: boolean }) => {
       let requireSignature: boolean | undefined = opts.requireSignature;
