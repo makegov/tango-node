@@ -13,8 +13,10 @@ MakeGov team members: additional local tooling notes are in `.claude/mg-tools-in
 - **Changelog entries are fragments, never `CHANGELOG.md` edits.** When source files change, add `changelog.d/<branch, / → ->.md` in the format `changelog.d/README.md` shows (`mgt changelog new` writes it); a merge folds it into `## [Unreleased]`. The one direct edit allowed is correcting an existing bullet on a PR labeled `changelog: correction`. Follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) + [SemVer](https://semver.org/).
 - **Strict TypeScript.** `npm run typecheck` (`tsc --noEmit`) must pass cleanly; don't loosen `tsconfig.json` to make an error go away.
 - **No untyped filter bags on new surface.** Every accepted filter on a new `list*` method must be an explicit typed property on its `Options` interface. The `[key: string]: unknown` index signature exists only for forward-compatibility with not-yet-ported server filters — never as a substitute for typing known ones.
-- **Both conformance gates stay green.** `npm run check-conformance` and `npm run check-shape-coverage` are hard CI gates against the vendored contract in `contracts/`. Shrink the baselines as gaps close; never grow them to silence a legitimate failure.
+- **The conformance gates stay green.** `npm run check-conformance`, `npm run check-shape-coverage`, `npm run check-model-contract`, and `npm run check-or-filters` are hard CI gates against the vendored contract and OR list in `contracts/`. Shrink the baselines as gaps close; never grow them to silence a legitimate failure.
 - **Never edit `src/shapes/generatedOverlay.ts` by hand** — regenerate it with `npm run generate-shape-overlay`.
+- **Never edit `src/shapes/generatedModelKeys.ts` by hand** — regenerate it with `npm run generate-model-keys` after changing a model interface.
+- **Never edit `src/version.ts` by hand** — `npm run generate-version` writes it from `package.json`, and `npm run build` runs it first; it sets the `tango-node/<version>` User-Agent.
 - **Never `git commit` / `push` / `merge` without the user's explicit permission.**
 - Use the `gh` CLI for GitHub operations.
 
@@ -47,7 +49,12 @@ npm run coverage               # single pass with v8 coverage
 # conformance gates (offline, against contracts/filter_shape_contract.json)
 npm run check-conformance      # SDK filters/shapes -> contract
 npm run check-shape-coverage   # contract shape fields -> SDK schemas
+npm run check-model-contract   # model interfaces <-> contract shape trees
+npm run check-or-filters       # typed filters' list types and wire encoding <-> contracts/or_filters.json
 npm run generate-shape-overlay # regenerate src/shapes/generatedOverlay.ts
+npm run observe-shape-types   # derive contracts/observed_shape_types.json from the pinned contracts/observed_types.json (`-- --pin PATH` re-pins first)
+npm run generate-model-keys    # regenerate src/shapes/generatedModelKeys.ts from the model interfaces
+npm run generate-version       # regenerate src/version.ts from package.json (the build runs it too)
 npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (projected to what the SDK consumes)
 ```
 
@@ -61,7 +68,7 @@ npm run vendor-contract -- PATH # re-vendor the contract from an upstream copy (
 
 ### Release flow
 
-A merged PR labeled `version:patch`, `version:minor`, or `version:major` releases; `skip version` keeps one out. `.github/workflows/version.yml` folds the fragments and plans the bump from the labels, sets every version source through `scripts/bump-version.ts`, and `makegov/actions/release-cut` graduates `## [Unreleased]`, tags `vX.Y.Z`, creates the GitHub Release, and dispatches `publish.yml` at the tag. Never bump `package.json`, tag, or create a release by hand. Details: `docs/DEVELOPERS.md` § Release workflow.
+A merged PR labeled `version:patch`, `version:minor`, or `version:major` releases; `skip version` keeps one out. `.github/workflows/version.yml` folds the fragments and plans the bump from the labels, sets every version source (`package.json`, `package-lock.json`, and `src/version.ts`) through `scripts/bump-version.ts`, and `makegov/actions/release-cut` graduates `## [Unreleased]`, tags `vX.Y.Z`, creates the GitHub Release, and dispatches `publish.yml` at the tag. Never bump `package.json`, tag, or create a release by hand. Details: `docs/DEVELOPERS.md` § Release workflow.
 
 ### Style
 

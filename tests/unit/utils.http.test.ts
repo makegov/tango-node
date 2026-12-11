@@ -1,4 +1,4 @@
-import { HttpClient } from "../../src/utils/http.js";
+import { CommaParam, HttpClient, PipeParam, RepeatedParam } from "../../src/utils/http.js";
 import { TangoAPIError, TangoAuthError, TangoNotFoundError, TangoRateLimitError, TangoTimeoutError, TangoValidationError } from "../../src/errors.js";
 
 describe("HttpClient", () => {
@@ -110,9 +110,8 @@ describe("HttpClient", () => {
     await expect(client.get("/api/contracts/")).rejects.toBeInstanceOf(TangoTimeoutError);
   });
 
-  it("serializes complex query params consistently", async () => {
+  it("sends strings as given, booleans lowercase, and numbers in plain decimal", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
-    const date = new Date("2024-01-01T00:00:00Z");
 
     const client = new HttpClient({
       baseUrl: "https://example.test/",
@@ -130,15 +129,80 @@ describe("HttpClient", () => {
 
     await client.get("/api/contracts/", {
       page: 1,
-      tags: ["a", "b"],
-      since: date,
-      meta: { foo: "bar" },
-    } as any);
+      piid: "47QTCA19D00AB",
+      exact: true,
+      active: false,
+      obligated_gte: 2500.75,
+      big: 1e21,
+      tiny: -1.5e-7,
+      id: 9007199254740993n,
+    });
 
     const search = new URL(calls[0].url).searchParams;
-    expect(search.getAll("tags")).toEqual(["a", "b"]);
-    expect(search.get("since")).toBe(date.toISOString());
-    expect(search.get("meta")).toBe(JSON.stringify({ foo: "bar" }));
+    expect(Object.fromEntries(search)).toEqual({
+      page: "1",
+      piid: "47QTCA19D00AB",
+      exact: "true",
+      active: "false",
+      obligated_gte: "2500.75",
+      big: "1000000000000000000000",
+      tiny: "-0.00000015",
+      id: "9007199254740993",
+    });
+  });
+
+  it.each([
+    ["a plain array", ["a", "b"], 'Query param "tags" is an array'],
+    ["an object", { foo: "bar" }, 'Query param "tags" is of type object'],
+    ["a Map", new Map([["a", "b"]]), 'Query param "tags" is of type object'],
+    ["a Date", new Date("2024-01-01T00:00:00Z"), 'Query param "tags" is a Date'],
+    ["NaN", Number.NaN, 'Query param "tags" is NaN'],
+    ["Infinity", Number.POSITIVE_INFINITY, 'Query param "tags" is Infinity'],
+  ])("rejects %s rather than guessing how the API reads it", async (_name, value, message) => {
+    const calls: string[] = [];
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      retries: 0,
+      fetchImpl: async (url: string | URL): Promise<any> => {
+        calls.push(String(url));
+        return { ok: true, status: 200, text: async () => "{}" };
+      },
+    });
+
+    await expect(client.get("/api/contracts/", { tags: value })).rejects.toThrow(message);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("sends each wrapper's list the way it names", async () => {
+    const calls: string[] = [];
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      fetchImpl: async (url: string | URL): Promise<any> => {
+        calls.push(String(url));
+        return {
+          ok: true,
+          status: 200,
+          async text() {
+            return "{}";
+          },
+        };
+      },
+    });
+
+    await client.get("/api/budget/accounts/", {
+      naics: new PipeParam(["541511", "541512"]),
+      ordering: new CommaParam(["-fiscal_year", "enacted_ba"]),
+      fiscal_year__in: new CommaParam([2024, 2025]),
+      type: new RepeatedParam(["DEPARTMENT", "AGENCY"]),
+      empty: new PipeParam([]),
+    });
+
+    const search = new URL(calls[0]).searchParams;
+    expect(search.get("naics")).toBe("541511|541512");
+    expect(search.get("ordering")).toBe("-fiscal_year,enacted_ba");
+    expect(search.get("fiscal_year__in")).toBe("2024,2025");
+    expect(search.getAll("type")).toEqual(["DEPARTMENT", "AGENCY"]);
+    expect(search.has("empty")).toBe(false);
   });
 
   it("falls back to empty object when JSON parsing fails", async () => {
@@ -319,10 +383,86 @@ describe("HttpClient", () => {
   });
 });
 
+describe("HttpClient — retry policy", () => {
+  const failingClient = (status: number, headers: Record<string, string> = {}, body: unknown = { detail: "nope" }) => {
+    const calls: string[] = [];
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      retries: 3,
+      retryBackoffMs: 1,
+      fetchImpl: async (_url: string | URL, init?: RequestInit): Promise<any> => {
+        calls.push(String(init?.method));
+        return {
+          ok: false,
+          status,
+          headers: new Headers(headers),
+          async text() {
+            return JSON.stringify(body);
+          },
+        };
+      },
+    });
+    return { client, calls };
+  };
+
+  it.each([
+    ["POST", (c: HttpClient) => c.post("/api/resolve/", { name: "x" })],
+    ["PATCH", (c: HttpClient) => c.patch("/api/webhooks/alerts/a/", { name: "x" })],
+    ["DELETE", (c: HttpClient) => c.delete("/api/webhooks/alerts/a/")],
+  ])("never retries a %s", async (method, send) => {
+    const { client, calls } = failingClient(503);
+
+    await expect(send(client)).rejects.toBeInstanceOf(TangoAPIError);
+    expect(calls).toEqual([method]);
+  });
+
+  it("never retries a write after a network error", async () => {
+    let calls = 0;
+    const client = new HttpClient({
+      baseUrl: "https://example.test",
+      retries: 3,
+      retryBackoffMs: 1,
+      fetchImpl: async (): Promise<any> => {
+        calls += 1;
+        throw new TypeError("fetch failed");
+      },
+    });
+
+    await expect(client.post("/api/validate/", { type: "uei", value: "X" })).rejects.toBeInstanceOf(TangoAPIError);
+    expect(calls).toBe(1);
+  });
+
+  it("raises a 429 whose Retry-After exceeds 10 s at once, with the full wait", async () => {
+    const { client, calls } = failingClient(429, { "Retry-After": "3600" }, { detail: "Rate limit exceeded for daily." });
+
+    const err = (await client.get("/api/contracts/").catch((e: unknown) => e)) as TangoRateLimitError;
+
+    expect(err).toBeInstanceOf(TangoRateLimitError);
+    expect(err.waitInSeconds).toBe(3600);
+    expect(calls).toEqual(["GET"]);
+  });
+
+  it("raises a daily lockout at once from the body's wait_in_seconds", async () => {
+    const { client, calls } = failingClient(429, {}, { detail: "Rate limit exceeded for daily.", wait_in_seconds: 61080 });
+
+    const err = (await client.get("/api/contracts/").catch((e: unknown) => e)) as TangoRateLimitError;
+
+    expect(err.waitInSeconds).toBe(61080);
+    expect(calls).toEqual(["GET"]);
+  });
+
+  it("retries a 429 with no stated wait on the exponential backoff", async () => {
+    const { client, calls } = failingClient(429, {}, { detail: "Too many requests.", wait_in_seconds: null });
+
+    await expect(client.get("/api/contracts/")).rejects.toBeInstanceOf(TangoRateLimitError);
+    expect(calls).toHaveLength(4);
+  });
+});
+
 describe("HttpClient — structured 400 payloads", () => {
   it("a shape-error 400 surfaces issues and availableFields on the thrown error", async () => {
     const body = {
-      detail: "Invalid shape",
+      error: "Invalid shape",
       issues: [{ path: "tradeoff_process", reason: "unknown_field" }],
       available_fields: { fields: ["key", "piid"] },
     };
@@ -341,6 +481,8 @@ describe("HttpClient — structured 400 payloads", () => {
     const err = await client.get("/api/contracts/").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(TangoValidationError);
     const validation = err as TangoValidationError;
+    expect(validation.message).toBe("Invalid request parameters: Invalid shape");
+    expect(validation.detail).toBe("Invalid shape");
     expect(validation.issues).toEqual([{ path: "tradeoff_process", reason: "unknown_field" }]);
     expect(validation.availableFields).toEqual({ fields: ["key", "piid"] });
   });
@@ -373,17 +515,23 @@ describe("HttpClient — error reason on statuses without a dedicated error", ()
     expect(err.responseData).toEqual(body);
   });
 
-  it.each([
-    { error: "The 'psc' filter requires a Small plan or higher.", code: "tier_required" },
-    { detail: { error: "The 'psc' filter requires a Small plan or higher.", code: "tier_required" } },
-  ])("reads a tier gate's reason flat or nested under detail (%j)", async (body) => {
+  it("reads a tier gate's reason and code", async () => {
+    const body = {
+      error: "The 'psc' filter requires a Small plan or higher.",
+      code: "tier_required",
+      required_tier: "Small",
+      current_tier: "Free",
+      filter: "psc",
+      upgrade_url: "https://docs.makegov.com/getting-started/pricing/",
+    };
     const err = await rejectionFor(403, JSON.stringify(body));
 
     expect(err.message).toBe("API request failed with status 403: The 'psc' filter requires a Small plan or higher.");
+    expect([err.detail, err.code]).toEqual([body.error, "tier_required"]);
   });
 
   it("keeps the bare message for a JSON body with no reason", async () => {
-    const body = { code: "forbidden" };
+    const body = {};
     const err = await rejectionFor(403, JSON.stringify(body));
 
     expect(err.message).toBe("API request failed with status 403");

@@ -82,15 +82,15 @@ describe("TypeGenerator", () => {
     });
 
     it("leaves scalar naics_code (no parens) untouched on Contract", () => {
-      // Bare leaves keep returning the raw integer column value — only
-      // expands (parens present) are rewritten.
+      // Bare leaves keep returning the column value — only expands
+      // (parens present) are rewritten.
       const localGen = new TypeGenerator();
       const spec = parser.parse("key,naics_code");
       const model = localGen.generateModelDescriptor("Contract", spec);
       const naicsCode = model.fields.find((f) => f.field.name === "naics_code");
       expect(naicsCode).toBeDefined();
       expect(naicsCode?.nestedModel).toBeFalsy();
-      expect(naicsCode?.field.type).toBe("int");
+      expect(naicsCode?.field.type).toBe("str");
       // The canonical "naics" field must not sneak into the descriptor when
       // only the scalar form was requested.
       expect(model.fields.find((f) => f.field.name === "naics")).toBeUndefined();

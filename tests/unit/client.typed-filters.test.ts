@@ -78,7 +78,7 @@ describe("typed filters added through Tango API 5.8.0", () => {
     });
     const { path, params } = sent(urls);
     expect(path).toBe("/api/budget/accounts/");
-    expect(Object.fromEntries([...params.entries()].filter(([k]) => !["page", "limit"].includes(k)))).toEqual({
+    expect(Object.fromEntries([...params.entries()].filter(([k]) => !["page", "limit", "shape"].includes(k)))).toEqual({
       agency: "EPA",
       account_category: "budgetary",
       account_category__in: "budgetary,credit_financing",
@@ -119,7 +119,7 @@ describe("typed filters added in Tango API 5.10.0 and 5.11.0", () => {
   });
 });
 
-describe("typed filters the Tango API 5.20.0 contract lists", () => {
+describe("typed filters the Tango API 5.20.3 contract lists", () => {
   it("listOpportunities sends domain", async () => {
     const { client, urls } = makeClient();
     await client.listOpportunities({ domain: "sam" });

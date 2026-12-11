@@ -67,13 +67,13 @@ const AWARD: AssistanceAward = {
   period_of_performance: { start_date: "2026-10-16", current_end_date: "2028-08-31" },
 };
 
-const TRANSACTION: AssistanceTransaction = {
+const TRANSACTION = {
   key: "6938_693JF72440048_-NONE-_20.933_-NONE-",
   modification_number: null,
   transaction_date: "2026-10-16",
   action_type: "A1",
   obligated: 2003532.0,
-  action_date_fiscal_year: "2027",
+  action_date_fiscal_year: 2027,
   last_modified_date: "2026-10-19T17:21:07Z",
 };
 
@@ -170,12 +170,13 @@ describe("TangoClient: assistance award lists", () => {
 
   it("forwards the cursor and never sends page, since the lists are keyset-only", async () => {
     const { client, calls } = makeClient();
-    await client.listAssistanceLoans({ cursor: "WyIyMDI2LTEwLTE2Il0", page: 3, limit: 500 });
+    await client.listAssistanceLoans({ cursor: "WyIyMDI2LTEwLTE2Il0", limit: 500 });
 
     const p = url(calls).searchParams;
     expect(p.get("cursor")).toBe("WyIyMDI2LTEwLTE2Il0");
     expect(p.has("page")).toBe(false);
-    expect(p.get("limit")).toBe("100");
+    expect(p.get("limit")).toBe("500");
+    await expect(client.listAssistanceLoans({ page: 3 } as never)).rejects.toThrow("reads `cursor`, not `page`");
   });
 
   it("drops null and undefined filters instead of sending them", async () => {
@@ -199,10 +200,10 @@ describe("TangoClient: assistance award lists", () => {
     expect(row.award_date).toEqual(new Date("2026-10-16"));
     expect(row.obligated).toBe("2003532");
     expect(row.face_value_of_loan).toBe("0");
-    expect(row.assistance_type).toEqual({ code: "F001", description: "Grant" });
-    expect(row.period_of_performance).toEqual({ start_date: new Date("2026-10-16"), current_end_date: new Date("2028-08-31") });
+    expect(row.assistance_type).toEqual({ code: "F001", description: "Grant", extra: {} });
+    expect(row.period_of_performance).toEqual({ start_date: new Date("2026-10-16"), current_end_date: new Date("2028-08-31"), extra: {} });
     expect(row.recipient).toMatchObject({ uei: "EKPQAJKKV549", business_types: [{ code: "A", description: "State Government" }] });
-    expect((row.recipient as Record<string, unknown>).highest_owner).toEqual(AWARD.recipient?.highest_owner);
+    expect((row.recipient as Record<string, unknown>).highest_owner).toEqual({ ...AWARD.recipient?.highest_owner, extra: {} });
   });
 
   it("sends flat and joiner together and unflattens the response", async () => {
@@ -217,7 +218,7 @@ describe("TangoClient: assistance award lists", () => {
     const p = url(calls).searchParams;
     expect(p.get("flat")).toBe("true");
     expect(p.get("joiner")).toBe("__");
-    expect(page.results[0]).toEqual({ key: KEY, recipient: { uei: "EKPQAJKKV549" } });
+    expect(page.results[0]).toEqual({ key: KEY, recipient: { uei: "EKPQAJKKV549", extra: {} }, extra: {} });
   });
 
   it("rejects a contract field the AssistanceAward schema doesn't have", async () => {
@@ -251,7 +252,7 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(award.key).toBe(KEY);
   });
 
-  it("parses the transactions expand, keeping action_date_fiscal_year as served", async () => {
+  it("parses the transactions expand", async () => {
     const { client } = makeClient({ key: KEY, transactions: [TRANSACTION] });
     const award = await client.getAssistanceGrant(KEY, { shape: "key,transactions(*)" });
     const tx = (award.transactions as Array<Record<string, unknown>>)[0];
@@ -259,7 +260,32 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(tx.transaction_date).toEqual(new Date("2026-10-16"));
     expect(tx.last_modified_date).toEqual(new Date("2026-10-19T17:21:07Z"));
     expect(tx.obligated).toBe("2003532");
-    expect(tx.action_date_fiscal_year).toBe("2027");
+    expect(tx.action_date_fiscal_year).toBe(2027);
+  });
+
+  it("reads every field of the bare transactions leaf into AssistanceTransaction", async () => {
+    const leaf = {
+      ...TRANSACTION,
+      cfda_number: "20.939",
+      loan_subsidy_cost: 0.0,
+      award_amount_basis: "A01",
+      face_value_of_loan: 0.0,
+      initial_report_date: "2026-10-16T18:09:32Z",
+      assistance_type_code: "F001",
+      award_recipient_basis: "R01",
+      pragmatic_obligations: 2003532.0,
+      non_federal_funding_amount: 0.0,
+      correction_delete_indicator: null,
+      indirect_cost_federal_share_amount: 0.0,
+    };
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [{ key: KEY, transactions: [leaf] }] });
+    const page = await client.listAssistanceGrants({ shape: "key,transactions" });
+    const [tx] = page.results[0].transactions ?? [];
+
+    expect(tx.extra).toEqual({});
+    expect(tx.action_date_fiscal_year).toBe(2027);
+    expect(tx.initial_report_date).toEqual(new Date("2026-10-16T18:09:32Z"));
+    expect([tx.pragmatic_obligations, tx.face_value_of_loan]).toEqual(["2003532", "0"]);
   });
 
   it("URL-encodes the key", async () => {
@@ -268,19 +294,30 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect(url(calls).pathname).toBe("/api/assistance/other/A%2FB%20C/");
   });
 
-  it.each(GROUPS)("$tx pages /api/assistance/$group/{key}/transactions/ at 100 by default, capped at 500", async ({ group, tx }) => {
-    const body = { count: 1, next: null, previous: null, results: [{ ...TRANSACTION, action_date_fiscal_year: 2027 }] };
-    const { client, calls } = makeClient(body, body);
-    const page = await method(client, tx)(KEY);
-    await method(client, tx)(KEY, { page: 2, limit: 1000 });
+  it.each(GROUPS)(
+    "$tx pages /api/assistance/$group/{key}/transactions/ at 100 by default and passes a larger limit through",
+    async ({ group, tx }) => {
+      const body = { count: 1, next: null, previous: null, results: [{ ...TRANSACTION, action_date_fiscal_year: 2027 }] };
+      const { client, calls } = makeClient(body, body);
+      const page = await method(client, tx)(KEY);
+      await method(client, tx)(KEY, { page: 2, limit: 1000 });
 
-    expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/transactions/`);
-    expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "100" });
-    expect(Object.fromEntries(url(calls, 1).searchParams)).toEqual({ page: "2", limit: "500" });
-    expect((page.results as AssistanceTransaction[])[0]).toEqual({ ...TRANSACTION, action_date_fiscal_year: 2027 });
-  });
+      expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/transactions/`);
+      expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "100" });
+      expect(Object.fromEntries(url(calls, 1).searchParams)).toEqual({ page: "2", limit: "1000" });
+      const parsed: AssistanceTransaction = {
+        ...TRANSACTION,
+        action_date_fiscal_year: 2027,
+        transaction_date: new Date("2026-10-16"),
+        obligated: "2003532",
+        last_modified_date: new Date("2026-10-19T17:21:07Z"),
+        extra: {},
+      };
+      expect(page.results[0]).toEqual(parsed);
+    },
+  );
 
-  it.each(GROUPS)("$listings pages /api/assistance/$group/{key}/listings/, capped at 100", async ({ group, listings }) => {
+  it.each(GROUPS)("$listings pages /api/assistance/$group/{key}/listings/ and passes a larger limit through", async ({ group, listings }) => {
     const row = { cfda_number: "20.933", is_primary: true, obligated: 2003532.0, transactions_count: 1, first_action_date: "2026-10-16" };
     const body = { count: 1, next: null, previous: null, results: [row] };
     const { client, calls } = makeClient(body, body);
@@ -288,9 +325,9 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     await method(client, listings)(KEY, { limit: 250 });
 
     expect(url(calls).pathname).toBe(`/api/assistance/${group}/${KEY}/listings/`);
-    expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "25" });
-    expect(url(calls, 1).searchParams.get("limit")).toBe("100");
-    expect(page.results).toEqual([row]);
+    expect(Object.fromEntries(url(calls).searchParams)).toEqual({ page: "1", limit: "10" });
+    expect(url(calls, 1).searchParams.get("limit")).toBe("250");
+    expect(page.results).toEqual([{ ...row, obligated: "2003532", first_action_date: new Date("2026-10-16"), extra: {} }]);
   });
 
   it.each(GROUPS.flatMap(({ get, tx, listings }) => [get, tx, listings]))("%s rejects an empty key before issuing a request", async (name) => {

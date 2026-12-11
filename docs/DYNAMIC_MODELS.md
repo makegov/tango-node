@@ -58,7 +58,7 @@ const model = gen.generateModelDescriptor("Contract", spec);
 
 ### ModelFactory
 
-Takes a descriptor + raw API JSON and produces typed shaped objects. The TangoClient now uses this pipeline automatically after fetching data.
+Takes a shape and raw API JSON and produces parsed objects; with no shape (`null`), it parses the object against the model's whole schema. The client runs every model-returning response through it, after rebuilding a `flat` response with the caller's `joiner`.
 
 ```ts
 import { TangoClient } from "@makegov/tango-node";
@@ -107,7 +107,7 @@ const shaped = factory.createOne("Contract", spec, {
 
 ## Type Safety
 
-Node SDK enforces shape correctness at runtime and guarantees nested structures. The client materializes responses through ModelFactory, so the shape schema is applied automatically. TypeScript interfaces are not codegenerated per shape at build time; the SDK exports lightweight model interfaces in `@makegov/tango-node/models` for convenience.
+The client validates a shape against the schema registry before sending it, and parses every response that returns a model through ModelFactory, so dates and decimals arrive the way the model types them whether or not a shape was sent. TypeScript interfaces are not generated per shape; each list and get method returns its resource's model from `@makegov/tango-node/models`, with every field optional, and a key the shape didn't name is kept rather than dropped.
 
 ---
 

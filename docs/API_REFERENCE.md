@@ -15,6 +15,31 @@ import type { Contract } from "@makegov/tango-node/models";
 
 All methods are async and return Promises.
 
+A filter given as a string goes out verbatim, so `"A|B"` reaches the API as typed. A typed filter takes a list (its type says `string | string[]`) exactly when the API reads several values, and the list is encoded the way the API reads it: OR filters joined with `|`, `ordering`, `listOpportunities()`'s `domain`, metrics `group_by`, and the budget `*__in` filters joined with commas, and `listOrganizations()`'s `type` as repeated keys. A filter the API reads as one value, such as `piid` or a date, takes one value.
+
+A filter passed through an options object's index signature (one the SDK doesn't type yet) must be a string, number, or boolean. A boolean goes out as `true` or `false` and a number in plain decimal (`1000000000000000000000`, never `1e+21`); `NaN`, `Infinity`, a `Date`, an object, and a plain array throw `TangoValidationError`. To send a list there, wrap it in the encoding the API reads, since the SDK can't know it:
+
+```ts
+import { CommaParam, PipeParam, RepeatedParam } from "@makegov/tango-node";
+
+await client.listEntities({ some_new_filter: new PipeParam(["a", "b"]) }); // some_new_filter=a|b
+```
+
+Every list and get method of a shaped resource returns that resource's model from `@makegov/tango-node/models` (`Contract`, `Entity`, `Opportunity`, and so on), wrapped in `PaginatedResponse` for lists. See [Typed models](#typed-models).
+
+## Default shapes
+
+When you pass no `shape`, the client's `defaultShapeMode` picks what a shaped method sends:
+
+- `"minimal"` (the default) sends the method's `ShapeConfig` preset, a short field list ([`SHAPES.md`](SHAPES.md#shapeconfig-presets) lists each method's).
+- `"api_default"` sends no shape, so the API applies its own default fields; the client still parses the response against the resource's schema.
+
+```ts
+const client = new TangoClient({ defaultShapeMode: "api_default" }); // or "minimal", the default
+```
+
+Per call, `shape: "..."` is always sent, whatever the mode, and `shape: ""` sends none in either mode.
+
 ---
 
 ## Agencies
@@ -24,31 +49,34 @@ All methods are async and return Promises.
 List federal departments and subagencies.
 
 ```ts
-const resp = await client.listAgencies({ page: 1, limit: 25 });
+const resp = await client.listAgencies({ search: "defense", page: 1, limit: 25 });
 ```
 
 #### Parameters
 
-| Name    | Type     | Description                                 |
-| ------- | -------- | ------------------------------------------- |
-| `page`  | `number` | Page number (default 1).                    |
-| `limit` | `number` | Max results per page (default 25, max 100). |
+| Name     | Type     | Description                                                |
+| -------- | -------- | ---------------------------------------------------------- |
+| `search` | `string` | Search agencies by name, abbreviation, or code.            |
+| `page`   | `number` | Page number (default 1).                                   |
+| `limit`  | `number` | Max results per page (default 25; the API caps it at 100). |
+
+It also takes `shape`, `flat`, `flatLists`, and `joiner` (see [Shapes](SHAPES.md)). It sends no default shape, so with none the API returns its own default: `code`, `name`, `abbreviation`, and `department(name,code)`.
 
 #### Returns (Agencies)
 
-`PaginatedResponse<AgencyLike>`
+`PaginatedResponse<Agency>`
 
 ---
 
-### `getAgency(code)`
+### `getAgency(code, options?)`
 
 Fetch a single agency by its code.
 
 ```ts
-const agency = await client.getAgency("2000");
+const agency = await client.getAgency("2000", { shape: "code,name,abbreviation" });
 ```
 
-Returns a shaped Agency object. Responses are materialized via the dynamic model pipeline (dates parsed, nested objects built).
+Takes `shape`, `flat`, `flatLists`, and `joiner`. Returns the agency (`code`, `name`, `abbreviation`, `department`).
 
 ---
 
@@ -122,16 +150,23 @@ Pagination + shaping options:
 shape: string,
 flat: boolean,
 flatLists: boolean,
-page: number,
 limit: number,
-cursor: string,  // mutually exclusive with `page` — if provided, `page` is ignored
+cursor: string,  // from the previous page's `cursor`
 ```
 
-Contracts support both **page-based** and **cursor-based** pagination. Use `cursor` for deep pagination (faster and more stable on large result sets); use `page` for small offsets or when you need to jump to a specific page. `page` and `cursor` are mutually exclusive — if you pass `cursor`, the SDK ignores `page`.
+The contract list is keyset-paginated: pass the previous page's `cursor`, or walk it with `iterateContracts()`. It reads no `page`, so `page` is a type error and throws `TangoValidationError` at runtime. The `filters` bag is for filters only: a `page`, `cursor`, `limit`, or shaping key in it throws, naming the option to pass instead.
 
 #### Returns (Contracts)
 
 `PaginatedResponse<Contract>` materialized according to the requested shape. Date/datetime fields are parsed, decimals normalized to strings, nested recipients, agencies, and locations are objects.
+
+### `getContractTransactions(key, options?)`
+
+```ts
+const tx = await client.getContractTransactions("CONTRACT_KEY", { page: 2 });
+```
+
+Page-numbered and unshaped: takes `page` and `limit` (the API caps it at 500) and sends nothing else, since the API rejects a `shape` on transactions. Rows are `AwardTransaction`, the type an award's `transactions` expand holds too: `transaction_date` a `Date`, `obligated` a decimal string, and `action_type` a `CodeDescription` (the expand sends only the code, so its `description` is absent there).
 
 ---
 
@@ -153,7 +188,7 @@ const resp = await client.listVehicles({
 Supported parameters:
 
 - `search` (vehicle-level full-text search)
-- `page`, `limit` (max 100)
+- `page`, `limit` (the API caps `limit` at 100)
 - `shape`, `flat`, `flatLists`
 
 Company counts (on both the list and detail defaults; neither is orderable or filterable):
@@ -180,8 +215,11 @@ Notes:
 ```ts
 const awardees = await client.listVehicleAwardees("00000000-0000-0000-0000-000000000001", {
   shape: ShapeConfig.VEHICLE_AWARDEES_MINIMAL,
+  search: "booz",
 });
 ```
+
+`search` narrows the awardees by full-text search.
 
 ---
 
@@ -226,11 +264,15 @@ const awards = await client.listIdvAwards("SOME_IDV_KEY", { limit: 25 });
 const children = await client.listIdvChildIdvs({ key: "SOME_IDV_KEY", limit: 25 });
 ```
 
+`key` names the parent IDV and picks the route, so the API's `key` filter, a child IDV's own award key, is the `idv_key` option.
+
 ### `listIdvTransactions(key, options?)`
 
 ```ts
-const tx = await client.listIdvTransactions("SOME_IDV_KEY", { limit: 100 });
+const tx = await client.listIdvTransactions("SOME_IDV_KEY", { page: 2, limit: 100 });
 ```
+
+Page-numbered: takes `page` and `limit` (default 100; the API caps it at 500), and nothing else; a `cursor` throws `TangoValidationError`, since the route never read it. Rows are `AwardTransaction`, as from `getContractTransactions()`.
 
 ---
 
@@ -298,10 +340,10 @@ It works on notices too, and like every attachment field it must be named, e.g. 
 
 **eBuy and combined rows.** Rows from the eBuy listing (`domain` set to `ebuy` or `sam,ebuy`) come back as `EbuyOpportunityRecord`.
 The API ignores `shape` for them and always sends the same keys: `domain` (always `"ebuy"`), `request_id`, `request_type`, `title`, `description`, `set_aside_type`, `contract_type`, `award_method`, `reference_number`, `buyer_name`, `buyer_department`, `buyer_agency`, `posted_at`, and `closes_at`.
-Every one except `domain` can be `null`, `posted_at` and `closes_at` stay ISO 8601 strings as on `EbuyRequestRecord`, and a key the API adds later stays on the row under its own name.
-When the combined listing returns SAM rows, the API doesn't apply `shape` to them either, so they come back as the plain object the API sent, with `domain: "sam"` and fields outside the shape, such as `notice_id`, intact.
+Every one except `domain` can be `null`; the client parses `posted_at` and `closes_at` to `Date`, as on `EbuyRequestRecord`, and puts a key the API adds later in `extra`.
+When the combined listing returns SAM rows, the API doesn't apply `shape` to them either, so the client parses them against the whole `Opportunity` schema; `domain: "sam"` and other keys `Opportunity` doesn't declare, such as `notice_id`, are in `extra`.
 A row with no `domain` key is shaped exactly as before.
-The declared row type stays `Record<string, unknown>`; `isEbuyOpportunity(row)` narrows a row to `EbuyOpportunityRecord`.
+The declared row type is `Opportunity | EbuyOpportunityRecord`; `isEbuyOpportunity(row)` narrows a row to `EbuyOpportunityRecord`, and the other branch to `Opportunity`.
 `upstreamWarnings` on the page lists the parts of a combined listing the API couldn't include in it (see [Pagination](#pagination)).
 `domain=ebuy` needs eBuy access (a linked GSA Schedule contract): without it the API returns 403, and where eBuy isn't enabled it returns 400.
 
@@ -339,6 +381,8 @@ They require Tango API 5.9.0; name them in `shape`, e.g. `shape: "notice_id,titl
 
 The canonical agency/department/office hierarchy. `level` filters by hierarchy depth: `1` = department, `2` = agency, `3` = sub-agency, and so on.
 
+`type` takes one organization type (`DEPARTMENT`, `AGENCY`, `OFFICE`, …) or an array of them, which goes out as repeated `type` keys, the only form this filter reads; a `|`-joined string matches nothing.
+
 ```ts
 const orgs = await client.listOrganizations({
   level: 1, // 1 = department, 2 = agency, 3 = sub-agency, …
@@ -348,7 +392,7 @@ const orgs = await client.listOrganizations({
 });
 ```
 
-### `getOrganization(identifier)`
+### `getOrganization(identifier, options?)`
 
 ```ts
 const org = await client.getOrganization("ORG_KEY");
@@ -360,11 +404,13 @@ const org = await client.getOrganization("ORG_KEY");
 const offices = await client.listOffices({ search: "acquisitions" });
 ```
 
-### `getOffice(code)`
+### `getOffice(code, options?)`
 
 ```ts
 const office = await client.getOffice("4732XX");
 ```
+
+Takes `shape`, `flat`, `flatLists`, and `joiner`; with no `shape`, the API returns its own default.
 
 ### `listDepartments(options?)`
 
@@ -374,11 +420,13 @@ const office = await client.getOffice("4732XX");
 const depts = await client.listDepartments({ page: 1, limit: 25 });
 ```
 
-### `getDepartment(code)`
+### `getDepartment(code, options?)`
 
 ```ts
 const dept = await client.getDepartment("097");
 ```
+
+Takes `shape`, `flat`, `flatLists`, and `joiner`; with no `shape`, the API returns its own default.
 
 ---
 
@@ -394,7 +442,7 @@ Uses **keyset pagination** (`cursor` + `limit`).
 const otas = await client.listOtas({ limit: 25, awarding_agency: "4700" });
 ```
 
-### `getOta(key)`
+### `getOta(key, options?)`
 
 ```ts
 const ota = await client.getOta("OTA_KEY");
@@ -414,7 +462,7 @@ Uses **keyset pagination** (`cursor` + `limit`).
 const otidvs = await client.listOtidvs({ limit: 25 });
 ```
 
-### `getOtidv(key)`
+### `getOtidv(key, options?)`
 
 ```ts
 const otidv = await client.getOtidv("OTIDV_KEY");
@@ -426,6 +474,8 @@ const otidv = await client.getOtidv("OTIDV_KEY");
 const awards = await client.listOtidvAwards("OTIDV_KEY", { limit: 25 });
 ```
 
+Uses **keyset pagination** (`cursor` + `limit`), like `listOtas()` and `listOtidvs()`; none of the three sends `page`.
+
 ---
 
 ## Subawards
@@ -434,7 +484,49 @@ const awards = await client.listOtidvAwards("OTIDV_KEY", { limit: 25 });
 
 ```ts
 const subs = await client.listSubawards({ prime_uei: "ABC123DEF456", limit: 25 });
+const sub = await client.getSubaward("SUBAWARD_KEY", { shape: "award_key,subaward_details(amount)" });
 ```
+
+`getSubaward(key, options?)` takes `shape`, `flat`, `flatLists`, and `joiner`, like the other detail methods.
+
+---
+
+## Subgrants
+
+Subawards reported under federal grants and cooperative agreements, from USAspending.
+
+### `listSubgrants(options?)` / `getSubgrant(key, options?)`
+
+```ts
+const subgrants = await client.listSubgrants({ prime_uei: "PRIMEUEI1234", fiscal_year: 2025 });
+const report = await client.getSubgrant(subgrants.results[0].key as string);
+```
+
+`getSubgrant()` takes the report UUID and answers retired reports too.
+
+### Per-award and per-entity lists
+
+- `listAssistanceGrantSubgrants(key, options?)`, `listAssistanceLoanSubgrants(key, options?)`, `listAssistanceDirectPaymentSubgrants(key, options?)`, `listAssistanceOtherSubgrants(key, options?)`: the subgrants under one prime assistance award, by the award's `key` (a retired key still resolves).
+- `listEntitySubgrants(uei, options?)`: the subgrants an entity received, by the subgrantee's UEI.
+
+#### Parameters (subgrants)
+
+Every list takes the same options (`ListSubgrantsOptions`), and the API rejects any other param with a 400:
+
+| Name                                       | Type               | Description                                                                                                 |
+| ------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `assistance_listing`                       | `string`           | The prime award's assistance listing (CFDA) number, e.g. `12.300`.                                          |
+| `award_key`                                | `string`           | The prime award's key.                                                                                      |
+| `fain`                                     | `string`           | The prime award's FAIN, case-insensitive.                                                                   |
+| `fiscal_year` / `_gte` / `_lte`            | `number \| string` | Fiscal year, exact or bounded.                                                                              |
+| `include_retired`                          | `boolean`          | Include reports USAspending has retired; a list hides them otherwise.                                       |
+| `key`                                      | `string`           | Subgrant report UUID. OR several with `\|`.                                                                 |
+| `prime_assistance_group`                   | `string`           | `grant`, `loan`, `direct_payment`, or `other`. OR several with `\|`.                                        |
+| `prime_uei` / `sub_uei`                    | `string`           | The prime awardee's or the subgrantee's UEI.                                                                |
+| `recipient`                                | `string`           | Search by recipient, at least 2 characters.                                                                 |
+| `ordering`                                 | `string`           | `last_modified_date` or `-last_modified_date`.                                                              |
+
+The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. Every list and `getSubgrant()` default to `ShapeConfig.SUBGRANTS_MINIMAL` (`award_key,prime_recipient(uei,display_name),subgrant_recipient(uei,display_name)`), and rows come back typed as `Subgrant`, with dates parsed. Each list has an `iterate*` twin, e.g. `iterateSubgrants()` and `iterateEntitySubgrants(uei)`.
 
 ---
 
@@ -469,7 +561,7 @@ for (const award of grants.results) {
 const next = await client.listAssistanceGrants({ cfda_number: "93.778", cursor: grants.cursor });
 ```
 
-The lists are cursor-paginated: pass the previous page's `cursor`, or walk them with `iterateAssistanceGrants()` / `iterateAssistanceLoans()` / `iterateAssistanceDirectPayments()` / `iterateAssistanceOther()`. `page` is not accepted. `limit` caps at 100. Every list defaults to `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`, the API's own default shape.
+The lists are cursor-paginated: pass the previous page's `cursor`, or walk them with `iterateAssistanceGrants()` / `iterateAssistanceLoans()` / `iterateAssistanceDirectPayments()` / `iterateAssistanceOther()`. `page` is a type error and throws `TangoValidationError`. The API caps `limit` at 100. Every list defaults to `ShapeConfig.ASSISTANCE_AWARDS_MINIMAL`, the API's own default shape.
 
 #### Parameters (financial-assistance awards)
 
@@ -519,7 +611,7 @@ const transactions = await client.listAssistanceGrantTransactions("ASST_NON_693J
 const listings = await client.listAssistanceGrantListings("ASST_NON_693JF72440048_069");
 ```
 
-An award's transactions, latest first, and its money broken out by assistance listing, primary listing first. Both are page-numbered (`page`, `limit`) and unshaped: rows come back as the API sends them, typed `AssistanceTransaction` and `AssistanceAwardListing`. Transactions default to 100 per page and cap at 500; listings default to 25 and cap at 100.
+An award's transactions, latest first, and its money broken out by assistance listing, primary listing first. Both are page-numbered (`page`, `limit`) and unshaped; rows come back typed `AssistanceTransaction` and `AssistanceAwardListing`, with dates parsed and money as decimal strings. Transactions default to 100 per page and cap at 500; listings default to 25 and cap at 100.
 
 ---
 
@@ -579,7 +671,7 @@ const requests = await client.listEbuyRequests({
 | `close_date_after` / `_before` | `string` | `YYYY-MM-DD`, inclusive.                                                                                                                   |
 | `ordering`                     | `string` | `issue_date` (default `-issue_date`), `close_date`, `last_seen`, or `modified`; prefix `-` for descending.                                 |
 
-Every filter except `contract_number` and the date bounds accepts `|` for OR. The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. The default list shape is `rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency,buyer_agency_code,reference_number,issue_date,close_date,attachment_count,link_count,last_seen`.
+Every filter except `contract_number` and the date bounds accepts `|` for OR. The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply. The default list shape is `ShapeConfig.EBUY_REQUESTS_MINIMAL`: `rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency,buyer_agency_code,reference_number,issue_date,close_date,attachment_count,link_count,last_seen`.
 
 Three properties of the data worth knowing:
 
@@ -596,7 +688,7 @@ for (const attachment of request.attachments ?? []) {
 }
 ```
 
-Returns an `EbuyRequestRecord`. The default shape is every field plus `organization(*)` (the buying office, in the same shape as other resources' awarding office) and `attachments(*)`. A request outside your contract scope throws `TangoNotFoundError`, the same as an id that does not exist.
+Returns an `EbuyRequestRecord`. The default shape, `ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE`, is every field plus `organization(*)` (the buying office, in the same shape as other resources' awarding office) and each attachment's fields other than `extracted_text`. A request outside your contract scope throws `TangoNotFoundError`, the same as an id that does not exist.
 
 **Reading a document's text — `attachments(extracted_text)`** (Tango API 5.9.1+):
 
@@ -650,7 +742,7 @@ const protests = await client.listProtests({ source_system: "gao", limit: 25 });
 
 `naics_code` is a typed filter sent to the API verbatim (it is **not** remapped to `naics`, unlike the contracts alias).
 
-### `getProtest(caseId)`
+### `getProtest(caseId, options?)`
 
 ```ts
 const protest = await client.getProtest("CASE_UUID");
@@ -691,7 +783,7 @@ const appeals = await client.listContractAppeals({
 
 `rank` ordering is only meaningful with a non-empty `search`. The standard `page` / `limit` / `shape` / `flat` / `flatLists` / `joiner` options apply.
 
-Without a `shape` the API returns a core subset of the decision, so name the rest explicitly when you need it. `decision_text` is served on the Enterprise tier only, and below it the key is **absent rather than null** — test for presence, not for a nullish value.
+The list defaults to `ShapeConfig.CONTRACT_APPEALS_MINIMAL` and `getContractAppeal()` to `ShapeConfig.CONTRACT_APPEALS_COMPREHENSIVE`, the API's own defaults, so name other fields in `shape` when you need them. `decision_text` is served on the Enterprise tier only, and below it the key is **absent rather than null** — test for presence, not for a nullish value.
 
 ### `getContractAppeal(uuid, options?)`
 
@@ -844,7 +936,7 @@ Alerts: create one with `createWebhookAlert({ query_type: "award_announcement", 
 const investments = await client.listItDashboard({ search: "cloud", limit: 25 });
 ```
 
-### `getItDashboard(uii)`
+### `getItDashboard(uii, options?)`
 
 ```ts
 const investment = await client.getItDashboard("023-000001234");
@@ -921,9 +1013,11 @@ const account = await client.getBudgetAccount("ACCOUNT_ID");
 Quarterly lifecycle history and top recipients for one account.
 
 ```ts
-const quarters = await client.getBudgetAccountQuarters("ACCOUNT_ID");
-const recipients = await client.getBudgetAccountRecipients("ACCOUNT_ID");
+const quarters = await client.getBudgetAccountQuarters("ACCOUNT_ID", { tas: "075-0512", page: 2 });
+const recipients = await client.getBudgetAccountRecipients("ACCOUNT_ID", { funding_organization_id: "ORG_UUID" });
 ```
+
+Both are page-numbered (`page`, `limit`). `tas` narrows quarters to one Treasury Account Symbol; `funding_organization_id` narrows recipients to one funding office. Each returns a `BudgetAccountPage` whose `federalAccountSymbol` and `fiscalYear` name the account-year, and whose rows are `BudgetAccountQuarter` and `BudgetAccountRecipient`, amounts as decimal strings; a recipient row's `contracts` holds its largest contracts, and when that list was cut `contracts_truncated` is `true` and `piids` names every contract.
 
 ---
 
@@ -982,7 +1076,7 @@ const open = await client.listSledOpportunities({
 });
 ```
 
-Typed filters: `state`, `jurisdiction`, `status`, `active`, `agency`, `solicitation_number`, `solicitation_type`, `has_documents`, `revision_kind`, `naics`, `nigp`, `unspsc`, `category`, `category_code`, `posted_after` / `posted_before`, `response_deadline_after` / `response_deadline_before`, `first_seen_after` / `first_seen_before`, `change_seen_after`, `modified_after` / `modified_before`, `platform`, `native_id`, `external_id`, `search`, `ordering`.
+Typed filters: `state`, `jurisdiction`, `status`, `active`, `agency`, `solicitation_number`, `solicitation_type`, `has_documents`, `revision_kind`, `naics`, `nigp`, `unspsc`, `category`, `category_code`, `posted_after` / `posted_before`, `response_deadline_after` / `response_deadline_before`, `first_seen_after` / `first_seen_before`, `change_seen_after`, `modified_after` / `modified_before`, `platform`, `native_id`, `external_id`, `search`, `ordering`, and `verbose`. `verbose: true` returns the API's wider verbose default fields. The API reads it only when no shape is sent, so the SDK sends no default shape with it, and `verbose` together with a `shape` throws `TangoValidationError`.
 
 **Two defaults to know before your first call:**
 
@@ -1025,22 +1119,26 @@ Searching document text and reading it are separate. `search` matches inside att
 const revisions = await client.listSledOpportunityRevisions(id, { kind: "deadline_change" });
 ```
 
-Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`.
+Typed filters: `kind`, `source_declared`, `observed_after` / `observed_before`, plus `page` and `limit`.
+
+The route is not shaped: it takes no `shape`, `flat`, `flatLists`, or `joiner`, and passing one throws `TangoValidationError`. Returns `PaginatedResponse<SledOpportunityRevision>`; each row carries `observed_at` (parsed to a `Date`), `sequence`, `kind`, `changed_fields`, `changes`, and `source_declared`.
 
 `observed_at` is the scrape that saw the change, not the date the agency made it. No state portal emits amendment notices, so `kind` is Tango's inference from the diff on about 95% of revisions, resolution is that state's crawl cadence, and history starts when Tango began reading the jurisdiction rather than when the solicitation was posted.
 
-Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) needs a Small plan, which is why it is left out of `SLED_REVISIONS_MINIMAL`; `changed_fields` is in the default and available at every plan.
+Unlike the `revisions(*)` expand, this route serves `enrichment` rows — Tango's own detail fetch filling in coverage rather than an agency amendment. Pass `kind: "enrichment"` for only those. `changes` (the per-field before and after) is present only on a Small plan and above; `changed_fields` is available at every plan.
+
+`changes` is a `SledRevisionChanges` keyed by the fields that moved, each a `{ from, to }` pair: text fields as strings, `due_date` and `posted_date` as `Date`s, and `category_codes` as sorted code lists. A `description` over 500 characters comes as a `SledRevisionTruncatedText` (its first 500 characters and the full `length`) instead of a string, and `files` is `{ added, removed, replaced }` lists of document paths.
 
 ### `getSledCoverage()`
 
 ```ts
 const coverage = await client.getSledCoverage();
-for (const row of coverage.states as Array<Record<string, unknown>>) {
-  console.log(row.state, row.total_count, row.by_status, row.last_change_observed_at);
+for (const row of coverage.states ?? []) {
+  console.log(row.state, row.total_count, row.by_status?.open, row.last_change_observed_at);
 }
 ```
 
-**Call this before treating a per-state count as market size.** A thin result for a state is at least as likely to be a portal Tango does not read as a quiet market, and that is the ambiguity this endpoint exists to resolve. Every state row carries all five status buckets whether or not they have rows, so a total and two buckets never invite subtraction. Takes no parameters and is neither shaped nor paginated.
+**Call this before treating a per-state count as market size.** A thin result for a state is at least as likely to be a portal Tango does not read as a quiet market, and that is the ambiguity this endpoint exists to resolve. Every state row carries all five status buckets whether or not they have rows, so a total and two buckets never invite subtraction. Takes no parameters and is neither shaped nor paginated. Returns a `SledCoverage`, with `generated_at` and each state's `last_change_observed_at` as `Date`s.
 
 ### `listSledForecasts(options?)` / `getSledForecast(forecastId, options?)`
 
@@ -1132,7 +1230,7 @@ const lcats = await client.listIdvLcats("GS-00F-XXXX", { limit: 25 });
 
 ### `listMetrics(options)`
 
-List metrics for a NAICS code, PSC code, or entity. `ownerType`, `ownerId`, `months`, and `periodGrouping` are all required.
+List metrics for a NAICS code, PSC code, or entity. `ownerType`, `ownerId`, `months`, and `periodGrouping` (`year`, `quarter`, or `month`) are all required.
 
 ```ts
 const metrics = await client.listMetrics({
@@ -1140,39 +1238,55 @@ const metrics = await client.listMetrics({
   ownerId: "541511",
   months: 12,
   periodGrouping: "month",
+  group_by: ["agency"],
+  fiscal_year: true,
 });
 ```
 
-### `getNaicsMetrics(code, months, periodGrouping)`
+Every metrics method takes the same three query options (`MetricsQueryOptions`), and sends nothing else:
+
+| Name          | Type                 | Description                                                                                            |
+| ------------- | -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `group_by`    | `string \| string[]` | Fields to group by; an array goes out comma-separated. The API skips rolling averages when this is set. |
+| `fiscal_year` | `boolean`            | `true` buckets periods by federal fiscal year rather than calendar year.                               |
+| `rolling`     | `boolean`            | `true` adds rolling averages.                                                                          |
+
+### `getNaicsMetrics(code, months, periodGrouping, options?)`
 
 ```ts
-const m = await client.getNaicsMetrics("541511", 12, "month");
+const m = await client.getNaicsMetrics("541511", 12, "month", { rolling: true });
+m.naics_code?.description; // the NAICS code the rows aggregate
+m.results?.[0].awards_obligated; // a decimal string
 ```
 
-### `getPscMetrics(code, months, periodGrouping)`
+Every metrics method returns a `MetricsResponse`: `count`, `description`, the owner under `naics_code`, `psc_code`, or `recipient`, and `results`, one `MetricsRow` per period, latest first. A row carries `year` plus `month` or `quarter`, `awards_obligated` and `awards_count` (and `subawards_obligated` and `subawards_count` for an entity), `agency` or `department` codes with that `group_by`, and `rolling_avg` with `rolling`.
+
+### `getPscMetrics(code, months, periodGrouping, options?)`
 
 ```ts
-const m = await client.getPscMetrics("D302", 12, "month");
+const m = await client.getPscMetrics("D302", 12, "month", { group_by: "agency" });
 ```
 
-### `getEntityMetrics(uei, months, periodGrouping)`
+### `getEntityMetrics(uei, months, periodGrouping, options?)`
 
 ```ts
-const m = await client.getEntityMetrics("ABCDEF123456", 12, "month");
+const m = await client.getEntityMetrics("ABCDEF123456", 12, "month", { fiscal_year: true });
 ```
 
 ---
 
 ## Reference Lookups
 
-### `listNaics(options?)` / `getNaics(code)`
+Every list and detail method here takes `shape`, `flat`, `flatLists`, and `joiner`; the lists also take `page` and `limit`.
+
+### `listNaics(options?)` / `getNaics(code, options?)`
 
 ```ts
 const naics = await client.listNaics({ search: "software" });
 const code = await client.getNaics("541511");
 ```
 
-### `listPsc(options?)` / `getPsc(code)`
+### `listPsc(options?)` / `getPsc(code, options?)`
 
 ```ts
 const psc = await client.listPsc({ has_awards: true });
@@ -1181,21 +1295,21 @@ const code = await client.getPsc("D302");
 
 `has_awards: true` restricts the list to PSC codes that actually appear on awards.
 
-### `listMasSins(options?)` / `getMasSin(sin)`
+### `listMasSins(options?)` / `getMasSin(sin, options?)`
 
 ```ts
 const sins = await client.listMasSins();
 const sin = await client.getMasSin("54151S");
 ```
 
-### `listAssistanceListings(options?)` / `getAssistanceListing(number)`
+### `listAssistanceListings(options?)` / `getAssistanceListing(number, options?)`
 
 ```ts
 const listings = await client.listAssistanceListings();
 const listing = await client.getAssistanceListing("10.310");
 ```
 
-### `listBusinessTypes(options?)` / `getBusinessType(code)`
+### `listBusinessTypes(options?)` / `getBusinessType(code, options?)`
 
 ```ts
 const types = await client.listBusinessTypes();
@@ -1215,7 +1329,9 @@ const result = await client.resolve({ name: "Lockheed Martin", target_type: "ent
 // result.candidates[0].display_name, result.count
 ```
 
-Required fields: `name`, `target_type` (`"entity"` | `"organization"`).
+Required fields: `name`, `target_type` (`"entity"` | `"organization"`). Optional: `state`, `city`, `context`. The SDK posts only these five fields, since the API rejects any other body field.
+
+Returns a `ResolveResult`: `candidates`, best first, and their `count`. Each `ResolveCandidate` has `identifier` (the entity's UEI or the organization's key) and `display_name`; `match_tier` (`"high"`, `"medium"`, or `"low"`) comes only on a Pro plan and above. The Free plan gets up to 3 candidates and Pro and above up to 5.
 
 ### `validate(input)`
 
@@ -1227,9 +1343,13 @@ const result = await client.validate({ type: "uei", value: "ABCDEF123456" });
 
 Required fields: `type` (`"piid"` | `"solicitation"` | `"uei"`), `value`.
 
+Returns a `ValidateResult`: `result` is `"valid"`, `"not_valid"`, or `"low_confidence"` (plausible but no named pattern matched; solicitations only), `type` and `value` echo the input (`value` trimmed and cut to 100 characters), and `errors`, sent only for a PIID, is a list of strings, one per problem.
+
 ---
 
 ## Entity Sub-resources
+
+`listEntityContracts()`, `listEntityIdvs()`, `listEntityOtas()`, and `listEntityOtidvs()` use **keyset pagination** (`cursor` + `limit`, never `page`), as do the two agency contract lists below.
 
 ### `listEntityContracts(uei, options?)`
 
@@ -1246,8 +1366,18 @@ const idvs = await client.listEntityIdvs("ABCDEF123456");
 ### `listEntitySubawards(uei, options?)` / `listEntityLcats(uei, options?)`
 
 ```ts
-const subawards = await client.listEntitySubawards("ABCDEF123456");
+const subawards = await client.listEntitySubawards("ABCDEF123456", { fiscal_year: 2025, prime_uei: "PRIMEUEI1234" });
 ```
+
+`listEntitySubawards()` takes the subaward filters `award_key`, `awarding_agency`, `funding_agency`, `fiscal_year` (and `_gte` / `_lte`), `prime_uei`, `sub_uei`, `recipient`, and `ordering`, plus the shaping options.
+
+### `getEntityBudgetFlows(uei, options?)`
+
+```ts
+const flows = await client.getEntityBudgetFlows("ABCDEF123456", { fiscal_year: 2025, page: 1, limit: 25 });
+```
+
+The federal accounts that paid this entity, with budget context, largest `contract_obligated` first. Returns an `EntityBudgetFlowsPage` of `EntityBudgetFlow` rows, whose `uei` and `fiscalYear` echo the request (`fiscalYear` is `null` without a `fiscal_year` filter), like the pages of `getBudgetAccountQuarters()` and `getBudgetAccountRecipients()`. Options: `fiscal_year`, `page`, and `limit` (default 25).
 
 ---
 
@@ -1267,41 +1397,35 @@ const contracts = await client.listAgencyFundingContracts("4700", { limit: 25 })
 
 ---
 
-## Opportunities (attachments)
-
-### `searchOpportunityAttachments(options)`
-
-Semantic search over opportunity attachments. `q` is required.
-
-```ts
-const results = await client.searchOpportunityAttachments({
-  q: "cybersecurity",
-  topK: 10, // max results (optional)
-  includeExtractedText: false, // include raw extracted text (optional)
-});
-```
-
-| Name                   | Type      | Description                            |
-| ---------------------- | --------- | -------------------------------------- |
-| `q`                    | `string`  | **Required.** Search query.            |
-| `topK`                 | `number`  | Maximum number of results to return.   |
-| `includeExtractedText` | `boolean` | Whether to include raw extracted text. |
-
----
-
 ## Async Iteration
 
-All list methods can be iterated page-by-page via the generic `iterate()` helper or the named convenience wrappers.
+Every paginated list method can be walked to the end, serially, through the generic `iterate()` helper or a named `iterate*` wrapper. Each starts at the `page` or `cursor` you pass, if any, then follows the response's `next` URL, reading `page` on page-numbered routes and `cursor` on keyset routes, keeps every other option you passed (`limit` included) on each page, and stops when `next` is null.
 
-### `iterate(method, options?)`
+### `iterate(method, options?)` / `iterate(method, parentId, options?)`
 
 ```ts
 for await (const contract of client.iterate("listContracts", { awarding_agency: "9700" })) {
   console.log(contract.piid);
 }
+
+// A sub-resource list takes its parent id first, as the list method does.
+for await (const contract of client.iterate("listEntityContracts", "ABCDEF123456", { limit: 100 })) {
+  console.log(contract.piid);
+}
 ```
 
-Named wrappers: `iterateContracts`, `iterateEntities`, `iterateOpportunities`, `iterateNotices`, `iterateGrants`, `iterateForecasts`, `iterateIdvs`, `iterateVehicles`, `iterateDibbsRfqs`, `iterateDibbsRfps`, `iterateDibbsAwards`, `iterateExclusions`, `iterateSbirTopics`, `iterateSbirSolicitations`, `iterateSledOpportunities`, `iterateSledForecasts`.
+`method` is any name in `IterableListMethod` (lists called with options alone) or `IterableSubresourceMethod` (lists called with a parent id first). The options and parent id are typed as that method's own, and each yielded row is the method's model (`IteratedRow<"listContracts">` is `Contract`), so a wrong option fails to compile.
+
+Named wrappers, called like their list methods:
+
+- Awards: `iterateContracts`, `iterateIdvs`, `iterateIdvAwards`, `iterateIdvChildIdvs`, `iterateIdvTransactions`, `iterateIdvLcats`, `iterateContractSubawards`, `iterateContractTransactions`, `iterateOtas`, `iterateOtidvs`, `iterateOtidvAwards`, `iterateSubawards`, `iterateVehicles`, `iterateVehicleAwardees`, `iterateVehicleOrders`, `iterateGsaElibraryContracts`.
+- Financial assistance: `iterateAssistanceGrants`, `iterateAssistanceLoans`, `iterateAssistanceDirectPayments`, `iterateAssistanceOther`, and for each group its `…Transactions` and `…Listings` (e.g. `iterateAssistanceGrantTransactions`, `iterateAssistanceGrantListings`).
+- Entities and agencies: `iterateEntities`, `iterateEntityContracts`, `iterateEntityIdvs`, `iterateEntityOtas`, `iterateEntityOtidvs`, `iterateEntitySubawards`, `iterateEntityLcats`, `iterateEntityBudgetFlows`, `iterateAgencies`, `iterateAgencyAwardingContracts`, `iterateAgencyFundingContracts`, `iterateOrganizations`, `iterateOffices`, `iterateDepartments` (deprecated).
+- Opportunities and other sources: `iterateOpportunities`, `iterateNotices`, `iterateGrants`, `iterateForecasts`, `iterateProtests`, `iterateContractAppeals`, `iterateFederalRegisterDocuments`, `iterateAwardAnnouncements`, `iterateEbuyRequests`, `iterateItDashboard`, `iterateDibbsRfqs`, `iterateDibbsRfps`, `iterateDibbsAwards`, `iterateExclusions`, `iterateSbirTopics`, `iterateSbirSolicitations`, `iterateSledOpportunities`, `iterateSledOpportunityRevisions`, `iterateSledForecasts`.
+- Budget: `iterateBudgetAccounts`, `iterateBudgetAccountQuarters`, `iterateBudgetAccountRecipients`.
+- Reference data: `iterateNaics`, `iteratePsc`, `iterateMasSins`, `iterateAssistanceListings`, `iterateBusinessTypes`.
+- Subgrants: `iterateSubgrants`, `iterateAssistanceGrantSubgrants`, `iterateAssistanceLoanSubgrants`, `iterateAssistanceDirectPaymentSubgrants`, `iterateAssistanceOtherSubgrants`, `iterateEntitySubgrants`.
+- Webhooks: `iterateWebhookEndpoints`, `iterateWebhookAlerts`.
 
 ---
 
@@ -1311,13 +1435,17 @@ Named wrappers: `iterateContracts`, `iterateEntities`, `iterateOpportunities`, `
 
 ```ts
 const v = await client.getVersion();
+// v.version, such as "5.20.0"; v.date, the build's HTTP date
 ```
 
 ### `listApiKeys()`
 
 ```ts
 const keys = await client.listApiKeys();
+// keys[0].name, keys[0].is_active, keys[0].created (a Date)
 ```
+
+Returns an array of `ApiKeyRecord` (`name`, `key`, `created`, `is_active`): the API answers with a bare array, not a paginated page.
 
 ---
 
@@ -1478,11 +1606,20 @@ All thrown by async methods:
 - `TypeGenerationError`
 - `ModelInstantiationError`
 
+Every `TangoAPIError`, whatever its status, carries `detail`, `code`, and `issues`, next to `statusCode` and the raw `responseData`:
+
+- `detail` is the API's explanation: the body's `detail`, or its `error` when it has no `detail`. Today's API sends `error` on a 400, a tier gate's 403, and a 404, and `detail` on a 429.
+- `code` is the API's error code. Today only a tier gate's 403 sends one (`tier_required`); otherwise it is `null`.
+- `issues` lists one `TangoErrorIssue` per rejected input. Today only a shape error sends them, as `{ path, reason }`; otherwise it is empty.
+
+Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) once [makegov/tango#4385](https://github.com/makegov/tango/pull/4385) ships, so check `issues.length` before reading an entry.
+`TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the full wait the API asked for, never capped). Only a `GET` is retried, and a `429` asking for more than 10 seconds is raised at once rather than slept on; see `docs/CLIENT.md`.
+
 ### Structured validation details on `TangoValidationError`
 
 When the API rejects a request with a structured 400 payload (shape errors especially), `TangoValidationError` exposes it without any hand-parsing of `responseData`:
 
-- `err.issues` — the API's issue entries, e.g. `[{ path: "tradeoff_process", reason: "unknown_field" }]`; an empty array when the response carried no structured issues.
+- `err.issues` — the API's issue entries, e.g. `[{ path: "tradeoff_process", reason: "unknown_field" }]`; an empty array when the response carried none.
 - `err.availableFields` — the endpoint's valid field set when the API includes one, else `null`.
 
 ```ts
@@ -1520,6 +1657,10 @@ interface PaginatedResponse<T> {
 ```
 
 You can follow `next` / `previous` manually, pass `cursor` back on keyset-paginated endpoints, or use the `iterate*` helpers.
+
+On the lists that may report an estimated `count` (contracts, IDVs, opportunities, notices, and the four assistance award lists), `exact: true` asks for an exact count, at the cost of a slower query.
+
+The SDK sends `limit` as you pass it, with no client-side cap: the API clamps it to the route's maximum (100 on most lists, 500 on transactions, 10,000 on the reference lists, and up to 1,000 on keyset lists for enterprise plans).
 
 `countType` says whether `count` is `"exact"` or `"approximate"`, read from the API's `X-Results-CountType` header on every list method; it is `null` when the API does not send it.
 Past 1,000 matches the contract, IDV, opportunity and notice lists may return a query-planner estimate as `count`, which can be well off; this is how to tell the two apart.
@@ -1565,4 +1706,25 @@ for (const entry of filters.awarding_agency ?? []) {
     console.warn(`${entry.token} loosely matched ${entry.resolved?.name}`);
   }
 }
+```
+
+## Typed models
+
+Each shaped resource has a model in `@makegov/tango-node/models`, and its list, get, and iterate methods return it. A model's fields are the API's shape tree for that resource, nested expands included.
+
+- **Every field is optional.** The shape decides which fields the API returns, so read each one as possibly absent or `null`.
+- **Every method parses.** Dates come back as `Date` and decimals as strings from every method that returns a model, whether the request sent a `ShapeConfig` preset, your own `shape`, or no shape at all (`defaultShapeMode: "api_default"` or `shape: ""`); a response without a shape is parsed against the resource's whole schema. A `flat` response is rebuilt into nested objects with your `joiner` first.
+- **One type per field, whatever form the API sends it in.** The API sends some fields as more than one JSON type, and the client reads each form as the field's one type: a code or identifier (NAICS and PSC codes, agency and department codes, `dod_transaction_number`) is a `string` though some arrive as integers, a count or year is a `number` though some arrive as digit strings, money and ratios are decimal strings whether sent as numbers or strings, a flag the API sends as `Y` or `N` (such as `government_furnished_property` or `consortia`) is a `boolean`, a date may arrive as `YYYY-MM-DD` or `YYYYMMDD`, an FPDS choice code on an award or vehicle model (such as `set_aside`, `idv_type`, or `research`) is a `CodeDescription` even where the API sends only the code, which lands in `code`, and an object sent as JSON text (a vehicle's `agency_details` offices) is parsed. A timestamp the API sends without a UTC offset is read as UTC, which is how the API stores it.
+- **Nothing is dropped, and unknown keys are explicit.** A key the model doesn't declare, such as an aliased field (`recipient::vendor(...)`) or a field the API adds later, is kept in the object's `extra: Record<string, unknown>`; every nested object has its own. A typo such as `c.awrd_date` is a type error rather than an `unknown`.
+
+```ts
+const page = await client.listContracts({ shape: "key,award_date,obligated,recipient(display_name)" });
+const c = page.results[0];
+c.award_date; // Date | null | undefined
+c.obligated; // string | null | undefined
+c.recipient?.display_name; // string | null | undefined
+c.extra; // Record<string, unknown>: keys Contract doesn't declare
+
+const held = await client.listEntityContracts("ABCDEF123456");
+held.results[0].award_date; // Date | null | undefined, as on every method
 ```

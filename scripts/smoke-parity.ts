@@ -166,7 +166,6 @@ async function main(): Promise<void> {
   }
 
   // Misc
-  await run("searchOpportunityAttachments", () => client.searchOpportunityAttachments({ q: "cybersecurity", topK: 3 }), () => "ok");
   await run("getVersion", () => client.getVersion(), () => "ok");
   await run("listApiKeys", () => client.listApiKeys(), () => "ok");
 

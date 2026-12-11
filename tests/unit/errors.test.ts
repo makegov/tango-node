@@ -76,3 +76,38 @@ describe("TangoValidationError structured shape errors", () => {
     expect(malformed.availableFields).toBeNull();
   });
 });
+
+describe("TangoAPIError detail, code, and issues", () => {
+  const unknownParam = { error: "Unknown query parameter: 'awarding_agnecy'. Did you mean: 'awarding_agnecy' -> 'awarding_agency'?" };
+  const shapeError = {
+    error: "Invalid shape",
+    issues: [{ path: "recipient.foo", reason: "unknown_field" }],
+    available_fields: { fields: ["key", "piid"], expands: { recipient: ["uei", "display_name"] } },
+  };
+  const tierRequired = {
+    error: "The 'psc' filter requires a Small plan or higher.",
+    code: "tier_required",
+    required_tier: "Small",
+    current_tier: "Free",
+    filter: "psc",
+    upgrade_url: "https://docs.makegov.com/getting-started/pricing/",
+  };
+  const rateLimited = { detail: "Rate limit exceeded for daily. Please try again in 16 hours, 58 minutes.", wait_in_seconds: 61080 };
+  const notFound = { error: "No result found matching your query for contract." };
+
+  it.each([
+    ["an unknown-param 400", new TangoValidationError("bad", 400, unknownParam), [unknownParam.error, null, []]],
+    ["a shape-error 400", new TangoValidationError("bad", 400, shapeError), ["Invalid shape", null, shapeError.issues]],
+    ["a tier_required 403", new TangoAPIError("forbidden", 403, tierRequired), [tierRequired.error, "tier_required", []]],
+    ["a 429", new TangoRateLimitError("slow", 429, rateLimited), [rateLimited.detail, null, []]],
+    ["a 404", new TangoNotFoundError("missing", 404, notFound), [notFound.error, null, []]],
+  ])("reads %s as prod sends it", (_name, err, expected) => {
+    expect([err.detail, err.code, err.issues]).toEqual(expected);
+  });
+
+  it("is empty when the body carries none of them", () => {
+    const err = new TangoNotFoundError("missing", 404, "<html></html>");
+
+    expect([err.detail, err.code, err.issues]).toEqual([null, null, []]);
+  });
+});

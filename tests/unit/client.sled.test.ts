@@ -10,6 +10,7 @@ import { TangoClient } from "../../src/client.js";
 import { ShapeConfig } from "../../src/config.js";
 import { ShapeParser } from "../../src/shapes/parser.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
+import type { SledOpportunityRevision } from "../../src/models/Sled.js";
 import type { FieldSpec } from "../../src/shapes/types.js";
 
 type RecordedCall = { url: string; init?: RequestInit | undefined };
@@ -71,6 +72,19 @@ describe("TangoClient — SLED solicitations", () => {
     expect(p.get("response_deadline_before")).toBe("2026-10-01");
     expect(p.get("limit")).toBe("10");
     expect(p.get("shape")).toBe(ShapeConfig.SLED_OPPORTUNITIES_MINIMAL);
+  });
+
+  it("sends verbose with no default shape, since the API reads it only without one", async () => {
+    const { client, calls } = makeClient();
+    await client.listSledOpportunities({ verbose: true });
+    expect(params(calls).get("verbose")).toBe("true");
+    expect(params(calls).has("shape")).toBe(false);
+  });
+
+  it("rejects verbose with a shape, which the API would ignore", async () => {
+    const { client, calls } = makeClient();
+    await expect(client.listSledOpportunities({ verbose: true, shape: "title" })).rejects.toThrow("`verbose` applies only when no `shape` is sent");
+    expect(calls).toHaveLength(0);
   });
 
   it("sends no liveness filter when the caller requests none", async () => {
@@ -147,19 +161,67 @@ describe("TangoClient — SLED revisions", () => {
     const p = params(calls);
     expect(p.get("kind")).toBe("deadline_change");
     expect(p.get("source_declared")).toBe("true");
-    expect(p.get("shape")).toBe(ShapeConfig.SLED_REVISIONS_MINIMAL);
+    expect(p.has("shape")).toBe(false);
+  });
+
+  it("sends page and limit, and rejects shaping params, since the route is not shaped", async () => {
+    const { client, calls } = makeClient();
+    await client.listSledOpportunityRevisions("abc", { page: 2, limit: 50 });
+    expect(Object.fromEntries(params(calls))).toEqual({ page: "2", limit: "50" });
+    await expect(client.listSledOpportunityRevisions("abc", { flat: true } as never)).rejects.toThrow("is not shaped");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("parses observed_at to a Date", async () => {
+    const row = {
+      observed_at: "2026-09-12T14:03:00Z",
+      sequence: 3,
+      kind: "deadline_change",
+      changed_fields: ["response_deadline"],
+      source_declared: false,
+    };
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
+    const page = await client.listSledOpportunityRevisions("abc");
+    expect(page.results).toEqual([{ ...row, observed_at: new Date("2026-09-12T14:03:00Z"), extra: {} }]);
+    const revision: SledOpportunityRevision = page.results[0];
+    expect(revision.observed_at?.getTime()).toBe(Date.UTC(2026, 8, 12, 14, 3));
+  });
+
+  it("reads changes as each moved field's typed before and after", async () => {
+    const changes = {
+      due_date: { from: "2026-09-16 22:00:00+00:00", to: "2026-09-30T22:00:00Z" },
+      title: { from: "Road salt", to: "Road salt, FY27" },
+      description: { from: null, to: { truncated: "Furnish and deliver", length: 1834 } },
+      contact_name: { from: "A. Buyer", to: "B. Buyer" },
+      category_codes: { from: ["91536"], to: ["91536", "96585"] },
+      files: { added: ["sow.pdf"], removed: [], replaced: ["bid.pdf"] },
+      zz_unknown: { from: 1, to: 2 },
+    };
+    const row = { sequence: 4, kind: "deadline_change", changed_fields: ["due_date", "title"], changes };
+    const { client } = makeClient({ count: 1, next: null, previous: null, results: [row] });
+    const [revision] = (await client.listSledOpportunityRevisions("abc")).results;
+    expect(revision.changes).toEqual({
+      due_date: { from: new Date(Date.UTC(2026, 8, 16, 22)), to: new Date(Date.UTC(2026, 8, 30, 22)), extra: {} },
+      title: { from: "Road salt", to: "Road salt, FY27", extra: {} },
+      description: { from: null, to: { truncated: "Furnish and deliver", length: 1834, extra: {} }, extra: {} },
+      contact_name: { from: "A. Buyer", to: "B. Buyer", extra: {} },
+      category_codes: { from: ["91536"], to: ["91536", "96585"], extra: {} },
+      files: { added: ["sow.pdf"], removed: [], replaced: ["bid.pdf"], extra: {} },
+      extra: { zz_unknown: { from: 1, to: 2 } },
+    });
+  });
+
+  it("keeps a description change under 500 characters as the string the API sends", async () => {
+    const changes = { description: { from: "Old scope", to: "New scope" } };
+    const { client } = makeClient({ opportunity_id: "abc", revisions: [{ sequence: 1, changes }] });
+    const opportunity = await client.getSledOpportunity("abc", { shape: "opportunity_id,revisions(sequence,changes)" });
+    expect(opportunity.revisions?.[0].changes?.description).toEqual({ from: "Old scope", to: "New scope", extra: {} });
   });
 
   it("reaches enrichment rows, which the revisions(*) expand excludes", async () => {
     const { client, calls } = makeClient();
     await client.listSledOpportunityRevisions("abc", { kind: "enrichment" });
     expect(params(calls).get("kind")).toBe("enrichment");
-  });
-
-  it("default revision shape omits the plan-gated changes leaf", () => {
-    // `changes` needs a Small plan, so naming it by default would 403 a Free caller.
-    expect(ShapeConfig.SLED_REVISIONS_MINIMAL).toContain("changed_fields");
-    expect(ShapeConfig.SLED_REVISIONS_MINIMAL.split(",")).not.toContain("changes");
   });
 });
 
@@ -227,7 +289,6 @@ describe("SLED shapes resolve against the registered schemas", () => {
   const defaults: Array<[string, string]> = [
     [ShapeConfig.SLED_OPPORTUNITIES_MINIMAL, "SledOpportunity"],
     [ShapeConfig.SLED_OPPORTUNITIES_COMPREHENSIVE, "SledOpportunity"],
-    [ShapeConfig.SLED_REVISIONS_MINIMAL, "SledOpportunityRevision"],
     [ShapeConfig.SLED_FORECASTS_MINIMAL, "SledForecast"],
     [ShapeConfig.SLED_FORECASTS_COMPREHENSIVE, "SledForecast"],
   ];

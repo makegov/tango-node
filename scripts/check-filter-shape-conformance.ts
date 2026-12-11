@@ -105,11 +105,11 @@ export const RESOURCE_TO_METHOD: Record<string, string | null> = {
   idvs_lcats: "listIdvLcats",
   otidvs_awards: "listOtidvAwards",
   vehicles_orders: "listVehicleOrders",
-  // Listed by the contract at API 5.20.0, not yet ported; baselined in contracts/conformance_baseline.json.
-  "assistance/subgrants": null,
-  assistance_direct_payments_subgrants: null,
+  "assistance/subgrants": "listSubgrants",
+  assistance_direct_payments_subgrants: "listAssistanceDirectPaymentSubgrants",
+  entities_subgrants: "listEntitySubgrants",
+  // Listed by the contract at API 5.20.3, not yet ported; baselined in contracts/conformance_baseline.json.
   entities_products: null,
-  entities_subgrants: null,
   idvs_products: null,
   "pricing/products": null,
   pricing_lcats: null,
@@ -158,6 +158,11 @@ const SHAPE_CONFIG_ENTRIES: ShapeEntry[] = [
   { shapeName: "ASSISTANCE_AWARDS_MINIMAL", modelName: "AssistanceAward" },
   { shapeName: "AWARD_ANNOUNCEMENTS_MINIMAL", modelName: "AwardAnnouncement" },
   { shapeName: "AWARD_ANNOUNCEMENTS_COMPREHENSIVE", modelName: "AwardAnnouncement" },
+  { shapeName: "BUDGET_ACCOUNTS_MINIMAL", modelName: "BudgetAccount" },
+  { shapeName: "CONTRACT_APPEALS_MINIMAL", modelName: "ContractAppeal" },
+  { shapeName: "CONTRACT_APPEALS_COMPREHENSIVE", modelName: "ContractAppeal" },
+  { shapeName: "EBUY_REQUESTS_MINIMAL", modelName: "EbuyRequest" },
+  { shapeName: "EBUY_REQUESTS_COMPREHENSIVE", modelName: "EbuyRequest" },
 ];
 
 // ---------------------------------------------------------------------------

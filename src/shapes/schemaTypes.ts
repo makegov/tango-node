@@ -34,6 +34,11 @@ export interface FieldSchema {
    * Name of the nested model for nested objects, if any.
    */
   nestedModel?: string | null;
+
+  /**
+   * For a `{code, description}` object the API sends as its bare code on some routes: a string value is read as `{ code: value }`.
+   */
+  codeWhenBare?: boolean;
 }
 
 /**

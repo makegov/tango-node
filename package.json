@@ -33,6 +33,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
+    "prebuild": "npm run generate-version",
     "build": "tsc -p tsconfig.json",
     "clean": "rm -rf dist",
     "lint": "eslint src --ext .ts",
@@ -43,6 +44,11 @@
     "check-conformance": "tsx scripts/check-filter-shape-conformance.ts",
     "check-shape-coverage": "tsx scripts/check-shape-coverage.ts",
     "generate-shape-overlay": "tsx scripts/generate-shape-overlay.ts",
+    "observe-shape-types": "tsx scripts/observe-shape-types.ts",
+    "generate-model-keys": "tsx scripts/generate-model-keys.ts",
+    "generate-version": "tsx scripts/generate-version.ts",
+    "check-model-contract": "tsx scripts/model-contract.ts",
+    "check-or-filters": "tsx scripts/check-or-filters.ts",
     "vendor-contract": "tsx scripts/vendor-contract.ts",
     "prepare": "npm run build",
     "prepublishOnly": "npm run lint && npm run test && npm run build"

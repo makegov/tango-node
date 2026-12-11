@@ -8,12 +8,12 @@
  *
  * Inputs (both vendored — regenerates with no network/API key):
  *   contracts/filter_shape_contract.json   Tango's shape trees (names + nesting).
- *   contracts/observed_shape_types.json    per-path types/list-ness sampled from the live API (vendored from tango-python, which probes production).
+ *   contracts/observed_shape_types.json    each shape path's SDK type and list-ness, from prod's JSON types (scripts/observe-shape-types.ts).
  *
  * Reads the curated base directly from EXPLICIT_SCHEMAS — never through SchemaRegistry, which auto-merges this overlay (that would feed the generator its own output).
  *
- * Type resolution per field: live-API observation -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> name heuristic.
- * {code,description} expands point at the shared "CodeDescription" schema; freeform ("*") expands stay plain dicts.
+ * Type resolution per field: prod's observation on the route -> on another route the same model types -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> tango's model field, for a path prod only sent as null -> name heuristic.
+ * {code,description} expands and fields point at the shared "CodeDescription" schema; freeform ("*") expands and other object-valued fields stay plain dicts.
  * Identical nested shapes are interned to one schema.
  *
  * Output is deterministic: stable sort order everywhere, no timestamps.
@@ -28,10 +28,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import * as prettier from "prettier";
+
 import { EXPLICIT_SCHEMAS } from "../src/shapes/explicitSchemas.js";
 import type { FieldSchemaMap } from "../src/shapes/schemaTypes.js";
 import { RESOURCE_TO_MODEL } from "./check-shape-coverage.js";
 import type { Contract, ShapeNode } from "./check-shape-coverage.js";
+import { MODEL_RESOURCES } from "./model-resources.js";
+import { isFpdsChoice, lookupPath } from "./observe-shape-types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -55,6 +59,7 @@ const OUT_PATH = path.join(REPO_ROOT, "src", "shapes", "generatedOverlay.ts");
 interface ObservedPath {
   kind?: string;
   type?: string;
+  bare_code?: boolean;
   is_list?: boolean;
   is_optional?: boolean;
 }
@@ -70,6 +75,8 @@ interface Entry {
   type: string;
   isList: boolean;
   nested: string | null;
+  /** A `{code, description}` pair prod sends as its bare code somewhere; the factory reads the string into `code`. */
+  codeWhenBare: boolean;
 }
 
 function baseSchema(modelName: string | undefined | null): FieldSchemaMap | null {
@@ -107,28 +114,58 @@ function fullPath(nodePath: string, name: string): string {
   return nodePath && nodePath !== "(root)" ? `${nodePath}.${name}` : name;
 }
 
-// Vehicles' awardees mirror idvs and awardees.orders mirror contracts, so their
-// observations stand in where vehicles itself was never sampled at that depth.
-function equivLookup(res: string, nodePath: string, name: string): ObservedPath | undefined {
-  const full = fullPath(nodePath, name);
-  if (res === "vehicles") {
-    if (full.startsWith("awardees.orders.")) {
-      return observedPaths("contracts")[full.slice("awardees.orders.".length)];
-    }
-    if (full.startsWith("awardees.")) {
-      return observedPaths("idvs")[full.slice("awardees.".length)];
-    }
+/** `res` and the other routes whose rows the same model types, the route itself first: a path one route only sent as null, another may have filled. */
+function siblings(res: string): string[] {
+  const others = MODEL_RESOURCES.find((m) => m.resources.includes(res))?.resources ?? [];
+  return [res, ...others.filter((r) => r !== res)];
+}
+
+function onSiblings(res: string, full: string): ObservedPath | undefined {
+  for (const r of siblings(res)) {
+    const d = lookupPath(observedPaths(r), full);
+    if (d) return d;
   }
   return undefined;
 }
 
-function resolveScalar(res: string, nodePath: string, name: string): [string, boolean] {
+// Vehicles' awardees mirror idvs and awardees.orders mirror contracts, so their observations stand in where vehicles itself was never sampled at that depth.
+function observedAt(res: string, nodePath: string, name: string): ObservedPath | undefined {
   const full = fullPath(nodePath, name);
-  const d = observedPaths(res)[full];
+  const d = onSiblings(res, full);
+  if (d || res !== "vehicles") return d;
+  if (full.startsWith("awardees.orders.")) return onSiblings("contracts", full.slice("awardees.orders.".length));
+  if (full.startsWith("awardees.")) return onSiblings("idvs", full.slice("awardees.".length));
+  return undefined;
+}
+
+// Paths prod sent only as null on every route, where the name heuristic would mistype tango's model field.
+const UNOBSERVED: Readonly<Record<string, string>> = {
+  // A `JSONField` on tango's GSA eLibrary contract.
+  "idvs:gsa_elibrary.source_data": "dict",
+  "vehicles:awardees.gsa_elibrary.source_data": "dict",
+  // G2X's `employee_count`, a `CharField` holding a range.
+  "entities:g2x_employee_count": "str",
+  // A `DateTimeField` on tango's `Organization`.
+  "organizations:end_date": "datetime",
+};
+
+function resolveScalar(res: string, nodePath: string, name: string): [string, boolean] {
+  const d = observedAt(res, nodePath, name);
   if (d && d.kind === "scalar" && d.type) return [d.type, Boolean(d.is_list)];
-  const e = equivLookup(res, nodePath, name);
-  if (e && e.kind === "scalar" && e.type) return [e.type, Boolean(e.is_list)];
+  const known = UNOBSERVED[`${res}:${fullPath(nodePath, name)}`];
+  if (known) return [known, Boolean(d?.is_list)];
   return heuristic(name);
+}
+
+// A plain field can arrive as an object: a `{code, description}` pair parses with the shared schema, and any other object stays a freeform dict.
+function fieldEntry(res: string, nodePath: string, name: string): Entry {
+  const d = observedAt(res, nodePath, name);
+  if (d?.kind === "code_object") return entry("dict", Boolean(d.is_list), "CodeDescription", Boolean(d.bare_code));
+  // An FPDS choice field prod never sent on this route is the pair it is on every other award route.
+  if (!d && isFpdsChoice(res, fullPath(nodePath, name))) return entry("dict", false, "CodeDescription", true);
+  if (d?.kind === "object") return entry("dict", Boolean(d.is_list));
+  const [t, lst] = resolveScalar(res, nodePath, name);
+  return entry(t, lst);
 }
 
 function isCodeObject(node: ShapeNode, res: string, nodePath: string, name: string): boolean {
@@ -137,13 +174,11 @@ function isCodeObject(node: ShapeNode, res: string, nodePath: string, name: stri
   if (fields.size === 2 && fields.has("code") && fields.has("description") && Object.keys(expands).length === 0) {
     return true;
   }
-  const d = observedPaths(res)[fullPath(nodePath, name)] ?? equivLookup(res, nodePath, name);
-  return Boolean(d && d.kind === "code_object");
+  return observedAt(res, nodePath, name)?.kind === "code_object";
 }
 
 function nodeIsList(res: string, nodePath: string, name: string): boolean {
-  const d = observedPaths(res)[fullPath(nodePath, name)] ?? equivLookup(res, nodePath, name);
-  return Boolean(d && d.is_list);
+  return Boolean(observedAt(res, nodePath, name)?.is_list);
 }
 
 function isWildcard(node: ShapeNode): boolean {
@@ -155,7 +190,7 @@ const bySignature = new Map<string, string>();
 
 function sig(schema: Record<string, Entry>): string {
   const rows = Object.entries(schema)
-    .map(([k, v]) => [k, v.type, v.isList, v.nested ?? null])
+    .map(([k, v]) => [k, v.type, v.isList, v.nested ?? null, v.codeWhenBare])
     .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   return JSON.stringify(rows);
 }
@@ -184,8 +219,8 @@ function internNested(preferred: string, schema: Record<string, Entry>): string 
   return name;
 }
 
-function entry(type: string, isList: boolean, nested: string | null = null): Entry {
-  return { type, isList, nested };
+function entry(type: string, isList: boolean, nested: string | null = null, codeWhenBare = false): Entry {
+  return { type, isList, nested, codeWhenBare };
 }
 
 function buildNested(res: string, nodePath: string, name: string, node: ShapeNode): string {
@@ -193,8 +228,7 @@ function buildNested(res: string, nodePath: string, name: string, node: ShapeNod
   const schema: Record<string, Entry> = {};
   for (const f of node.fields ?? []) {
     if (f === "*") continue;
-    const [t, lst] = resolveScalar(res, npath, f);
-    schema[f] = entry(t, lst);
+    schema[f] = fieldEntry(res, npath, f);
   }
   for (const [cname, cnode] of Object.entries(node.expands ?? {})) {
     schema[cname] = expandEntry(res, npath, cname, cnode);
@@ -205,7 +239,12 @@ function buildNested(res: string, nodePath: string, name: string, node: ShapeNod
 function expandEntry(res: string, nodePath: string, ename: string, enode: ShapeNode): Entry {
   if (isWildcard(enode)) return entry("dict", nodeIsList(res, nodePath, ename));
   if (isCodeObject(enode, res, nodePath, ename)) {
-    return entry("dict", nodeIsList(res, nodePath, ename), "CodeDescription");
+    return entry(
+      "dict",
+      nodeIsList(res, nodePath, ename),
+      "CodeDescription",
+      Boolean(observedAt(res, nodePath, ename)?.bare_code) || isFpdsChoice(res, fullPath(nodePath, ename)),
+    );
   }
   return entry("dict", nodeIsList(res, nodePath, ename), buildNested(res, nodePath, ename, enode));
 }
@@ -233,9 +272,9 @@ function walk(res: string, nodePath: string, node: ShapeNode, schema: FieldSchem
   if (!fields.includes("*")) {
     for (const f of fields) {
       if (f === "*" || f in schema) continue;
-      const [t, lst] = resolveScalar(res, nodePath, f);
-      (overlay[container] ??= {})[f] = entry(t, lst);
-      reportRows.push(`${res}:${nodePath || "(root)"}.${f}  ->  ${t}${lst ? "[]" : ""}`);
+      const e = fieldEntry(res, nodePath, f);
+      (overlay[container] ??= {})[f] = e;
+      reportRows.push(`${res}:${nodePath || "(root)"}.${f}  ->  ${e.nested ?? e.type}${e.isList ? "[]" : ""}`);
     }
   }
   for (const [ename, enode] of Object.entries(node.expands ?? {})) {
@@ -263,8 +302,7 @@ for (const [rkey, r] of Object.entries(contract.resources ?? {})) {
     const s: Record<string, Entry> = {};
     for (const f of shape.fields ?? []) {
       if (f === "*") continue;
-      const [t, lst] = resolveScalar(rkey, "", f);
-      s[f] = entry(t, lst);
+      s[f] = fieldEntry(rkey, "", f);
     }
     for (const [cname, cnode] of Object.entries(shape.expands ?? {})) {
       s[cname] = expandEntry(rkey, "", cname, cnode);
@@ -290,6 +328,7 @@ function renderField(name: string, e: Entry): string {
   const args = [JSON.stringify(name), JSON.stringify(e.type)];
   if (e.isList || e.nested) args.push(String(e.isList));
   if (e.nested) args.push(JSON.stringify(e.nested));
+  if (e.codeWhenBare) args.push("true");
   return `${emitKey(name)}: f(${args.join(", ")}),`;
 }
 
@@ -310,8 +349,8 @@ function emit(): string {
     "",
     'import type { FieldSchema, FieldSchemaMap } from "./schemaTypes.js";',
     "",
-    "function f(name: string, type: string, isList = false, nestedModel: string | null = null): FieldSchema {",
-    "  return { name, type, isOptional: true, isList, nestedModel };",
+    "function f(name: string, type: string, isList = false, nestedModel: string | null = null, codeWhenBare = false): FieldSchema {",
+    "  return { name, type, isOptional: true, isList, nestedModel, ...(codeWhenBare ? { codeWhenBare } : {}) };",
     "}",
     "",
     "// Nested schemas referenced by overlay entries, registered as standalone models.",
@@ -334,24 +373,24 @@ function emit(): string {
   return lines.join("\n");
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const report = process.argv.includes("--report");
   const nFields = Object.values(overlay).reduce((acc, v) => acc + Object.keys(v).length, 0);
   const nNested = Object.keys(nestedSchemas).length;
 
   if (report) {
     for (const row of [...reportRows].sort()) process.stdout.write(`${row}\n`);
-    process.stdout.write(
-      `\n${nFields} additions across ${Object.keys(overlay).length} containers, ${nNested} nested schemas.\n`,
-    );
+    process.stdout.write(`\n${nFields} additions across ${Object.keys(overlay).length} containers, ${nNested} nested schemas.\n`);
     return 0;
   }
 
-  fs.writeFileSync(OUT_PATH, emit(), "utf8");
+  // Formatted as the repo formats its sources, so `npm run format` leaves the generated file as it is.
+  const options = await prettier.resolveConfig(OUT_PATH);
+  fs.writeFileSync(OUT_PATH, await prettier.format(emit(), { ...options, filepath: OUT_PATH }), "utf8");
   process.stdout.write(
     `wrote ${path.relative(REPO_ROOT, OUT_PATH)}: ${nFields} fields across ${Object.keys(overlay).length} containers, ${nNested} nested schemas.\n`,
   );
   return 0;
 }
 
-process.exit(main());
+process.exit(await main());

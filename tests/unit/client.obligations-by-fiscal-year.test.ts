@@ -58,8 +58,8 @@ describe("obligations_by_fiscal_year responses", () => {
 
     expect(new URL(urls[0]).searchParams.get("shape")).toBe(SHAPE);
     expect(res.results[0].obligations_by_fiscal_year).toEqual([
-      { fiscal_year: 2023, obligated: "1000" },
-      { fiscal_year: 2024, obligated: "-250.5" },
+      { fiscal_year: 2023, obligated: "1000", extra: {} },
+      { fiscal_year: 2024, obligated: "-250.5", extra: {} },
     ]);
   });
 

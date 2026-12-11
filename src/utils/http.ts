@@ -1,14 +1,20 @@
 import { TangoAPIError, TangoAuthError, TangoNotFoundError, TangoRateLimitError, TangoTimeoutError, TangoValidationError } from "../errors.js";
 import { DEFAULT_BASE_URL } from "../config.js";
 import type { RateLimitInfo } from "../types.js";
+import { SDK_VERSION } from "../version.js";
 import { isRecord } from "./guards.js";
+
+/** The `User-Agent` the SDK sends unless the caller names another, so the API can tell this SDK's traffic apart. */
+export const DEFAULT_USER_AGENT = `tango-node/${SDK_VERSION}`;
 
 export interface HttpClientOptions {
   baseUrl?: string;
   apiKey?: string | null;
+  /** The `User-Agent` every request sends. Default: `tango-node/<version>`. */
+  userAgent?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
-  /** Number of retry attempts on retryable failures. Default: 3. */
+  /** Number of retries of a GET after a retryable failure. Default: 3. */
   retries?: number;
   /** Initial backoff in ms for exponential backoff. Default: 250. */
   retryBackoffMs?: number;
@@ -23,16 +29,50 @@ export interface RequestOptions {
   redirect?: "manual";
 }
 
-function isSafePrimitive(value: unknown): value is string | number | boolean | symbol | bigint {
-  const type = typeof value;
-  return type === "string" || type === "number" || type === "boolean" || type === "symbol" || type === "bigint";
+/** A query value as the API reads it: strings as given, booleans as `true`/`false`, and numbers in plain decimal. Anything else throws, since the SDK can't know how the API reads it. */
+function toParamValue(key: string, value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "bigint") return value.toString();
+  if (typeof value === "number") return plainDecimal(key, value);
+  const kind = Array.isArray(value) ? "an array" : value instanceof Date ? "a Date" : `of type ${typeof value}`;
+  throw new TangoValidationError(
+    `Query param "${key}" is ${kind}; pass a string, number, or boolean, or wrap a list in PipeParam, CommaParam, or RepeatedParam to say how the API reads it`,
+  );
 }
 
-function toParamValue(value: unknown): string {
-  if (value instanceof Date) return value.toISOString();
-  if (value === null || value === undefined) return "";
-  if (isSafePrimitive(value)) return String(value);
-  return JSON.stringify(value);
+/** `String(n)` switches to exponent form past 1e21 and below 1e-6, which the API's number filters don't parse, so those are written out in full. */
+function plainDecimal(key: string, value: number): string {
+  if (!Number.isFinite(value)) throw new TangoValidationError(`Query param "${key}" is ${value}; pass a finite number`);
+  const text = String(value);
+  const at = text.indexOf("e");
+  if (at === -1) return text;
+  const sign = text.startsWith("-") ? "-" : "";
+  const [whole, fraction = ""] = text.slice(sign.length, at).split(".");
+  const digits = whole + fraction;
+  const point = whole.length + Number(text.slice(at + 1));
+  if (point <= 0) return `${sign}0.${"0".repeat(-point)}${digits}`;
+  if (point >= digits.length) return `${sign}${digits}${"0".repeat(point - digits.length)}`;
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+}
+
+/** A list sent as one value joined with `|`, the form most filters read as OR. */
+export class PipeParam {
+  constructor(readonly values: readonly unknown[]) {}
+}
+
+/** A list sent as one comma-joined value, the form multi-field `ordering`, metrics `group_by`, and the budget `*__in` filters read. */
+export class CommaParam {
+  constructor(readonly values: readonly unknown[]) {}
+}
+
+/** A list sent as one `key=value` pair per item, the form organizations `type` reads. */
+export class RepeatedParam {
+  constructor(readonly values: readonly unknown[]) {}
+}
+
+function present(values: readonly unknown[]): unknown[] {
+  return values.filter((item) => item !== undefined && item !== null);
 }
 
 function buildSearchParams(params?: Record<string, unknown>): string {
@@ -42,21 +82,23 @@ function buildSearchParams(params?: Record<string, unknown>): string {
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null) continue;
 
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        if (item === undefined || item === null) continue;
-        search.append(key, toParamValue(item));
-      }
+    if (value instanceof RepeatedParam) {
+      for (const item of present(value.values)) search.append(key, toParamValue(key, item));
+    } else if (value instanceof PipeParam || value instanceof CommaParam) {
+      const items = present(value.values).map((item) => toParamValue(key, item));
+      if (items.length) search.append(key, items.join(value instanceof PipeParam ? "|" : ","));
     } else {
-      search.append(key, toParamValue(value));
+      search.append(key, toParamValue(key, value));
     }
   }
 
-  const queryString = search.toString();
-  return queryString;
+  return search.toString();
 }
 
 const MAX_BACKOFF_MS = 10_000;
+
+/** The longest server-requested wait a retry will sleep through; a 429 asking for more raises at once. */
+const MAX_RETRY_AFTER_MS = 10_000;
 
 /**
  * Sleep helper. Uses `setTimeout` and resolves on tick.
@@ -68,62 +110,45 @@ function sleep(ms: number): Promise<void> {
 /** Where a list response body carries its `X-Results-CountType` header value. */
 export const COUNT_TYPE_KEY: unique symbol = Symbol("tango.countType");
 
-/**
- * The server's own explanation from an error body, e.g. why a 403 refused the request.
- *
- * The API sends either `{"detail": "..."}` or a structured body such as a tier gate's `{"error": "...", "code": "tier_required", ...}`, sometimes nested under `detail`.
- */
+/** The server's own explanation from an error body: its `detail` string, else its `error` string, as on a tier gate's 403. */
 function errorReason(data: unknown): string | null {
   if (!isRecord(data)) return null;
-  for (const body of [data, data.detail]) {
-    if (typeof body === "string" && body) return body;
-    if (isRecord(body)) {
-      for (const key of ["error", "message", "detail"]) {
-        const value = body[key];
-        if (typeof value === "string" && value) return value;
-      }
-    }
+  for (const key of ["detail", "error"]) {
+    const value = data[key];
+    if (typeof value === "string" && value) return value;
   }
   return null;
 }
 
 /**
- * Parse a `Retry-After` header. Accepts both a delta-seconds form and an
- * HTTP-date form. Returns milliseconds, or `null` if header is missing/invalid.
+ * Parse a `Retry-After` header in either its delta-seconds or HTTP-date form.
+ * Returns the full wait in milliseconds, uncapped, or `null` if the header is missing or invalid.
  */
 function parseRetryAfter(headers: Headers | undefined | null): number | null {
   if (!headers) return null;
   const raw = headers.get("retry-after") ?? headers.get("Retry-After");
   if (!raw) return null;
 
-  // Numeric (delta seconds)
   const asNum = Number(raw);
   if (Number.isFinite(asNum) && asNum >= 0) {
-    return Math.min(Math.floor(asNum * 1000), MAX_BACKOFF_MS);
+    return Math.floor(asNum * 1000);
   }
 
-  // HTTP-date
   const asDate = Date.parse(raw);
   if (Number.isFinite(asDate)) {
-    const delta = asDate - Date.now();
-    if (delta > 0) return Math.min(delta, MAX_BACKOFF_MS);
-    return 0;
+    return Math.max(0, asDate - Date.now());
   }
 
   return null;
 }
 
 /**
- * Decide whether a given status code is retryable.
- *
- * - 5xx: always retry
- * - 408 (Request Timeout) and 429 (Too Many Requests): retry
- * - other 4xx: do NOT retry
+ * Decide whether a given status code is retryable: 5xx and 408.
+ * A 429 is decided separately, by how long the server asks the caller to wait.
  */
 function isRetryableStatus(status: number): boolean {
   if (status >= 500 && status < 600) return true;
-  if (status === 408 || status === 429) return true;
-  return false;
+  return status === 408;
 }
 
 function parseInt10(value: string | null | undefined): number | null {
@@ -169,6 +194,7 @@ function headersToRecord(headers: Headers | Record<string, string> | null | unde
 export class HttpClient {
   readonly baseUrl: string;
   readonly apiKey: string | null;
+  readonly userAgent: string;
   readonly timeoutMs: number;
   readonly retries: number;
   readonly retryBackoffMs: number;
@@ -183,14 +209,18 @@ export class HttpClient {
     const {
       baseUrl = DEFAULT_BASE_URL,
       apiKey = null,
+      userAgent = DEFAULT_USER_AGENT,
       timeoutMs = 30000,
       fetchImpl,
       retries = 3,
       retryBackoffMs = 250,
     } = options;
 
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    let trimmedBaseUrl = baseUrl;
+    while (trimmedBaseUrl.endsWith("/")) trimmedBaseUrl = trimmedBaseUrl.slice(0, -1);
+    this.baseUrl = trimmedBaseUrl;
     this.apiKey = apiKey;
+    this.userAgent = userAgent;
     this.timeoutMs = timeoutMs;
     this.retries = Math.max(0, retries);
     this.retryBackoffMs = Math.max(0, retryBackoffMs);
@@ -207,10 +237,7 @@ export class HttpClient {
   /**
    * Execute a single HTTP attempt without retry/backoff logic.
    *
-   * Returns either a parsed success body, or throws a Tango* error. When the
-   * error is potentially retryable (5xx, 408, 429, or network failure), the
-   * thrown error carries `__retryable = true` plus an optional `__retryAfterMs`
-   * extracted from the response's `Retry-After` header.
+   * Returns the parsed body or throws a Tango* error; a retryable one carries `__retryable` and, when the server asked for a wait, `__retryAfterMs`.
    */
   private async attemptRequest<T>(options: RequestOptions): Promise<T> {
     const { method, path, query, body, redirect } = options;
@@ -224,6 +251,7 @@ export class HttpClient {
 
     const headers: Record<string, string> = {
       Accept: "application/json",
+      "User-Agent": this.userAgent,
     };
 
     let jsonBody: string | undefined;
@@ -333,11 +361,22 @@ export class HttpClient {
     }
 
     if (res.status === 429) {
-      const e = new TangoRateLimitError("Rate limit exceeded", res.status, data, rateLimitInfo.limitType);
+      const e = new TangoRateLimitError(
+        "Rate limit exceeded",
+        res.status,
+        data,
+        rateLimitInfo.limitType,
+        retryAfterMs === null ? null : retryAfterMs / 1000,
+      );
       rateLimitInfo.limitType = e.limitType;
-      (e as unknown as Record<string, unknown>).__retryable = true;
-      if (retryAfterMs !== null) {
-        (e as unknown as Record<string, unknown>).__retryAfterMs = retryAfterMs;
+      const waitSeconds = e.waitInSeconds;
+      const waitMs = waitSeconds === null ? null : waitSeconds * 1000;
+      // A wait past the cap is a daily lockout or similar; sleeping through it would hang the caller, so it raises at once with the full wait.
+      if (waitMs === null || waitMs <= MAX_RETRY_AFTER_MS) {
+        (e as unknown as Record<string, unknown>).__retryable = true;
+        if (waitMs !== null) {
+          (e as unknown as Record<string, unknown>).__retryAfterMs = waitMs;
+        }
       }
       throw e;
     }
@@ -349,7 +388,7 @@ export class HttpClient {
       if (isRetryableStatus(res.status)) {
         (e as unknown as Record<string, unknown>).__retryable = true;
         if (retryAfterMs !== null) {
-          (e as unknown as Record<string, unknown>).__retryAfterMs = retryAfterMs;
+          (e as unknown as Record<string, unknown>).__retryAfterMs = Math.min(retryAfterMs, MAX_RETRY_AFTER_MS);
         }
       }
       throw e;
@@ -371,11 +410,9 @@ export class HttpClient {
 
   async request<T = unknown>(options: RequestOptions): Promise<T> {
     let attempt = 0;
-    // We do `retries` retries in addition to the first try, for a total of
-    // `retries + 1` attempts.
-    const maxAttempts = this.retries + 1;
+    // `retries` retries follow the first try, for `retries + 1` attempts in all; only a GET is ever retried, since a write may have landed before it failed.
+    const maxAttempts = options.method === "GET" ? this.retries + 1 : 1;
 
-     
     while (true) {
       try {
         return await this.attemptRequest<T>(options);

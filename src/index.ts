@@ -1,11 +1,16 @@
 export { TangoClient } from "./client.js";
 export type {
   ListOptionsBase,
+  ShapeOptions,
+  CursorListOptionsBase,
+  TransactionListOptions,
+  EntityBudgetFlowsOptions,
   ListBudgetAccountsOptions,
   ListContractsOptions,
   ListEntitiesOptions,
   ListVehiclesOptions,
   ListIdvsOptions,
+  ListIdvChildIdvsOptions,
   ListNaicsOptions,
   ListPscOptions,
   ListMasSinsOptions,
@@ -17,6 +22,7 @@ export type {
   ListOtidvsOptions,
   ListOtidvAwardsOptions,
   ListSubawardsOptions,
+  ListSubgrantsOptions,
   ListGsaElibraryContractsOptions,
   ListLcatsOptions,
   ListDibbsRfqsOptions,
@@ -37,18 +43,22 @@ export type {
   ListEbuyRequestsOptions,
   ListItDashboardOptions,
   ListMetricsOptions,
+  MetricsQueryOptions,
   ResolveInput,
   ValidateInput,
   EntitySubresourceOptions,
   EntitySubawardsOptions,
   EntityLcatsOptions,
   AgencyContractsOptions,
-  SearchOpportunityAttachmentsOptions,
+  IterableListMethod,
+  IterableSubresourceMethod,
+  IteratedRow,
 } from "./client.js";
 export * from "./config.js";
 export * from "./errors.js";
 export * from "./types.js";
 export { isEbuyOpportunity } from "./utils/guards.js";
+export { CommaParam, PipeParam, RepeatedParam } from "./utils/http.js";
 export * from "./models/index.js";
 export {
   generateSignature,

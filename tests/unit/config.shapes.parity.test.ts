@@ -24,7 +24,6 @@ describe("ShapeConfig parity with Python SDK", () => {
       "ITDASHBOARD_INVESTMENTS_COMPREHENSIVE",
       "SLED_OPPORTUNITIES_MINIMAL",
       "SLED_OPPORTUNITIES_COMPREHENSIVE",
-      "SLED_REVISIONS_MINIMAL",
       "SLED_FORECASTS_MINIMAL",
       "SLED_FORECASTS_COMPREHENSIVE",
     ] as const;
@@ -142,7 +141,6 @@ describe("ShapeConfig parity with Python SDK", () => {
       ["SBIR_TOPICS_MINIMAL", "SbirTopic"],
       ["SBIR_SOLICITATIONS_MINIMAL", "SbirSolicitation"],
       ["SLED_OPPORTUNITIES_MINIMAL", "SledOpportunity"],
-      ["SLED_REVISIONS_MINIMAL", "SledOpportunityRevision"],
       ["SLED_FORECASTS_MINIMAL", "SledForecast"],
     ] as const;
 
@@ -198,5 +196,26 @@ describe("ShapeConfig parity with Python SDK", () => {
         "type_of_idc,contract_type,metrics(*)";
       expect(ShapeConfig.VEHICLES_COMPREHENSIVE).toBe(expected);
     });
+  });
+});
+
+describe("ShapeConfig presets added for API 5.20.0 parity", () => {
+  it.each(["SLED_OPPORTUNITIES_MINIMAL", "SLED_OPPORTUNITIES_COMPREHENSIVE"])("%s carries delisted_at after status_reason", (name) => {
+    expect((ShapeConfig as Record<string, string>)[name]).toContain("status,status_reason,delisted_at,");
+  });
+
+  it.each([
+    ["BUDGET_ACCOUNTS_MINIMAL", "BudgetAccount"],
+    ["CONTRACT_APPEALS_MINIMAL", "ContractAppeal"],
+    ["CONTRACT_APPEALS_COMPREHENSIVE", "ContractAppeal"],
+    ["EBUY_REQUESTS_MINIMAL", "EbuyRequest"],
+    ["EBUY_REQUESTS_COMPREHENSIVE", "EbuyRequest"],
+    ["SLED_OPPORTUNITIES_COMPREHENSIVE", "SledOpportunity"],
+  ] as const)("%s parses and every field exists on %s", (presetName, modelName) => {
+    const spec = new ShapeParser().parse((ShapeConfig as Record<string, string>)[presetName]);
+    const schema = new SchemaRegistry().getSchema(modelName);
+    for (const field of spec.fields) {
+      expect(schema.fields[field.name], `${modelName}.${field.name}`).toBeDefined();
+    }
   });
 });

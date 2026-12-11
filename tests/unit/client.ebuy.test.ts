@@ -5,6 +5,7 @@
  */
 
 import { TangoClient } from "../../src/client.js";
+import { ShapeConfig } from "../../src/config.js";
 import { TangoEbuyAttachmentLinkError, TangoNotFoundError, TangoValidationError } from "../../src/errors.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
 import type { EbuyAccess, EbuyRequestRecord } from "../../src/types.js";
@@ -101,6 +102,7 @@ describe("TangoClient — eBuy requests", () => {
     expect(Object.fromEntries(p.entries())).toEqual({
       page: "1",
       limit: "10",
+      shape: ShapeConfig.EBUY_REQUESTS_MINIMAL,
       search: "cybersecurity assessment",
       rfq_id: "RFQ1835158",
       reference_number: "W912DY-26-Q-0012",
@@ -119,17 +121,23 @@ describe("TangoClient — eBuy requests", () => {
     });
   });
 
-  it("sends no shape when the caller names none", async () => {
+  it("sends EBUY_REQUESTS_MINIMAL when the caller names no shape", async () => {
     const { client, calls } = makeClient();
     await client.listEbuyRequests();
+    expect(params(calls).get("shape")).toBe(ShapeConfig.EBUY_REQUESTS_MINIMAL);
+  });
+
+  it("sends no shape when the caller passes an empty one", async () => {
+    const { client, calls } = makeClient();
+    await client.listEbuyRequests({ shape: "" });
     expect(params(calls).has("shape")).toBe(false);
   });
 
-  it("caps limit at 100 and passes an explicit shape through", async () => {
+  it("passes limit through uncapped, with an explicit shape", async () => {
     const { client, calls } = makeClient();
     await client.listEbuyRequests({ limit: 500, shape: "rfq_id,title,attachments(doc_seq_num,is_link)" });
     const p = params(calls);
-    expect(p.get("limit")).toBe("100");
+    expect(p.get("limit")).toBe("500");
     expect(p.get("shape")).toBe("rfq_id,title,attachments(doc_seq_num,is_link)");
   });
 
@@ -152,7 +160,7 @@ describe("TangoClient — eBuy requests", () => {
     const { client, calls } = makeClient({ body: DETAIL });
     const request = await client.getEbuyRequest("RFQ1835158");
     expect(new URL(calls[0].url).pathname).toBe("/api/ebuy/requests/RFQ1835158/");
-    expect(params(calls).has("shape")).toBe(false);
+    expect(params(calls).get("shape")).toBe(ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE);
     expect(request.attachments?.map((a) => [a.doc_seq_num, a.is_link])).toEqual([
       [3852759, false],
       [3852760, true],

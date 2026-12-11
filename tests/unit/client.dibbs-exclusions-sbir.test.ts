@@ -158,10 +158,10 @@ describe("TangoClient — DIBBS awards", () => {
     expect(p.get("shape")).toBe(ShapeConfig.DIBBS_AWARDS_MINIMAL);
   });
 
-  it("listDibbsAwards caps limit at 100", async () => {
+  it("listDibbsAwards passes limit through uncapped", async () => {
     const { client, calls } = makeClient();
     await client.listDibbsAwards({ limit: 500 });
-    expect(params(calls).get("limit")).toBe("100");
+    expect(params(calls).get("limit")).toBe("500");
   });
 
   it("getDibbsAward uses the uuid route", async () => {
@@ -310,7 +310,7 @@ describe("TangoClient — joiner threading on the new list methods", () => {
       count: 1,
       next: null,
       previous: null,
-      results: [{ uuid: "u1", "organization__agency_name": "DLA" }],
+      results: [{ uuid: "u1", organization__agency_name: "DLA" }],
     });
 
     const res = await client.listDibbsRfqs({ shape: "uuid,organization(agency_name)", flat: true, joiner: "__" });
@@ -337,5 +337,21 @@ describe("TangoClient — DIBBS/exclusions/SBIR list responses", () => {
     expect(res.results).toHaveLength(1);
     expect(res.results[0].exclusion_key).toBe("K1");
     expect(res.results[0].is_currently_excluded).toBe(true);
+  });
+
+  it("listExclusions keeps more_locations as sent and reads references as an ExclusionReference", async () => {
+    const moreLocations = { exclusionName: "ACME WEST", city: "Reno", stateOrProvinceCode: "NV" };
+    const { client } = makeClient({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        { exclusion_key: "K1", more_locations: moreLocations, references: { exclusionName: "ACME HOLDINGS", type: "Affiliate", zz_unknown: "kept" } },
+      ],
+    });
+
+    const res = await client.listExclusions({ shape: "exclusion_key,more_locations,references" });
+    expect(res.results[0].more_locations).toEqual(moreLocations);
+    expect(res.results[0].references).toEqual({ exclusionName: "ACME HOLDINGS", type: "Affiliate", extra: { zz_unknown: "kept" } });
   });
 });

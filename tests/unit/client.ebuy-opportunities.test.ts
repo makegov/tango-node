@@ -22,7 +22,7 @@ function page(results: unknown[], extra: Record<string, unknown> = {}): Record<s
   return { count: results.length, next: null, previous: null, results, ...extra };
 }
 
-const EBUY_ROW: EbuyOpportunityRecord = {
+const EBUY_ROW = {
   domain: "ebuy",
   request_id: "RFQ1835158",
   request_type: "RFQ",
@@ -49,28 +49,43 @@ const SAM_ROW = {
   sam_url: "https://sam.gov/opp/0a1b2c3d4e5f60718293a4b5c6d7e8f9/view",
 };
 
+const { domain: samDomain, notice_id: samNoticeId, ...samDeclared } = SAM_ROW;
+const SAM_ROW_PARSED = {
+  ...samDeclared,
+  office: { ...SAM_ROW.office, extra: {} },
+  response_deadline: new Date("2026-10-15T17:00:00Z"),
+  extra: { domain: samDomain, notice_id: samNoticeId },
+};
+
+const { new_field: ebuyNewField, ...ebuyDeclared } = EBUY_ROW;
+const EBUY_ROW_PARSED: EbuyOpportunityRecord = {
+  ...ebuyDeclared,
+  posted_at: new Date("2026-09-01T16:58:02+00:00"),
+  closes_at: new Date("2026-10-01T16:00:00+00:00"),
+  extra: { new_field: ebuyNewField },
+};
+
 describe("listOpportunities — eBuy and combined rows", () => {
-  it("returns every field of an eBuy row as the API sent it, unknown keys included", async () => {
+  it("builds an eBuy row from its typed fields, dates parsed, and puts an unknown key in extra", async () => {
     const client = makeClient(page([EBUY_ROW]));
     const res = await client.listOpportunities();
 
     const row = res.results[0];
-    expect(row).toEqual(EBUY_ROW);
-    expect(typeof row.posted_at).toBe("string");
-    expect(row.new_field).toBe("kept");
+    expect(row).toEqual(EBUY_ROW_PARSED);
+    expect(row.extra.new_field).toBe("kept");
     expect(isEbuyOpportunity(row)).toBe(true);
     if (isEbuyOpportunity(row)) {
-      expect(row.closes_at).toBe("2026-10-01T16:00:00+00:00");
+      expect(row.closes_at?.toISOString()).toBe("2026-10-01T16:00:00.000Z");
     }
   });
 
-  it("returns a combined listing's SAM row raw and its eBuy row typed, in the API's order", async () => {
+  it("parses a combined listing's SAM row against the whole schema and keeps its eBuy row typed, in the API's order", async () => {
     const client = makeClient(page([SAM_ROW, EBUY_ROW]));
     const res = await client.listOpportunities();
 
-    expect(res.results).toEqual([SAM_ROW, EBUY_ROW]);
-    expect(res.results[0].notice_id).toBe(SAM_ROW.notice_id);
-    expect(res.results[0].domain).toBe("sam");
+    expect(res.results).toEqual([SAM_ROW_PARSED, EBUY_ROW_PARSED]);
+    expect(res.results[0].extra.notice_id).toBe(SAM_ROW.notice_id);
+    expect(res.results[0].extra.domain).toBe("sam");
     expect(res.results.map((row) => isEbuyOpportunity(row))).toEqual([false, true]);
   });
 
@@ -87,12 +102,13 @@ describe("listOpportunities — eBuy and combined rows", () => {
     const res = await client.listOpportunities();
 
     const shaped = res.results[1];
-    expect(Object.keys(shaped).sort()).toEqual(["active", "opportunity_id", "response_deadline", "solicitation_number", "title"]);
+    expect(Object.keys(shaped).sort()).toEqual(["active", "extra", "opportunity_id", "response_deadline", "solicitation_number", "title"]);
+    expect(shaped.extra).toEqual({ notice_id: "not in the shape" });
     expect(shaped.response_deadline).toBeInstanceOf(Date);
-    expect(res.results[0]).toEqual(EBUY_ROW);
+    expect(res.results[0]).toEqual(EBUY_ROW_PARSED);
   });
 
-  it("shapes a page with no domain key exactly as before", async () => {
+  it("shapes a page with no domain key, putting a key the API sent outside the shape in extra", async () => {
     const plain = {
       opportunity_id: "OPP-1",
       title: "Shaped",
@@ -111,6 +127,7 @@ describe("listOpportunities — eBuy and combined rows", () => {
         solicitation_number: "SOL-1",
         response_deadline: new Date("2026-10-15T17:00:00Z"),
         active: true,
+        extra: { notice_id: "not in the shape" },
       },
     ]);
     expect(isEbuyOpportunity(res.results[0])).toBe(false);
@@ -121,7 +138,7 @@ describe("listOpportunities — eBuy and combined rows", () => {
     const rows: Record<string, unknown>[] = [];
     for await (const row of client.iterateOpportunities()) rows.push(row);
 
-    expect(rows).toEqual([SAM_ROW, EBUY_ROW]);
+    expect(rows).toEqual([SAM_ROW_PARSED, EBUY_ROW_PARSED]);
   });
 });
 

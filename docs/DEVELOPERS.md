@@ -307,29 +307,16 @@ for (const c of contracts.results) {
 
 ## Type Safety and IDE Support
 
-The SDK exports TypeScript interfaces for all models in `@makegov/tango-node/models`. These are fixed interfaces for the full model shape — they are not per-shape generated types. For type annotations on shaped results, use your own `interface` or type the result directly.
+Every list, get, and iterate method of a shaped resource returns that resource's model from `@makegov/tango-node/models`, so `client.listContracts()` resolves to `PaginatedResponse<Contract>`. A model's fields are the API's shape tree for the resource, all optional, because the shape decides which ones come back. Every method parses its response, shaped or not, so dates arrive as `Date` and decimals as strings; see the API reference's [Typed models](API_REFERENCE.md#typed-models).
 
-### Using model interfaces
+### Narrowing to the fields you asked for
+
+TypeScript can't infer which fields a shape string requests, so every field reads as possibly absent. When you want the compiler to hold you to a shape, narrow the model with `Pick` and `Required`:
 
 ```ts
 import type { Contract } from "@makegov/tango-node/models";
 
-// Full Contract interface — useful as a reference for field names
-const c: Contract = contracts.results[0] as Contract;
-```
-
-### Typing shaped results manually
-
-Because TypeScript cannot statically infer which fields a shape string requests, shaped objects are typed as `Record<string, unknown>` at the result level. Narrow explicitly when you care about type checking:
-
-```ts
-interface MinimalContract {
-  key: string;
-  piid: string | null;
-  award_date: Date | null;
-  total_contract_value: string | null;
-  recipient: { display_name: string } | null;
-}
+type MinimalContract = Required<Pick<Contract, "key" | "piid" | "award_date" | "total_contract_value">>;
 
 const contracts = await client.listContracts({
   shape: "key,piid,award_date,total_contract_value,recipient(display_name)",
@@ -337,9 +324,11 @@ const contracts = await client.listContracts({
 
 for (const raw of contracts.results) {
   const c = raw as MinimalContract;
-  console.log(c.piid, c.recipient?.display_name);
+  console.log(c.piid, c.award_date?.toISOString(), raw.recipient?.display_name);
 }
 ```
+
+Keys the model doesn't declare, an aliased field included, are kept in the object's `extra`: a `vendor_name::vendor` field reads as `c.extra.vendor`. Every nested object has its own `extra`.
 
 ### Runtime validation catches bad shapes early
 
@@ -527,15 +516,21 @@ Two gates run in CI and locally, in opposite directions:
 
 - **`npm run check-conformance`** (`scripts/check-filter-shape-conformance.ts`) — walks each `list*` method's `Options` interface with the TypeScript compiler AST and validates the SDK's filters and shapes against the contract. `TANGO_CONTRACT_PATH` or `--manifest` can point it at a live tango checkout instead.
 - **`npm run check-shape-coverage`** (`scripts/check-shape-coverage.ts`) — the reverse gate: fails when Tango's shape trees expose a field or expand the SDK schema doesn't capture and it isn't recorded in `contracts/shape_coverage_baseline.json`.
+- **`npm run check-model-contract`** (`scripts/model-contract.ts`) — reads every model interface with the TypeScript compiler and diffs its keys, nested interfaces included, against the contract's shape tree for each route it types; it also fails when the schema registry doesn't parse a declared key, parses a key the model types with an interface as a freeform dict, or a model lacks `extra`. It has no baseline: a key the contract can't describe, such as a retrieve-only field, is listed with its reason in `UNPUBLISHED_KEYS`. `tests/unit/models.typed.test.ts` decodes rows built from each route's shape tree, sending every path in each JSON form prod sent it (`contracts/observed_types.json`), through its method and checks the result against the same interfaces: each path prod sent comes back as the one type `contracts/observed_shape_types.json` gives it, and the model declares exactly that type.
+- **`npm run check-or-filters`** (`scripts/check-or-filters.ts`) — checks every typed filter on the mapped list methods against `contracts/or_filters.json`, the canonical record of which params tango reads as a `|` OR list, a comma list, or repeated keys (traced through tango's filter code; `ordering` is always a comma list). An option's type must take an array exactly when the list says the param takes several values, and an array sent through the real client must go out in that encoding. Options that send no contract filter param, such as `exact`, are listed as unmapped. Refresh the file when tango's filters change.
 
 Accepted gaps live in `contracts/conformance_baseline.json` (missing filters, unimplemented resources) and `contracts/shape_coverage_baseline.json` (shape-coverage backlog).
 Baselined gaps report as warnings; anything new is an error.
 Shrink the baselines as gaps close — never grow them to silence a legitimate failure.
 
-**`npm run generate-shape-overlay`** (`scripts/generate-shape-overlay.ts`) regenerates `src/shapes/generatedOverlay.ts` — the machine-generated schema additions that close the coverage gaps — from the vendored contract plus `contracts/observed_shape_types.json` (live-API type observations vendored from tango-python).
+**`npm run generate-shape-overlay`** (`scripts/generate-shape-overlay.ts`) regenerates `src/shapes/generatedOverlay.ts` — the machine-generated schema additions that close the coverage gaps — from the vendored contract plus `contracts/observed_shape_types.json`, the SDK type and list-ness of each shape path.
+
+**`npm run observe-shape-types`** (`scripts/observe-shape-types.ts`) derives `contracts/observed_shape_types.json`, the SDK type of every shape path, from `contracts/observed_types.json`: the JSON types prod sent at each path of each route, recorded once for all four SDKs and pinned here with its example values dropped. The derivation gives each concept one type however prod sends it: codes and identifiers are strings though prod sends some as integers, counts and years are numbers though some arrive as digit strings, money is a decimal string, a flag prod only sends as `Y` or `N` is a boolean, and a date may arrive as `YYYYMMDD` or a timestamp without its UTC offset. The client decodes every one of those forms to the field's type. `-- --pin PATH` re-pins from a fresh cross-SDK file first. CI rederives the type map and fails on a diff; rerun `generate-shape-overlay` after it.
 `SchemaRegistry` merges the overlay over the curated explicit schemas; never edit `generatedOverlay.ts` by hand.
 It honors the same `TANGO_CONTRACT_PATH` env var / `--contract` flag as the two check scripts.
 CI regenerates the overlay and fails on any diff against the committed file, so a contract refresh or curated-schema change that alters generator output must land alongside a rerun of `npm run generate-shape-overlay`.
+
+**`npm run generate-model-keys`** (`scripts/generate-model-keys.ts`) regenerates `src/shapes/generatedModelKeys.ts` from the model interfaces with the TypeScript compiler: each interface's declared keys and the interface each object-valued key holds. The client keeps a response's declared keys on the object and moves every other key into its `extra`, so this table is what makes a returned object match its type. Rerun it after changing a model; CI fails on a diff, and never edit the file by hand.
 
 To refresh the vendored contract, run `npm run vendor-contract -- <path to the upstream contract>` (`-` reads stdin), then regenerate the overlay and re-run both gates.
 The script (`scripts/vendor-contract.ts`) vendors only the parts of the upstream contract the SDK consumes, dropping server-side implementation details; `--check` compares the vendored file against a source without writing.
@@ -561,7 +556,7 @@ npm run clean          # rm -rf dist
 
 **Releasing.** Label a PR for what it is under SemVer: `version:patch` for a fix, `version:minor` for new surface, `version:major` for a breaking change. Merging it releases. Every merge to `main` runs the [version workflow](../.github/workflows/version.yml), which folds the waiting fragments into `## [Unreleased]`; when any PR merged since the last `v*` tag carries a `version:*` label, the same run takes the highest of them and:
 
-1. Sets the new version in `package.json` and `package-lock.json` (`scripts/bump-version.ts`), then lints, tests, and builds.
+1. Sets the new version in `package.json`, `package-lock.json`, and `src/version.ts`, the version the `tango-node/<version>` User-Agent names (`scripts/bump-version.ts`), then lints, tests, and builds.
 2. Turns `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD`, commits that to `main`, tags `vX.Y.Z`, and creates the GitHub Release with that changelog section as its notes.
 3. Starts the [publish workflow](../.github/workflows/publish.yml) at the tag, which installs from the lockfile, lints, tests, builds, and publishes to npm through trusted publishing, with provenance.
 

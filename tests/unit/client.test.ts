@@ -50,7 +50,6 @@ describe("TangoClient", () => {
       order: "desc",
       flat: true,
       limit: 5,
-      page: 2,
     });
 
     expect(resp.results).toHaveLength(1);
@@ -72,7 +71,6 @@ describe("TangoClient", () => {
     expect(parsed.searchParams.get("shape")).toBe(ShapeConfig.CONTRACTS_MINIMAL);
     expect(parsed.searchParams.get("flat")).toBe("true");
     expect(parsed.searchParams.get("limit")).toBe("5");
-    // /api/contracts/ is cursor-only: `page` is never forwarded.
     expect(parsed.searchParams.get("page")).toBeNull();
   });
 
@@ -155,7 +153,7 @@ describe("TangoClient", () => {
     await expect(client.getAgency("XYZ")).rejects.toBeInstanceOf(TangoNotFoundError);
   });
 
-  it("caps listContracts limit and merges filters", async () => {
+  it("passes listContracts limit through uncapped and merges filters", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
 
     const fetchImpl = async (url: string | URL, init?: RequestInit): Promise<any> => {
@@ -185,7 +183,7 @@ describe("TangoClient", () => {
     });
 
     const search = new URL(calls[0].url).searchParams;
-    expect(search.get("limit")).toBe("100"); // capped
+    expect(search.get("limit")).toBe("120");
     expect(search.get("ordering")).toBe("award_date");
     expect(search.get("foo")).toBe("bar");
     expect(search.get("extra")).toBe("value");
@@ -590,7 +588,7 @@ describe("TangoClient", () => {
           async text() {
             return JSON.stringify({
               event_type: "awards.new_award",
-              sample_delivery: { timestamp: "2026-01-01T00:00:00Z", events: [{ event_type: "awards.new_award" }] },
+              sample_delivery: { timestamp: "2026-01-01T00:00:00+00:00", delivery_id: "d-1", events: [{ event_type: "awards.new_award" }] },
               signature_header: "X-Tango-Signature: sha256=<hmac>",
               note: "sample",
             });
@@ -613,6 +611,8 @@ describe("TangoClient", () => {
                   name: "yoni",
                   callback_url: "https://example.com/tango/webhooks",
                   is_active: true,
+                  disabled_reason: "",
+                  disabled_at: null,
                   created_at: "2026-01-01T00:00:00Z",
                   updated_at: "2026-01-01T00:00:00Z",
                 },
@@ -650,6 +650,8 @@ describe("TangoClient", () => {
               name: "yoni",
               callback_url: "https://example.com/tango/webhooks",
               is_active: false,
+              disabled_reason: "admin_disabled",
+              disabled_at: "2026-01-02T00:00:00",
               created_at: "2026-01-01T00:00:00Z",
               updated_at: "2026-01-02T00:00:00Z",
             });
@@ -680,10 +682,13 @@ describe("TangoClient", () => {
 
     const sample = await client.getWebhookSamplePayload({ eventType: "awards.new_award" });
     expect((sample as any).event_type).toBe("awards.new_award");
+    expect((sample as any).sample_delivery.timestamp).toEqual(new Date("2026-01-01T00:00:00Z"));
 
     const endpoints = await client.listWebhookEndpoints({ page: 2, limit: 10 });
     expect(endpoints.count).toBe(1);
     expect(endpoints.results[0].name).toBe("yoni");
+    expect(endpoints.results[0].created_at).toEqual(new Date("2026-01-01T00:00:00Z"));
+    expect(endpoints.results[0].disabled_at).toBeNull();
 
     const created = await client.createWebhookEndpoint({
       callbackUrl: "https://example.com/tango/webhooks",
@@ -693,6 +698,8 @@ describe("TangoClient", () => {
 
     const updated = await client.updateWebhookEndpoint(created.id, { isActive: false });
     expect(updated.is_active).toBe(false);
+    expect(updated.disabled_reason).toBe("admin_disabled");
+    expect(updated.disabled_at).toEqual(new Date("2026-01-02T00:00:00Z"));
 
     await client.deleteWebhookEndpoint(created.id);
 

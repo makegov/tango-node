@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TangoClient, type AgencyRecord, type ProtestRecord, type ResolveResult, type ValidateResult } from "../../src/index.js";
+import { TangoClient, type Agency, type ProtestRecord, type ResolveResult, type ValidateResult } from "../../src/index.js";
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -108,10 +108,10 @@ describe("listContracts cursor pagination", () => {
       fetchImpl: fakeFetch as unknown as typeof fetch,
       retries: 0,
     });
-    // `page` is ignored: /api/contracts/ is cursor-only.
-    await client.listContracts({ page: 3 });
+    await client.listContracts();
     expect(capturedUrl).not.toContain("page=");
     expect(capturedUrl).not.toContain("cursor=");
+    await expect(client.listContracts({ page: 3 } as never)).rejects.toThrow("reads `cursor`, not `page`");
   });
 
   it("extracts cursor from next URL into PaginatedResponse.cursor", async () => {
@@ -156,10 +156,8 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
   it("resolve returns ResolveResult-shaped object", async () => {
     const fakeFetch = async () =>
       jsonResponse({
+        candidates: [{ identifier: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", display_name: "Department of Defense", match_tier: "high" }],
         count: 1,
-        candidates: [
-          { agency_id: "9700", display_name: "Department of Defense", score: 0.98, match_tier: "exact" },
-        ],
       });
     const client = new TangoClient({
       apiKey: "k",
@@ -167,10 +165,11 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
       fetchImpl: fakeFetch as unknown as typeof fetch,
       retries: 0,
     });
-    const r: ResolveResult = await client.resolve({ name: "DOD", target_type: "agency" });
-    expect(r.count).toBe(1);
-    expect(r.candidates).toHaveLength(1);
-    expect(r.candidates[0].display_name).toBe("Department of Defense");
+    const r: ResolveResult = await client.resolve({ name: "DOD", target_type: "organization" });
+    expect(r).toEqual({
+      candidates: [{ identifier: "e3b0c442-98fc-4c14-9afb-f4c8996fb924", display_name: "Department of Defense", match_tier: "high" }],
+      count: 1,
+    });
   });
 
   it("validate returns ValidateResult-shaped object", async () => {
@@ -186,13 +185,12 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
     expect(v.type).toBe("uei");
   });
 
-  it("getAgency returns AgencyRecord-shaped object", async () => {
+  it("getAgency returns an Agency", async () => {
     const fakeFetch = async () =>
       jsonResponse({
-        agency_id: "9700",
+        code: "9700",
         name: "Department of Defense",
         abbreviation: "DOD",
-        code: "97",
       });
     const client = new TangoClient({
       apiKey: "k",
@@ -200,7 +198,7 @@ describe("Typed return models (resolve / validate / getAgency / getProtest)", ()
       fetchImpl: fakeFetch as unknown as typeof fetch,
       retries: 0,
     });
-    const a: AgencyRecord = await client.getAgency("9700");
+    const a: Agency = await client.getAgency("9700");
     expect(a.name).toBe("Department of Defense");
     expect(a.abbreviation).toBe("DOD");
   });

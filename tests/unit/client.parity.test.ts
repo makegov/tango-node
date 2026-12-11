@@ -184,21 +184,23 @@ describe("TangoClient — webhook alerts CRUD parity", () => {
       count: 1,
       next: null,
       previous: null,
-      results: [{ alert_id: "a-1", name: "n", query_type: "contract" }],
+      results: [{ alert_id: "a-1", name: "n", query_type: "contract", created_at: "2026-11-01T12:00:00", last_checked_at: null }],
     });
     const res = await client.listWebhookAlerts({ page: 2, pageSize: 10 });
     expect(calls[0].url).toContain("/api/webhooks/alerts/");
     expect(calls[0].url).toContain("page=2");
     expect(calls[0].url).toContain("page_size=10");
     expect(res.count).toBe(1);
-    expect(res.results).toHaveLength(1);
+    expect(res.results[0].created_at).toEqual(new Date("2026-11-01T12:00:00Z"));
+    expect(res.results[0].last_checked_at).toBeNull();
   });
 
   it("getWebhookAlert", async () => {
-    const { client, calls } = makeClient({ alert_id: "a-1", name: "n" });
+    const { client, calls } = makeClient({ alert_id: "a-1", name: "n", created_at: "2026-11-01T12:00:00", last_checked_at: "2026-11-02T08:00:00" });
     const res = await client.getWebhookAlert("a-1");
     expect(calls[0].url).toContain("/api/webhooks/alerts/a-1/");
-    expect((res as Record<string, unknown>).alert_id).toBe("a-1");
+    expect(res.alert_id).toBe("a-1");
+    expect(res.last_checked_at).toEqual(new Date("2026-11-02T08:00:00Z"));
   });
 
   it("getWebhookAlert requires id", async () => {
@@ -369,7 +371,7 @@ describe("TangoClient — filter-surface catch-up", () => {
     expect((resp.results as BudgetAccount[]).map((r) => r.data_through_period)).toEqual([9, null]);
   });
 
-  it("listBudgetAccounts returns source_anomalies as served", async () => {
+  it("listBudgetAccounts parses source_anomalies, amounts as decimal strings", async () => {
     const anomaly = {
       code: "contract_exceeds_obligations",
       field: "contract_obligated",
@@ -391,10 +393,28 @@ describe("TangoClient — filter-surface catch-up", () => {
     });
     const resp = await client.listBudgetAccounts();
     const rows = resp.results as BudgetAccount[];
-    expect(rows[0].source_anomalies).toEqual([anomaly]);
+    expect(rows[0].source_anomalies).toEqual([
+      {
+        ...anomaly,
+        reported_value: "1200",
+        served_value: "1000",
+        source: { ...anomaly.source, rows: [{ ...anomaly.source.rows[0], transaction_obligated_amount: "1200", extra: {} }], extra: {} },
+        extra: {},
+      },
+    ]);
     expect(rows[0].source_anomalies?.[0].source?.rows?.[0].piid).toBe("ABC123");
     expect(rows[1].source_anomalies).toEqual([]);
     expect(rows[1].account_category).toBe("credit_financing");
+  });
+
+  it("getBudgetAccount reads appendix.request's requested_* amounts as decimal strings", async () => {
+    const { client } = makeClient({
+      federal_account_symbol: "097-0100",
+      appendix: { fiscal_year: 2026, request: { requested_travel: 1250.5, requested_printing: null, requested_drones: 7 } },
+    });
+    const account: BudgetAccount = await client.getBudgetAccount(1, { shape: "" });
+    expect(account.appendix?.request).toEqual({ requested_travel: "1250.5", requested_printing: null, extra: { requested_drones: 7 } });
+    expect(account.appendix?.request?.requested_travel).toBe("1250.5");
   });
 
   it("listNaics sends the employee_limit filters", async () => {
@@ -422,20 +442,6 @@ describe("TangoClient — filter-surface catch-up", () => {
 });
 
 describe("TangoClient — misc parity methods", () => {
-  it("searchOpportunityAttachments", async () => {
-    const { client, calls } = makeClient({ results: [] });
-    await client.searchOpportunityAttachments({ q: "cybersecurity", topK: 5, includeExtractedText: true });
-    expect(calls[0].url).toContain("/api/opportunities/attachment-search/");
-    expect(calls[0].url).toContain("q=cybersecurity");
-    expect(calls[0].url).toContain("top_k=5");
-    expect(calls[0].url).toContain("include_extracted_text=true");
-  });
-
-  it("searchOpportunityAttachments requires q", async () => {
-    const { client } = makeClient();
-    await expect(client.searchOpportunityAttachments({ q: "" })).rejects.toThrow();
-  });
-
   it("getVersion", async () => {
     const { client, calls } = makeClient({ version: "1.0.0" });
     const res = await client.getVersion();
@@ -443,9 +449,100 @@ describe("TangoClient — misc parity methods", () => {
     expect((res as Record<string, unknown>).version).toBe("1.0.0");
   });
 
-  it("listApiKeys", async () => {
-    const { client, calls } = makeClient({ keys: [] });
-    await client.listApiKeys();
+  it("listApiKeys reads the bare array the API sends, created parsed", async () => {
+    const keys = [{ name: "ci", key: "tk_abc", created: "2026-11-01T12:00:00", is_active: true }];
+    const { client, calls } = makeClient(keys);
+    const res = await client.listApiKeys();
     expect(calls[0].url).toContain("/api/api-keys/");
+    expect(res).toEqual([{ ...keys[0], created: new Date("2026-11-01T12:00:00Z") }]);
+  });
+
+  it("validate returns PIID errors as strings", async () => {
+    const body = { result: "not_valid", type: "piid", value: "X", errors: ["PIID must be 13 to 17 characters"] };
+    const { client } = makeClient(body);
+    const res = await client.validate({ type: "piid", value: "X" });
+    expect(res.errors).toEqual(["PIID must be 13 to 17 characters"]);
+  });
+});
+
+describe("TangoClient — webhook sample payloads", () => {
+  it("parses each sample delivery's timestamp when no event type is asked for", async () => {
+    const delivery = { timestamp: "2026-01-01T00:00:00+00:00", delivery_id: "d-1", events: [] };
+    const { client } = makeClient({
+      samples: { "alerts.contract.match": { sample_delivery: delivery } },
+      usage: "u",
+      signature_header: "h",
+      note: "n",
+    });
+    const res = await client.getWebhookSamplePayload();
+    expect("samples" in res && res.samples["alerts.contract.match"].sample_delivery).toEqual({
+      ...delivery,
+      timestamp: new Date("2026-01-01T00:00:00Z"),
+    });
+  });
+});
+
+describe("TangoClient — an IDV's child award transactions", () => {
+  it("reads every field of the FPDS transaction record awards(key,transactions) sends", async () => {
+    const transaction = {
+      action_type: "M",
+      approval_date: "2026-03-24",
+      approved_by: "APPROVER.ID@EXAMPLE",
+      base_and_all_options_value: 783531.92,
+      base_and_exercised_options_value: 783531.92,
+      closed_by: "FPDS_CLOSEOUT",
+      closed_date: "2019-08-21",
+      closed_status: "Y",
+      contingency_humanitarian_or_peacekeeping_operation: "X",
+      created_by: "CREATOR.ID@EXAMPLE",
+      created_date: "2026-03-24",
+      current_completion_date: "2026-02-28",
+      description: "SYNTHETIC ORDER",
+      domestic_or_foreign_entity: null,
+      last_date_to_order: null,
+      last_modified_by: "EDITOR.ID@EXAMPLE",
+      last_modified_date: "2026-05-04T20:54:12",
+      modification_number: "0",
+      non_governmental_dollars: null,
+      obligated: 783531.92,
+      purchase_card_as_payment_method: "N",
+      status: "F",
+      total_estimated_order_value: null,
+      transaction_date: "2025-12-01",
+      transaction_number: "0",
+      ultimate_completion_date: "2026-09-30",
+      undefinitized_action: "X",
+    };
+    const { client, calls } = makeClient({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ key: "IDV-1", awards: [{ key: "C-1", transactions: [transaction] }] }],
+    });
+    const page = await client.listIdvs({ shape: "key,awards(key,transactions)" });
+    expect(new URL(calls[0].url).searchParams.get("shape")).toBe("key,awards(key,transactions)");
+    const [award] = page.results[0].awards ?? [];
+    expect(award.extra).toEqual({});
+    expect(award.transactions).toEqual([
+      {
+        ...transaction,
+        action_type: { code: "M", extra: {} },
+        approval_date: new Date("2026-03-24T00:00:00Z"),
+        base_and_all_options_value: "783531.92",
+        base_and_exercised_options_value: "783531.92",
+        closed_date: new Date("2019-08-21T00:00:00Z"),
+        closed_status: true,
+        contingency_humanitarian_or_peacekeeping_operation: { code: "X", extra: {} },
+        created_date: new Date("2026-03-24T00:00:00Z"),
+        current_completion_date: new Date("2026-02-28T00:00:00Z"),
+        last_modified_date: new Date("2026-05-04T20:54:12Z"),
+        obligated: "783531.92",
+        purchase_card_as_payment_method: false,
+        transaction_date: new Date("2025-12-01T00:00:00Z"),
+        ultimate_completion_date: new Date("2026-09-30T00:00:00Z"),
+        undefinitized_action: { code: "X", extra: {} },
+        extra: {},
+      },
+    ]);
   });
 });

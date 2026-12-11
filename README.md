@@ -11,7 +11,7 @@ A modern Node.js SDK for the [Tango API](https://tango.makegov.com), featuring d
 ## Features
 
 - **Dynamic Response Shaping** – Ask Tango for exactly the fields you want using a simple shape syntax.
-- **Type-Safe by Design** – Shape strings are validated against Tango schemas and mapped to generated TypeScript types.
+- **Type-Safe by Design** – Shape strings are validated against Tango schemas, and every list and get method returns a typed model of its resource.
 - **Full Tango API surface** – Awards (contracts, IDVs, OTAs, OTIDVs, subawards, vehicles, GSA eLibrary), opportunities + notices, forecasts, grants, protests, IT Dashboard, budget accounts, exclusions, SBIR/STTR, DIBBS, entities (with sub-resources), agencies/organizations/offices/departments, lookups (NAICS, PSC, MAS SINs, assistance listings, business types), metrics, resolve/validate, webhooks. See `## API Methods` below for the full list.
 - **Flexible Data Access** – Plain JavaScript objects backed by runtime validation and parsing, materialized via the dynamic model pipeline.
 - **Modern Node.js** – Built for Node.js 20+ with native `fetch` and ESM-first design.
@@ -143,6 +143,19 @@ const contracts = await client.listContracts({
 - A **schema registry** that knows what fields exist on each resource.
 - A **type generator** and **model factory** that convert raw API JSON into strongly-typed objects.
 
+### Default shapes
+
+When a call passes no `shape`, the client's `defaultShapeMode` picks what it sends:
+
+- `"minimal"` (the default) sends the method's `ShapeConfig` preset, a short field list such as `ShapeConfig.CONTRACTS_MINIMAL` for `listContracts()`. [`docs/SHAPES.md`](docs/SHAPES.md#shapeconfig-presets) lists each method's preset.
+- `"api_default"` sends no shape, so the API applies its own default fields; the client still parses the response, so dates are `Date`s and decimals strings either way.
+
+```ts
+const client = new TangoClient({ defaultShapeMode: "api_default" });
+```
+
+A call's own `shape` is always sent, whatever the mode, and `shape: ""` sends none in either mode.
+
 ### Flat vs nested responses
 
 By default, nested fields are returned as nested objects:
@@ -173,18 +186,24 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 **Agencies / Offices / Organizations / Departments**
 
-- `listAgencies(options)` / `getAgency(code)`
-- `listOffices(options)` / `getOffice(code)`
-- `listOrganizations(options)` / `getOrganization(identifier)`
-- `listDepartments(options)` / `getDepartment(code)`
+- `listAgencies(options)` / `getAgency(code, options)`
+- `listOffices(options)` / `getOffice(code, options)`
+- `listOrganizations(options)` / `getOrganization(identifier, options)`
+- `listDepartments(options)` / `getDepartment(code, options)`
 
 **Contracts / IDVs / OTAs / OTIDVs / Subawards**
 
 - `listContracts(options)` / `getContract(key, options)` / `getContractSubawards(key, options)` / `getContractTransactions(key, options)`
 - `listIdvs(options)` / `getIdv(key, options)`
 - `listIdvAwards(key, options)` / `listIdvChildIdvs({key, ...options})` / `listIdvTransactions(key, options)`
-- `listOtas(options)` / `getOta(key)` / `listOtidvs(options)` / `getOtidv(key)` / `listOtidvAwards(key, options)`
-- `listSubawards(options)` / `getSubaward(key)`
+- `listOtas(options)` / `getOta(key, options)` / `listOtidvs(options)` / `getOtidv(key, options)` / `listOtidvAwards(key, options)`
+- `listSubawards(options)` / `getSubaward(key, options)`
+
+**Subgrants** (subawards under grants and cooperative agreements)
+
+- `listSubgrants(options)` / `getSubgrant(key, options)`
+- `listAssistanceGrantSubgrants(key, options)` / `listAssistanceLoanSubgrants(key, options)` / `listAssistanceDirectPaymentSubgrants(key, options)` / `listAssistanceOtherSubgrants(key, options)`
+- `listEntitySubgrants(uei, options)`
 
 **Financial-Assistance Awards** (grants, loans, direct payments, other)
 
@@ -202,24 +221,23 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 - `listEntities(options)` / `getEntity(ueiOrCage, options)`
 - `listEntityContracts(uei, options)` / `listEntityIdvs(uei, options)` / `listEntityOtas(uei, options)`
 - `listEntityOtidvs(uei, options)` / `listEntitySubawards(uei, options)` / `listEntityLcats(uei, options)`
-- `getEntityMetrics(uei, months, periodGrouping)` / `getEntityBudgetFlows(uei)`
+- `getEntityMetrics(uei, months, periodGrouping, options)` / `getEntityBudgetFlows(uei, options)`
 
 **Forecasts / Opportunities / Notices / Grants**
 
 - `listForecasts(options)` / `listOpportunities(options)` / `listNotices(options)` / `listGrants(options)`
 - `getForecast(id, options)` / `getOpportunity(opportunityId, options)` / `getNotice(noticeId, options)` / `getGrant(grantId, options)`
-- `searchOpportunityAttachments(options)`
 - `isEbuyOpportunity(row)` — narrows a `listOpportunities()` row from the eBuy listing to `EbuyOpportunityRecord`; the API doesn't apply `shape` to eBuy or combined-listing rows, so they come back as it sent them
 
 **GSA eLibrary / GSA eBuy / Protests / Contract Appeals / Federal Register / Award Announcements / IT Dashboard / LCATs**
 
 - `listGsaElibraryContracts(options)` / `getGsaElibraryContract(uuid, options)`
 - `listEbuyRequests(options)` / `getEbuyRequest(rfqId, options)` / `getEbuyAttachmentUrl(rfqId, docSeqNum)` / `getEbuyAccess()`
-- `listProtests(options)` / `getProtest(caseId)`
+- `listProtests(options)` / `getProtest(caseId, options)`
 - `listContractAppeals(options)` / `getContractAppeal(uuid, options)`
 - `listFederalRegisterDocuments(options)` / `getFederalRegisterDocument(uuid, options)`
 - `listAwardAnnouncements(options)` / `getAwardAnnouncement(uuid, options)` (`makegov_generated` rows are written by MakeGov from FPDS data with a language model and are not government text)
-- `listItDashboard(options)` / `getItDashboard(uii)`
+- `listItDashboard(options)` / `getItDashboard(uii, options)`
 - `listLcats(options)` / `listIdvLcats(key, options)`
 
 **Budget Accounts**
@@ -238,11 +256,11 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 **Reference / Lookups**
 
-- `listBusinessTypes(options)` / `getBusinessType(code)`
-- `listNaics(options)` / `getNaics(code)` / `getNaicsMetrics(code, months, periodGrouping)`
-- `listPsc(options)` / `getPsc(code)` / `getPscMetrics(code, months, periodGrouping)`
-- `listMasSins(options)` / `getMasSin(sin)`
-- `listAssistanceListings(options)` / `getAssistanceListing(number)`
+- `listBusinessTypes(options)` / `getBusinessType(code, options)`
+- `listNaics(options)` / `getNaics(code, options)` / `getNaicsMetrics(code, months, periodGrouping, options)`
+- `listPsc(options)` / `getPsc(code, options)` / `getPscMetrics(code, months, periodGrouping, options)`
+- `listMasSins(options)` / `getMasSin(sin, options)`
+- `listAssistanceListings(options)` / `getAssistanceListing(number, options)`
 - `listMetrics(options)` / `listAgencyAwardingContracts(code, options)` / `listAgencyFundingContracts(code, options)`
 
 **Resolve / Validate**
@@ -262,12 +280,8 @@ The Node.js client mirrors the Python SDK's high-level API. Selected highlights:
 
 **Async iteration helpers**
 
-- `iterate(method, options)` — generic async iterator over any supported list method
-- `iterateContracts` / `iterateEntities` / `iterateOpportunities` / `iterateNotices`
-- `iterateGrants` / `iterateForecasts` / `iterateIdvs` / `iterateVehicles`
-- `iterateDibbsRfqs` / `iterateDibbsRfps` / `iterateDibbsAwards`
-- `iterateExclusions` / `iterateSbirTopics` / `iterateSbirSolicitations`
-- `iterateAssistanceGrants` / `iterateAssistanceLoans` / `iterateAssistanceDirectPayments` / `iterateAssistanceOther`
+- `iterate(method, options)` / `iterate(method, parentId, options)` — generic async iterator over any paginated list method; a sub-resource list takes its parent id first
+- An `iterate*` wrapper beside every paginated list, called like the list: `iterateContracts(options)`, `iterateEntityContracts(uei, options)`, `iterateAssistanceGrantTransactions(key, options)`, `iterateWebhookAlerts(options)`, and so on (the full list is in `docs/API_REFERENCE.md`)
 
 **Utility**
 
@@ -301,12 +315,12 @@ interface PaginatedResponse<T> {
 
 Errors are surfaced as typed exceptions, aligned with the Python SDK:
 
-- `TangoAPIError` – Base error for unexpected issues.
+- `TangoAPIError` – Base error for unexpected issues. Every Tango error carries the API's `detail`, `code`, and structured `issues`, whatever the status.
 - `TangoAuthError` – Authentication problems (e.g., invalid API key, 401).
 - `TangoNotFoundError` – Resource not found (404).
 - `TangoValidationError` – Invalid request parameters (400). Exposes the API's structured 400 payload via `issues` and `availableFields` (see the [API Reference](docs/API_REFERENCE.md#error-types)).
 - `TangoEbuyAttachmentLinkError` – A `TangoValidationError` subclass thrown by `getEbuyAttachmentUrl()` when the attachment is an external link; its `url` is the link target.
-- `TangoRateLimitError` – Rate limit exceeded (429).
+- `TangoRateLimitError` – Rate limit exceeded (429). `limitType` names the limit and `waitInSeconds` the full wait; only a `GET` is retried, and only when the wait is 10 seconds or less.
 - `TangoTimeoutError` – Request exceeded the configured `timeoutMs`.
 
 Shape-related errors:
