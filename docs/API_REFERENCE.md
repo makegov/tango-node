@@ -1489,9 +1489,14 @@ const created2 = await client.createWebhookEndpoint({
 // Update
 await client.updateWebhookEndpoint(created.id, { is_active: false });
 
+// Rotate the signing secret; the old one keeps signing for overlapHours (default 24, 0–168, 0 retires it at once)
+const rotated = await client.rotateWebhookEndpointSecret(created.id, { overlapHours: 24 });
+
 // Delete
 await client.deleteWebhookEndpoint(created.id);
 ```
+
+The endpoint's signing `secret` is returned only by `createWebhookEndpoint` and `rotateWebhookEndpointSecret` (both typed `WebhookEndpointWithSecret`); list, get, and update responses omit it and carry `previous_secret_expires_at`, when a rotated-out secret stops signing (`null` when only the current one signs). Store the secret when you get it. Both calls can fail with a 503 (`signing_secret_unavailable`) when the server can't encrypt secrets.
 
 ### `testWebhookEndpoint(endpointId)`
 
@@ -1555,37 +1560,41 @@ The API does not currently expose a public `/api/webhooks/deliveries/` or redeli
 
 ### Receiving webhooks (signature verification)
 
-Every delivery includes an HMAC signature header:
+Every delivery carries two HMAC-SHA256 signature headers:
 
-- `X-Tango-Signature: sha256=<hex digest>`
+- `X-Tango-Webhook-Signature: t=<unix seconds>,v1=<hex>[,v1=<hex>]` — verify this one. Each `v1` signs `"<t>." + raw body`; during a secret rotation there is one per active secret.
+- `X-Tango-Signature: sha256=<hex>` — deprecated, signs the raw body alone, still sent during the transition.
 
-Use the SDK's `verifySignature` helper — **do not hand-roll HMAC**. Verify against the **raw request body bytes** (not a re-serialized parsed body). Arg order is `(body, header, secret)`.
+Use the SDK's `verifyWebhookSignature` helper — **do not hand-roll HMAC**. Verify against the **raw request body bytes** (not a re-serialized parsed body). Arg order is `(body, header, secrets, options?)`.
 
 ```ts
-import { verifySignature } from "@makegov/tango-node";
+import { verifyWebhookSignature } from "@makegov/tango-node";
 
-// Express — use express.raw() to get the body as a Buffer before JSON parsing
 app.post("/tango/webhooks", express.raw({ type: "application/json" }), (req, res) => {
   const rawBody = req.body; // Buffer
-  const signatureHeader = req.headers["x-tango-signature"];
+  const signatureHeader = req.headers["x-tango-webhook-signature"] as string | undefined;
 
-  if (!verifySignature(rawBody, signatureHeader, process.env.TANGO_WEBHOOK_SECRET)) {
+  if (!verifyWebhookSignature(rawBody, signatureHeader, process.env.TANGO_WEBHOOK_SECRET!)) {
     return res.status(401).json({ error: "invalid_signature" });
   }
 
   const payload = JSON.parse(rawBody.toString("utf8"));
-  // ... handle payload.events ...
   res.json({ ok: true });
 });
 ```
 
-`verifySignature` signature:
+`verifyWebhookSignature` signature:
 
 ```ts
-function verifySignature(body: string | Buffer, header: string | null | undefined, secret: string): boolean;
+function verifyWebhookSignature(
+  body: string | Buffer,
+  header: string | null | undefined,
+  secrets: string | readonly string[],
+  options?: { toleranceSeconds?: number; now?: Date | number },
+): boolean;
 ```
 
-Returns `false` for missing, malformed, or mismatched headers — never throws on mismatch. Uses `timingSafeEqual` internally. See [`WEBHOOKS.md` § Signature verification](WEBHOOKS.md#signature-verification-in-your-handler) for Fastify and framework-agnostic examples.
+Returns `false` for a missing or malformed header, a `t` more than `toleranceSeconds` (default 300) from now, or no matching `v1`; it succeeds if any secret matches any `v1`. Constant-time comparison. `verifyWebhookSignatureOrThrow` throws a `WebhookSignatureVerificationError` with a `reason` instead. `verifySignature(body, header, secret)` still verifies the legacy header and is deprecated. See [`WEBHOOKS.md` § Signature verification](WEBHOOKS.md#signature-verification-in-your-handler) for Fastify examples and [§ Migrating from `X-Tango-Signature`](WEBHOOKS.md#migrating-from-x-tango-signature).
 
 ---
 

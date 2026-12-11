@@ -10,13 +10,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   generateSignature,
-  SIGNATURE_HEADER,
+  generateWebhookSignature,
+  LEGACY_SIGNATURE_HEADER,
+  WEBHOOK_SIGNATURE_HEADER,
   WebhookReceiver,
   withRunning,
   type Delivery,
 } from "../../src/webhooks/index.js";
 
 const SECRET = "test_secret";
+
+function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000);
+}
 
 async function postJson(
   url: string,
@@ -89,8 +95,8 @@ describe("WebhookReceiver - signature verification", () => {
     await rx.start();
     try {
       const body = JSON.stringify({ events: [{ event_type: "entities.updated", uei: "ABC" }] });
-      const sig = generateSignature(body, SECRET);
-      const resp = await postJson(rx.url, body, { [SIGNATURE_HEADER]: sig });
+      const sig = generateWebhookSignature(body, SECRET);
+      const resp = await postJson(rx.url, body, { [WEBHOOK_SIGNATURE_HEADER]: sig });
       expect(resp.status).toBe(200);
       const { ok } = (await resp.json()) as { ok: boolean };
       expect(ok).toBe(true);
@@ -98,7 +104,9 @@ describe("WebhookReceiver - signature verification", () => {
       expect(rx.deliveries).toHaveLength(1);
       const d = rx.deliveries[0]!;
       expect(d.verified).toBe(true);
-      expect(d.signatureHeader).toBe(sig);
+      expect(d.verificationFailure).toBeNull();
+      expect(d.webhookSignatureHeader).toBe(sig);
+      expect(d.signatureHeader).toBeNull();
       expect(d.bodyBytes.toString("utf8")).toBe(body);
       expect(d.bodyJson).toEqual({ events: [{ event_type: "entities.updated", uei: "ABC" }] });
       expect(d.path).toBe("/tango/webhooks");
@@ -121,7 +129,7 @@ describe("WebhookReceiver - signature verification", () => {
     try {
       const body = '{"events":[]}';
       const resp = await postJson(rx.url, body, {
-        [SIGNATURE_HEADER]: "sha256=deadbeef",
+        [WEBHOOK_SIGNATURE_HEADER]: `t=${nowSeconds()},v1=deadbeef`,
       });
       expect(resp.status).toBe(401);
       const { ok, error } = (await resp.json()) as { ok: boolean; error: string };
@@ -130,7 +138,7 @@ describe("WebhookReceiver - signature verification", () => {
 
       expect(rx.deliveries).toHaveLength(1);
       expect(rx.deliveries[0]!.verified).toBe(false);
-      expect(rx.deliveries[0]!.signatureHeader).toBe("sha256=deadbeef");
+      expect(rx.deliveries[0]!.verificationFailure).toBe("signature_mismatch");
     } finally {
       await rx.stop();
     }
@@ -144,10 +152,87 @@ describe("WebhookReceiver - signature verification", () => {
       expect(resp.status).toBe(401);
       expect(rx.deliveries).toHaveLength(1);
       expect(rx.deliveries[0]!.verified).toBe(false);
-      expect(rx.deliveries[0]!.signatureHeader).toBeNull();
+      expect(rx.deliveries[0]!.verificationFailure).toBe("missing_header");
+      expect(rx.deliveries[0]!.webhookSignatureHeader).toBeNull();
     } finally {
       await rx.stop();
     }
+  });
+
+  it("rejects a timestamp outside the tolerance", async () => {
+    const rx = new WebhookReceiver({ secret: SECRET, toleranceSeconds: 60 });
+    await rx.start();
+    try {
+      const body = '{"a":1}';
+      const sig = generateWebhookSignature(body, SECRET, nowSeconds() - 120);
+      const resp = await postJson(rx.url, body, { [WEBHOOK_SIGNATURE_HEADER]: sig });
+      expect(resp.status).toBe(401);
+      expect(rx.deliveries[0]!.verificationFailure).toBe("timestamp_outside_tolerance");
+    } finally {
+      await rx.stop();
+    }
+  });
+
+  it("verifies against additionalSecrets during a rotation", async () => {
+    const rx = new WebhookReceiver({ secret: "new_secret", additionalSecrets: [SECRET] });
+    await rx.start();
+    try {
+      const body = '{"a":1}';
+      const resp = await postJson(rx.url, body, { [WEBHOOK_SIGNATURE_HEADER]: generateWebhookSignature(body, SECRET) });
+      expect(resp.status).toBe(200);
+      expect(rx.deliveries[0]!.verified).toBe(true);
+    } finally {
+      await rx.stop();
+    }
+  });
+
+  it("rejects a legacy-only delivery by default", async () => {
+    const rx = new WebhookReceiver({ secret: SECRET });
+    await rx.start();
+    try {
+      const body = '{"a":1}';
+      const legacy = generateSignature(body, SECRET);
+      const resp = await postJson(rx.url, body, { [LEGACY_SIGNATURE_HEADER]: legacy });
+      expect(resp.status).toBe(401);
+      expect(rx.deliveries[0]!.verificationFailure).toBe("missing_header");
+      expect(rx.deliveries[0]!.signatureHeader).toBe(legacy);
+    } finally {
+      await rx.stop();
+    }
+  });
+
+  it("falls back to the legacy header with acceptLegacySignature", async () => {
+    const rx = new WebhookReceiver({ secret: SECRET, acceptLegacySignature: true });
+    await rx.start();
+    try {
+      const body = '{"a":1}';
+      const ok = await postJson(rx.url, body, { [LEGACY_SIGNATURE_HEADER]: generateSignature(body, SECRET) });
+      expect(ok.status).toBe(200);
+      const bad = await postJson(rx.url, body, { [LEGACY_SIGNATURE_HEADER]: "sha256=deadbeef" });
+      expect(bad.status).toBe(401);
+      expect(rx.deliveries.map((d) => d.verified)).toEqual([true, false]);
+    } finally {
+      await rx.stop();
+    }
+  });
+
+  it("does not let a valid legacy header rescue a failing current header", async () => {
+    const rx = new WebhookReceiver({ secret: SECRET, acceptLegacySignature: true });
+    await rx.start();
+    try {
+      const body = '{"a":1}';
+      const resp = await postJson(rx.url, body, {
+        [WEBHOOK_SIGNATURE_HEADER]: `t=${nowSeconds()},v1=deadbeef`,
+        [LEGACY_SIGNATURE_HEADER]: generateSignature(body, SECRET),
+      });
+      expect(resp.status).toBe(401);
+    } finally {
+      await rx.stop();
+    }
+  });
+
+  it("refuses a non-positive tolerance", () => {
+    expect(() => new WebhookReceiver({ secret: SECRET, toleranceSeconds: 0 })).toThrow(RangeError);
   });
 
   it("with no secret, records every POST as verified=false and returns 200", async () => {
@@ -218,7 +303,7 @@ describe("WebhookReceiver - routing", () => {
 });
 
 describe("WebhookReceiver - forwarding", () => {
-  it("forwards body+signature to forwardTo and records the forward status", async () => {
+  it("forwards body and both signature headers to forwardTo and records the forward status", async () => {
     // Spin up a second receiver as the forward target.
     const downstream = new WebhookReceiver({ secret: SECRET });
     await downstream.start();
@@ -227,8 +312,12 @@ describe("WebhookReceiver - forwarding", () => {
 
     try {
       const body = '{"events":[{"event_type":"x"}]}';
-      const sig = generateSignature(body, SECRET);
-      const resp = await postJson(upstream.url, body, { [SIGNATURE_HEADER]: sig });
+      const sig = generateWebhookSignature(body, SECRET);
+      const legacy = generateSignature(body, SECRET);
+      const resp = await postJson(upstream.url, body, {
+        [WEBHOOK_SIGNATURE_HEADER]: sig,
+        [LEGACY_SIGNATURE_HEADER]: legacy,
+      });
       expect(resp.status).toBe(200);
 
       expect(upstream.deliveries).toHaveLength(1);
@@ -238,7 +327,8 @@ describe("WebhookReceiver - forwarding", () => {
       // Downstream got the forwarded request with the original signature.
       expect(downstream.deliveries).toHaveLength(1);
       expect(downstream.deliveries[0]!.verified).toBe(true);
-      expect(downstream.deliveries[0]!.signatureHeader).toBe(sig);
+      expect(downstream.deliveries[0]!.webhookSignatureHeader).toBe(sig);
+      expect(downstream.deliveries[0]!.signatureHeader).toBe(legacy);
     } finally {
       await upstream.stop();
       await downstream.stop();
@@ -256,8 +346,8 @@ describe("WebhookReceiver - forwarding", () => {
     await rx.start();
     try {
       const body = '{"x":1}';
-      const sig = generateSignature(body, SECRET);
-      const resp = await postJson(rx.url, body, { [SIGNATURE_HEADER]: sig });
+      const sig = generateWebhookSignature(body, SECRET);
+      const resp = await postJson(rx.url, body, { [WEBHOOK_SIGNATURE_HEADER]: sig });
       expect(resp.status).toBe(200);
       expect(rx.deliveries[0]!.forwardStatus).toBeNull();
       expect(rx.deliveries[0]!.forwardError).toBeTruthy();
@@ -288,8 +378,8 @@ describe("withRunning", () => {
   it("starts the receiver, returns the callback result, and stops on success", async () => {
     const result = await withRunning({ secret: SECRET }, async (rx) => {
       const body = '{"y":2}';
-      const sig = generateSignature(body, SECRET);
-      const resp = await postJson(rx.url, body, { [SIGNATURE_HEADER]: sig });
+      const sig = generateWebhookSignature(body, SECRET);
+      const resp = await postJson(rx.url, body, { [WEBHOOK_SIGNATURE_HEADER]: sig });
       expect(resp.status).toBe(200);
       return rx.deliveries.length;
     });

@@ -23,23 +23,42 @@
  * ```
  */
 
-import { generateSignature, parseSignatureHeader, SIGNATURE_HEADER } from "./signing.js";
+import {
+  generateSignature,
+  generateWebhookSignature,
+  LEGACY_SIGNATURE_HEADER,
+  parseSignatureHeader,
+  WEBHOOK_SIGNATURE_HEADER,
+} from "./signing.js";
 
 /** A Tango-shaped signed request, ready to be POSTed. */
 export interface SignedRequest {
   /** Exact bytes that were signed and will go on the wire. */
   body: Buffer;
-  /** Bare lowercase hex signature (header prefix stripped). */
+  /** Bare lowercase hex of the legacy `X-Tango-Signature` (header prefix stripped). */
   signature: string;
-  /** Headers including Content-Type and the signature header. */
+  /** The `X-Tango-Webhook-Signature` value, `t=<timestamp>,v1=<hex>`. */
+  webhookSignature: string;
+  /** Unix seconds the request was signed at. */
+  timestamp: number;
+  /** Headers including Content-Type and both signature headers. */
   headers: Record<string, string>;
+}
+
+/** Options for `sign`. */
+export interface SignOptions {
+  /** Unix seconds to sign at. Defaults to now; set it for a reproducible `X-Tango-Webhook-Signature`. */
+  timestamp?: number;
 }
 
 /** Outcome of a simulated delivery. */
 export interface SimulationResult {
   statusCode: number;
   responseBody: string;
+  /** Bare lowercase hex of the legacy `X-Tango-Signature`. */
   signature: string;
+  /** The `X-Tango-Webhook-Signature` value that was sent. */
+  webhookSignature: string;
   sentBytes: Buffer;
 }
 
@@ -54,6 +73,8 @@ export interface DeliverOptions {
   extraHeaders?: Record<string, string>;
   /** Request timeout in milliseconds. Defaults to 10_000. */
   timeoutMs?: number;
+  /** Unix seconds to sign at. Defaults to now. */
+  timestamp?: number;
 }
 
 /**
@@ -65,18 +86,25 @@ export interface DeliverOptions {
  * Objects and arrays are serialized with `stableStringify` (sorted keys, no
  * whitespace) so the same logical payload always produces the same signature.
  * Strings and Buffers are signed as-is.
+ *
+ * Both signature headers are set, as Tango sends them: `X-Tango-Webhook-Signature` and the deprecated `X-Tango-Signature`.
  */
-export function sign(payload: SimulatePayload, secret: string): SignedRequest {
+export function sign(payload: SimulatePayload, secret: string, options: SignOptions = {}): SignedRequest {
   const body = toBuffer(payload);
+  const timestamp = options.timestamp ?? Math.floor(Date.now() / 1000);
   const headerValue = generateSignature(body, secret);
   const parsed = parseSignatureHeader(headerValue);
   const bareHex = parsed ? parsed.signature : "";
+  const webhookSignature = generateWebhookSignature(body, secret, timestamp);
   return {
     body,
     signature: bareHex,
+    webhookSignature,
+    timestamp,
     headers: {
       "Content-Type": "application/json",
-      [SIGNATURE_HEADER]: headerValue,
+      [WEBHOOK_SIGNATURE_HEADER]: webhookSignature,
+      [LEGACY_SIGNATURE_HEADER]: headerValue,
     },
   };
 }
@@ -90,9 +118,9 @@ export function sign(payload: SimulatePayload, secret: string): SignedRequest {
  * across SDKs produce identical signatures for identical logical payloads.
  */
 export async function deliver(opts: DeliverOptions): Promise<SimulationResult> {
-  const { targetUrl, payload, secret, extraHeaders, timeoutMs = 10_000 } = opts;
+  const { targetUrl, payload, secret, extraHeaders, timeoutMs = 10_000, timestamp } = opts;
 
-  const signed = sign(payload, secret);
+  const signed = sign(payload, secret, { timestamp });
   const headers: Record<string, string> = { ...signed.headers };
   if (extraHeaders) {
     for (const [k, v] of Object.entries(extraHeaders)) {
@@ -112,6 +140,7 @@ export async function deliver(opts: DeliverOptions): Promise<SimulationResult> {
     statusCode: resp.status,
     responseBody,
     signature: signed.signature,
+    webhookSignature: signed.webhookSignature,
     sentBytes: signed.body,
   };
 }
