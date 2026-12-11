@@ -1,3 +1,7 @@
+### Breaking
+
+- **`WebhookReceiver` and `webhooks listen` verify `X-Tango-Webhook-Signature` by default**, so a delivery carrying only the legacy `X-Tango-Signature` gets a 401 unless `acceptLegacySignature` (`--accept-legacy-signature`) is set. Tango sends both headers from API 5.21.0; a receiver on this version facing an older Tango rejects every delivery.
+
 ### Added
 
 - **`verifyWebhookSignature(body, header, secrets, options?)` verifies `X-Tango-Webhook-Signature`** (Tango API 5.21.0), the header that signs `"<t>." + raw body` so a captured delivery can't be replayed: it rejects a `t` more than `toleranceSeconds` (default 300) from now, accepts any matching `v1`, and takes several secrets for a rotation. `verifyWebhookSignatureOrThrow` throws a `WebhookSignatureVerificationError` whose `reason` names the failed check, and `generateWebhookSignature`, `generateTimestampedSignature`, `parseWebhookSignatureHeader`, `WEBHOOK_SIGNATURE_HEADER`, `LEGACY_SIGNATURE_HEADER`, and `DEFAULT_SIGNATURE_TOLERANCE_SECONDS` round it out.
@@ -8,7 +12,6 @@
 ### Changed
 
 - **`WebhookEndpoint.secret` is optional**: the API returns it only on create and rotate, so list, get, and update responses no longer carry it. `createWebhookEndpoint()` now returns `WebhookEndpointWithSecret`, whose `secret` is always set.
-- **`WebhookReceiver` and `webhooks listen` verify `X-Tango-Webhook-Signature` by default**, so a delivery carrying only the legacy `X-Tango-Signature` gets a 401 unless `acceptLegacySignature` (`--accept-legacy-signature`) is set. Tango sends both headers.
 - **`sign()` and `deliver()` set both signature headers**, as Tango does, and return the new one as `webhookSignature`; a `timestamp` option fixes its `t`.
 
 ### Deprecated
