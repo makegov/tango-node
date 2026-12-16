@@ -12,11 +12,14 @@ import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  SIGNATURE_HEADER,
+  LEGACY_SIGNATURE_HEADER,
+  WEBHOOK_SIGNATURE_HEADER,
   deliver,
+  generateWebhookSignature,
   sign,
   stableStringify,
   verifySignature,
+  verifyWebhookSignature,
 } from "../../src/webhooks/index.js";
 
 const SECRET = "dev_secret";
@@ -77,17 +80,25 @@ describe("sign", () => {
   it("emits the correct headers", () => {
     const signed = sign({ foo: 1 }, SECRET);
     expect(signed.headers["Content-Type"]).toBe("application/json");
-    expect(signed.headers[SIGNATURE_HEADER]).toMatch(/^sha256=[0-9a-f]+$/);
+    expect(signed.headers[LEGACY_SIGNATURE_HEADER]).toMatch(/^sha256=[0-9a-f]+$/);
     // Bare signature has the prefix stripped.
     expect(signed.signature).toMatch(/^[0-9a-f]+$/);
-    expect(signed.headers[SIGNATURE_HEADER]).toBe(`sha256=${signed.signature}`);
+    expect(signed.headers[LEGACY_SIGNATURE_HEADER]).toBe(`sha256=${signed.signature}`);
+  });
+
+  it("sets X-Tango-Webhook-Signature at the given timestamp", () => {
+    const signed = sign({ foo: 1 }, SECRET, { timestamp: 1700000000 });
+    expect(signed.timestamp).toBe(1700000000);
+    expect(signed.webhookSignature).toBe(generateWebhookSignature('{"foo":1}', SECRET, 1700000000));
+    expect(signed.headers[WEBHOOK_SIGNATURE_HEADER]).toBe(signed.webhookSignature);
+    expect(verifyWebhookSignature(signed.body, signed.webhookSignature, SECRET, { now: 1700000000 })).toBe(true);
   });
 
   it("signs with verifySignature-compatible output", () => {
     const signed = sign({ event_type: "entities.updated", uei: "ABC123" }, SECRET);
-    expect(verifySignature(signed.body, signed.headers[SIGNATURE_HEADER], SECRET)).toBe(true);
+    expect(verifySignature(signed.body, signed.headers[LEGACY_SIGNATURE_HEADER], SECRET)).toBe(true);
     // Tampered body fails.
-    expect(verifySignature(Buffer.from("nope"), signed.headers[SIGNATURE_HEADER], SECRET)).toBe(
+    expect(verifySignature(Buffer.from("nope"), signed.headers[LEGACY_SIGNATURE_HEADER], SECRET)).toBe(
       false,
     );
   });
@@ -97,14 +108,14 @@ describe("sign", () => {
     const signed = sign(raw, SECRET);
     expect(signed.body.toString("utf8")).toBe(raw);
     // Signs the exact bytes we passed in — NOT a re-serialized form.
-    expect(verifySignature(raw, signed.headers[SIGNATURE_HEADER], SECRET)).toBe(true);
+    expect(verifySignature(raw, signed.headers[LEGACY_SIGNATURE_HEADER], SECRET)).toBe(true);
   });
 
   it("accepts a Buffer verbatim", () => {
     const buf = Buffer.from("\x00\x01\x02raw-bytes", "utf8");
     const signed = sign(buf, SECRET);
     expect(Buffer.compare(signed.body, buf)).toBe(0);
-    expect(verifySignature(buf, signed.headers[SIGNATURE_HEADER], SECRET)).toBe(true);
+    expect(verifySignature(buf, signed.headers[LEGACY_SIGNATURE_HEADER], SECRET)).toBe(true);
   });
 });
 
@@ -171,7 +182,7 @@ describe("deliver - mocked fetch", () => {
     expect(captured.url).toBe("https://example.test/hook");
     expect(captured.method).toBe("POST");
     expect(captured.headers?.["Content-Type"]).toBe("application/json");
-    expect(captured.headers?.[SIGNATURE_HEADER]).toMatch(/^sha256=[0-9a-f]+$/);
+    expect(captured.headers?.[LEGACY_SIGNATURE_HEADER]).toMatch(/^sha256=[0-9a-f]+$/);
     expect(captured.headers?.["X-Trace"]).toBe("abc");
     // Body is the stable-stringified form (sorted keys).
     expect(captured.body?.toString("utf8")).toBe('{"a":1,"b":2}');
@@ -223,11 +234,12 @@ describe("deliver - mocked fetch", () => {
 
 describe("deliver - round-trip through real http server", () => {
   it("delivers a signed body that verifies on the receiver side", async () => {
-    const seen: { body?: Buffer; sigHeader?: string } = {};
+    const seen: { body?: Buffer; sigHeader?: string; webhookSigHeader?: string } = {};
     const { server, url } = await listen(async (req, res) => {
       seen.body = await readBody(req);
-      const headerKey = SIGNATURE_HEADER.toLowerCase();
+      const headerKey = LEGACY_SIGNATURE_HEADER.toLowerCase();
       seen.sigHeader = req.headers[headerKey] as string | undefined;
+      seen.webhookSigHeader = req.headers[WEBHOOK_SIGNATURE_HEADER.toLowerCase()] as string | undefined;
       res.statusCode = 202;
       res.setHeader("Content-Type", "text/plain");
       res.end("received");
@@ -244,6 +256,8 @@ describe("deliver - round-trip through real http server", () => {
       // And the signature header verifies against those bytes.
       expect(seen.sigHeader).toMatch(/^sha256=[0-9a-f]+$/);
       expect(verifySignature(seen.body as Buffer, seen.sigHeader, SECRET)).toBe(true);
+      expect(seen.webhookSigHeader).toBe(result.webhookSignature);
+      expect(verifyWebhookSignature(seen.body as Buffer, seen.webhookSigHeader, SECRET)).toBe(true);
     } finally {
       await close(server);
     }

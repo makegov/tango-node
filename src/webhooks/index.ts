@@ -8,11 +8,23 @@
  */
 
 export {
+  DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
+  LEGACY_SIGNATURE_HEADER,
   SIGNATURE_HEADER,
   SIGNATURE_PREFIX,
+  WEBHOOK_SIGNATURE_HEADER,
+  WebhookSignatureVerificationError,
   generateSignature,
+  generateTimestampedSignature,
+  generateWebhookSignature,
   parseSignatureHeader,
+  parseWebhookSignatureHeader,
   verifySignature,
+  verifyWebhookSignature,
+  verifyWebhookSignatureOrThrow,
+  type ParsedWebhookSignatureHeader,
+  type VerifyWebhookSignatureOptions,
+  type WebhookSignatureFailureReason,
 } from "./signing.js";
 
 export {
@@ -26,6 +38,7 @@ export {
 export { deliver, sign, stableStringify } from "./simulate.js";
 export type {
   DeliverOptions,
+  SignOptions,
   SignedRequest,
   SimulatePayload,
   SimulationResult,

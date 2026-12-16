@@ -60,6 +60,8 @@ import type {
   WebhookEndpoint,
   WebhookEndpointCreateInput,
   WebhookEndpointUpdateInput,
+  WebhookEndpointWithSecret,
+  RotateWebhookEndpointSecretOptions,
   WebhookEventTypesResponse,
   WebhookSamplePayloadResponse,
   WebhookTestDeliveryResult,
@@ -304,6 +306,7 @@ function toWebhookEndpoint(raw: AnyRecord): WebhookEndpoint {
   return {
     ...raw,
     disabled_at: parseDateTime(raw.disabled_at),
+    previous_secret_expires_at: parseDateTime(raw.previous_secret_expires_at),
     created_at: parseDateTime(raw.created_at),
     updated_at: parseDateTime(raw.updated_at),
   } as WebhookEndpoint;
@@ -2212,10 +2215,12 @@ export class TangoClient {
    * shape `{ callbackUrl, isActive }`. `name` is required by the API; if not
    * given via the canonical shape, falls back to the URL host as a sensible
    * default rather than failing.
+   *
+   * The response carries the endpoint's signing `secret`; store it, since only this call and `rotateWebhookEndpointSecret()` return it.
    */
   async createWebhookEndpoint(
     input: WebhookEndpointCreateInput | { callbackUrl: string; isActive?: boolean; name: string },
-  ): Promise<WebhookEndpoint> {
+  ): Promise<WebhookEndpointWithSecret> {
     const body = toEndpointRequestBody(input as AnyRecord);
     if (!body.callback_url) {
       throw new TangoValidationError("Webhook callback_url is required");
@@ -2231,7 +2236,7 @@ export class TangoClient {
     if (body.is_active === undefined) {
       body.is_active = true;
     }
-    return toWebhookEndpoint(await this.http.post<AnyRecord>("/api/webhooks/endpoints/", body));
+    return toWebhookEndpoint(await this.http.post<AnyRecord>("/api/webhooks/endpoints/", body)) as WebhookEndpointWithSecret;
   }
 
   async updateWebhookEndpoint(
@@ -2241,6 +2246,28 @@ export class TangoClient {
     if (!id) throw new TangoValidationError("Webhook endpoint id is required");
     const body = toEndpointRequestBody(patch);
     return toWebhookEndpoint(await this.http.patch<AnyRecord>(`/api/webhooks/endpoints/${encodeURIComponent(id)}/`, body));
+  }
+
+  /**
+   * Issue a new signing secret for an endpoint and return it with the endpoint. This and `createWebhookEndpoint()` are the only calls that return a secret.
+   *
+   * The old secret keeps signing deliveries alongside the new one for `overlapHours` (API default 24, at most 168; 0 retires it at once), so a receiver verifying `X-Tango-Webhook-Signature` can deploy the new secret without dropping deliveries.
+   */
+  async rotateWebhookEndpointSecret(
+    id: string,
+    options: RotateWebhookEndpointSecretOptions = {},
+  ): Promise<WebhookEndpointWithSecret> {
+    if (!id) throw new TangoValidationError("Webhook endpoint id is required");
+    const body: AnyRecord = {};
+    const { overlapHours } = options;
+    if (overlapHours !== undefined) {
+      if (!Number.isInteger(overlapHours) || overlapHours < 0 || overlapHours > 168) {
+        throw new TangoValidationError("overlapHours must be an integer from 0 to 168");
+      }
+      body.overlap_hours = overlapHours;
+    }
+    const path = `/api/webhooks/endpoints/${encodeURIComponent(id)}/rotate-secret/`;
+    return toWebhookEndpoint(await this.http.post<AnyRecord>(path, body)) as WebhookEndpointWithSecret;
   }
 
   async deleteWebhookEndpoint(id: string): Promise<void> {

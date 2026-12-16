@@ -2,7 +2,7 @@
  * Local webhook receiver for development and integration testing.
  *
  * A small `node:http` server that accepts Tango-style POSTs, verifies the
- * `X-Tango-Signature` header against a shared secret, optionally forwards
+ * `X-Tango-Webhook-Signature` header against a shared secret, optionally forwards
  * the request to a downstream URL (e.g. your real handler running on
  * another port), and records each delivery in memory for later inspection.
  *
@@ -30,7 +30,15 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 
-import { SIGNATURE_HEADER, verifySignature } from "./signing.js";
+import {
+  DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
+  LEGACY_SIGNATURE_HEADER,
+  verifySignature,
+  verifyWebhookSignatureOrThrow,
+  WEBHOOK_SIGNATURE_HEADER,
+  WebhookSignatureVerificationError,
+  type WebhookSignatureFailureReason,
+} from "./signing.js";
 
 const DEFAULT_PATH = "/tango/webhooks";
 const DEFAULT_MAX_HISTORY = 1000;
@@ -42,14 +50,18 @@ export interface Delivery {
   receivedAt: string;
   /** Request path. */
   path: string;
-  /** Raw `X-Tango-Signature` header value, or `null` if absent. */
+  /** Raw `X-Tango-Webhook-Signature` header value, or `null` if absent. */
+  webhookSignatureHeader: string | null;
+  /** Raw legacy `X-Tango-Signature` header value, or `null` if absent. */
   signatureHeader: string | null;
   /** Raw request body bytes. */
   bodyBytes: Buffer;
   /** Parsed JSON body, or `null` if the body isn't valid JSON. */
   bodyJson: unknown;
-  /** True iff the signature verified against `secret`. */
+  /** True iff the signature verified against `secret` or one of `additionalSecrets`. */
   verified: boolean;
+  /** Which check failed when a secret is configured and `verified` is false; `null` otherwise. */
+  verificationFailure: WebhookSignatureFailureReason | null;
   /** Remote socket address (best-effort), or `null` if unavailable. */
   remoteAddr: string | null;
   /** HTTP status returned by the forward target, or `null` if not forwarded. */
@@ -61,6 +73,12 @@ export interface Delivery {
 export interface WebhookReceiverOptions {
   /** Shared secret. Empty string disables signature verification. */
   secret?: string;
+  /** More secrets to accept besides `secret`, such as the old one while a rotation rolls out. */
+  additionalSecrets?: readonly string[];
+  /** How far, in seconds, a signature's timestamp may be from now. Defaults to 300; must be positive. */
+  toleranceSeconds?: number;
+  /** Also accept a delivery that carries only the deprecated `X-Tango-Signature` header (no timestamp, so no replay protection). Defaults to `false`. */
+  acceptLegacySignature?: boolean;
   /** URL path to accept deliveries on. Defaults to `/tango/webhooks`. */
   path?: string;
   /** Bind address. Defaults to loopback (`127.0.0.1`). */
@@ -101,6 +119,9 @@ export interface RunningReceiver extends AsyncDisposable {
  */
 export class WebhookReceiver {
   readonly secret: string;
+  readonly additionalSecrets: readonly string[];
+  readonly toleranceSeconds: number;
+  readonly acceptLegacySignature: boolean;
   readonly path: string;
   readonly host: string;
   readonly port: number;
@@ -116,6 +137,12 @@ export class WebhookReceiver {
 
   constructor(opts: WebhookReceiverOptions = {}) {
     this.secret = opts.secret ?? "";
+    this.additionalSecrets = (opts.additionalSecrets ?? []).filter((s) => s !== "");
+    this.toleranceSeconds = opts.toleranceSeconds ?? DEFAULT_SIGNATURE_TOLERANCE_SECONDS;
+    if (!Number.isFinite(this.toleranceSeconds) || this.toleranceSeconds <= 0) {
+      throw new RangeError("toleranceSeconds must be a positive number");
+    }
+    this.acceptLegacySignature = opts.acceptLegacySignature ?? false;
     this.path = opts.path ?? DEFAULT_PATH;
     this.host = opts.host ?? DEFAULT_HOST;
     this.port = opts.port ?? 0;
@@ -123,7 +150,7 @@ export class WebhookReceiver {
     this.maxHistory = opts.maxHistory ?? DEFAULT_MAX_HISTORY;
     this.onDelivery = opts.onDelivery;
     this.requireSignature =
-      opts.requireSignature !== undefined ? opts.requireSignature : Boolean(this.secret);
+      opts.requireSignature !== undefined ? opts.requireSignature : this._secrets().length > 0;
   }
 
   /** Snapshot of recorded deliveries, oldest first. */
@@ -243,19 +270,14 @@ export class WebhookReceiver {
     });
     req.on("end", () => {
       const body = Buffer.concat(chunks);
-      const signatureRaw = req.headers[SIGNATURE_HEADER.toLowerCase()];
-      const signature: string | null =
-        typeof signatureRaw === "string"
-          ? signatureRaw
-          : Array.isArray(signatureRaw)
-            ? (signatureRaw[0] ?? null)
-            : null;
-
-      const verified =
-        Boolean(this.secret) && verifySignature(body, signature, this.secret);
+      const signatures: SignatureHeaders = {
+        webhook: headerValue(req, WEBHOOK_SIGNATURE_HEADER),
+        legacy: headerValue(req, LEGACY_SIGNATURE_HEADER),
+      };
+      const { verified, failure } = this._verify(body, signatures);
 
       if (this.requireSignature && !verified) {
-        this._record(req, body, signature, { verified: false });
+        this._record(req, body, signatures, { verified: false, failure });
         this._writeJson(res, 401, { ok: false, error: "invalid_signature" });
         return;
       }
@@ -264,12 +286,12 @@ export class WebhookReceiver {
       // forward before recording so the delivery's forward_status/forward_error
       // are accurate, then write the 200.
       const finish = (forwardStatus: number | null, forwardError: string | null): void => {
-        this._record(req, body, signature, { verified, forwardStatus, forwardError });
+        this._record(req, body, signatures, { verified, failure, forwardStatus, forwardError });
         this._writeJson(res, 200, { ok: true });
       };
 
       if (this.forwardTo) {
-        forwardTo(this.forwardTo, body, signature).then(
+        forwardTo(this.forwardTo, body, signatures).then(
           ({ status, error }) => finish(status, error),
           (err: unknown) => finish(null, err instanceof Error ? err.message : String(err)),
         );
@@ -284,6 +306,35 @@ export class WebhookReceiver {
     });
   }
 
+  private _secrets(): string[] {
+    return [this.secret, ...this.additionalSecrets].filter((s) => s !== "");
+  }
+
+  private _verify(
+    body: Buffer,
+    signatures: SignatureHeaders,
+  ): { verified: boolean; failure: WebhookSignatureFailureReason | null } {
+    const secrets = this._secrets();
+    if (secrets.length === 0) return { verified: false, failure: null };
+    if (signatures.webhook !== null) {
+      try {
+        verifyWebhookSignatureOrThrow(body, signatures.webhook, secrets, {
+          toleranceSeconds: this.toleranceSeconds,
+        });
+        return { verified: true, failure: null };
+      } catch (err) {
+        if (err instanceof WebhookSignatureVerificationError) return { verified: false, failure: err.reason };
+        throw err;
+      }
+    }
+    if (this.acceptLegacySignature && signatures.legacy !== null) {
+      const legacy = signatures.legacy;
+      const verified = secrets.some((secret) => verifySignature(body, legacy, secret));
+      return { verified, failure: verified ? null : "signature_mismatch" };
+    }
+    return { verified: false, failure: "missing_header" };
+  }
+
   private _writeJson(res: ServerResponse, status: number, body: Record<string, unknown>): void {
     const payload = Buffer.from(JSON.stringify(body), "utf8");
     res.statusCode = status;
@@ -295,8 +346,13 @@ export class WebhookReceiver {
   private _record(
     req: IncomingMessage,
     body: Buffer,
-    signature: string | null,
-    opts: { verified: boolean; forwardStatus?: number | null; forwardError?: string | null },
+    signatures: SignatureHeaders,
+    opts: {
+      verified: boolean;
+      failure: WebhookSignatureFailureReason | null;
+      forwardStatus?: number | null;
+      forwardError?: string | null;
+    },
   ): void {
     let parsed: unknown = null;
     if (body.length > 0) {
@@ -309,10 +365,12 @@ export class WebhookReceiver {
     const delivery: Delivery = {
       receivedAt: new Date().toISOString(),
       path: (req.url ?? "").split("?")[0] ?? "",
-      signatureHeader: signature,
+      webhookSignatureHeader: signatures.webhook,
+      signatureHeader: signatures.legacy,
       bodyBytes: body,
       bodyJson: parsed,
       verified: opts.verified,
+      verificationFailure: opts.failure,
       remoteAddr: req.socket?.remoteAddress ?? null,
       forwardStatus: opts.forwardStatus ?? null,
       forwardError: opts.forwardError ?? null,
@@ -361,13 +419,25 @@ export async function withRunning<T>(
 
 // --- internal helpers ----------------------------------------------------
 
+interface SignatureHeaders {
+  webhook: string | null;
+  legacy: string | null;
+}
+
+function headerValue(req: IncomingMessage, name: string): string | null {
+  const raw = req.headers[name.toLowerCase()];
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw)) return raw[0] ?? null;
+  return null;
+}
+
 interface ForwardResult {
   status: number | null;
   error: string | null;
 }
 
 /**
- * POST `body` to `url` preserving the signature header.
+ * POST `body` to `url` preserving both signature headers.
  *
  * Uses Node's built-in `fetch`. Returns `{ status, error }` — `error` is set
  * iff the request itself failed (network error, abort, timeout); a non-2xx
@@ -378,12 +448,11 @@ interface ForwardResult {
 export async function forwardTo(
   url: string,
   body: Buffer,
-  signature: string | null,
+  signatures: SignatureHeaders,
 ): Promise<ForwardResult> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (signature) {
-    headers[SIGNATURE_HEADER] = signature;
-  }
+  if (signatures.webhook) headers[WEBHOOK_SIGNATURE_HEADER] = signatures.webhook;
+  if (signatures.legacy) headers[LEGACY_SIGNATURE_HEADER] = signatures.legacy;
   try {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 10_000);

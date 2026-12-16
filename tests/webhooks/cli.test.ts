@@ -245,4 +245,21 @@ describe("webhooks listen", () => {
     // We logged that we're listening.
     expect(io.stdout.join("")).toContain("Listening on");
   });
+  it("passes --accept-legacy-signature to the receiver", async () => {
+    const { WebhookReceiver } = await import("../../src/webhooks/receiver.js");
+    const io = captureIO();
+    try {
+      const done = buildProgram().parseAsync(["webhooks", "listen", "--secret", "shh", "--accept-legacy-signature"], {
+        from: "user",
+      });
+      await new Promise((r) => setImmediate(r));
+      process.emit("SIGINT");
+      await done;
+    } finally {
+      io.restore();
+    }
+
+    const ctor = vi.mocked(WebhookReceiver);
+    expect(ctor.mock.calls.at(-1)?.[0]).toMatchObject({ secret: "shh", acceptLegacySignature: true });
+  });
 });

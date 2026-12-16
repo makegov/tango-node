@@ -3,15 +3,27 @@ export interface WebhookEndpoint {
   id: string;
   name: string;
   callback_url: string;
-  /** The endpoint's HMAC signing secret; every response carries it. */
-  secret: string;
+  /** The endpoint's HMAC signing secret. Only `createWebhookEndpoint()` and `rotateWebhookEndpointSecret()` return it; list, get, and update responses never do. */
+  secret?: string;
   is_active: boolean;
   /** Why the endpoint was disabled, such as an administrator's pause or a maintenance freeze; `""` while it is active. */
   disabled_reason: string;
   /** When the endpoint was disabled, or `null`. */
   disabled_at: Date | null;
+  /** When the secret replaced by the last rotation stops signing deliveries, or `null` when only the current secret signs. */
+  previous_secret_expires_at: Date | null;
   created_at: Date;
   updated_at: Date;
+}
+
+/** An endpoint with its signing secret: the create and rotate-secret responses, the only ones that carry it. Store the secret when you get it. */
+export interface WebhookEndpointWithSecret extends WebhookEndpoint {
+  secret: string;
+}
+
+export interface RotateWebhookEndpointSecretOptions {
+  /** Hours the old secret keeps signing deliveries alongside the new one, 0 to 168. Defaults to the API's 24; 0 retires it at once. */
+  overlapHours?: number;
 }
 
 export interface WebhookEndpointCreateInput {
@@ -86,7 +98,10 @@ export interface WebhookSampleDelivery {
 export interface WebhookSamplePayloadSingleResponse {
   event_type: string;
   sample_delivery: WebhookSampleDelivery;
+  /** The `X-Tango-Webhook-Signature` header's format. */
   signature_header: string;
+  /** The deprecated `X-Tango-Signature` header's format. */
+  legacy_signature_header?: string;
   note: string;
 }
 
@@ -98,7 +113,10 @@ export interface WebhookSamplePayloadAllResponse {
     }
   >;
   usage: string;
+  /** The `X-Tango-Webhook-Signature` header's format. */
   signature_header: string;
+  /** The deprecated `X-Tango-Signature` header's format. */
+  legacy_signature_header?: string;
   note: string;
 }
 

@@ -161,6 +161,8 @@ export type {
   WebhookEndpoint,
   WebhookEndpointCreateInput,
   WebhookEndpointUpdateInput,
+  WebhookEndpointWithSecret,
+  RotateWebhookEndpointSecretOptions,
   WebhookEventType,
   WebhookEventTypesResponse,
   WebhookSampleDelivery,

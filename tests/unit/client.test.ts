@@ -613,6 +613,7 @@ describe("TangoClient", () => {
                   is_active: true,
                   disabled_reason: "",
                   disabled_at: null,
+                  previous_secret_expires_at: "2026-01-03T00:00:00Z",
                   created_at: "2026-01-01T00:00:00Z",
                   updated_at: "2026-01-01T00:00:00Z",
                 },
@@ -659,6 +660,27 @@ describe("TangoClient", () => {
         };
       }
 
+      if (parsed.pathname === "/api/webhooks/endpoints/ep-1/rotate-secret/" && method === "POST") {
+        return {
+          ok: true,
+          status: 200,
+          async text() {
+            return JSON.stringify({
+              id: "ep-1",
+              name: "yoni",
+              callback_url: "https://example.com/tango/webhooks",
+              secret: "rotated",
+              is_active: true,
+              disabled_reason: "",
+              disabled_at: null,
+              previous_secret_expires_at: "2026-01-02T12:00:00Z",
+              created_at: "2026-01-01T00:00:00Z",
+              updated_at: "2026-01-02T00:00:00Z",
+            });
+          },
+        };
+      }
+
       if (parsed.pathname === "/api/webhooks/endpoints/ep-1/" && method === "DELETE") {
         return {
           ok: true,
@@ -689,17 +711,25 @@ describe("TangoClient", () => {
     expect(endpoints.results[0].name).toBe("yoni");
     expect(endpoints.results[0].created_at).toEqual(new Date("2026-01-01T00:00:00Z"));
     expect(endpoints.results[0].disabled_at).toBeNull();
+    expect(endpoints.results[0].previous_secret_expires_at).toEqual(new Date("2026-01-03T00:00:00Z"));
+    expect(endpoints.results[0].secret).toBeUndefined();
 
     const created = await client.createWebhookEndpoint({
       callbackUrl: "https://example.com/tango/webhooks",
       name: "example-receiver",
     });
-    expect((created as any).secret).toBe("secret");
+    expect(created.secret).toBe("secret");
+    expect(created.previous_secret_expires_at).toBeNull();
 
     const updated = await client.updateWebhookEndpoint(created.id, { isActive: false });
     expect(updated.is_active).toBe(false);
     expect(updated.disabled_reason).toBe("admin_disabled");
     expect(updated.disabled_at).toEqual(new Date("2026-01-02T00:00:00Z"));
+
+    const rotated = await client.rotateWebhookEndpointSecret(created.id, { overlapHours: 12 });
+    expect(rotated.secret).toBe("rotated");
+    expect(rotated.previous_secret_expires_at).toEqual(new Date("2026-01-02T12:00:00Z"));
+    await client.rotateWebhookEndpointSecret(created.id);
 
     await client.deleteWebhookEndpoint(created.id);
 
@@ -735,5 +765,20 @@ describe("TangoClient", () => {
       (c) => new URL(c.url).pathname === "/api/webhooks/endpoints/ep-1/" && String(c.init.method).toUpperCase() === "DELETE",
     );
     expect(deleteEndpointCall).toBeTruthy();
+
+    const rotateBodies = calls
+      .filter((c) => new URL(c.url).pathname === "/api/webhooks/endpoints/ep-1/rotate-secret/")
+      .map((c) => JSON.parse(String(c.init.body ?? "{}")));
+    expect(rotateBodies).toEqual([{ overlap_hours: 12 }, {}]);
+  });
+
+  it("rejects an out-of-range rotation overlap before calling the API", async () => {
+    const fetchImpl = vi.fn();
+    const client = new TangoClient({ apiKey: "test", baseUrl: "https://example.test", fetchImpl });
+    for (const overlapHours of [-1, 169, 1.5]) {
+      await expect(client.rotateWebhookEndpointSecret("ep-1", { overlapHours })).rejects.toThrow(TangoValidationError);
+    }
+    await expect(client.rotateWebhookEndpointSecret("")).rejects.toThrow(TangoValidationError);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
