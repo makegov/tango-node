@@ -195,7 +195,7 @@ fastify.post("/tango/webhooks", async (request, reply) => {
 
 ### Migrating from `X-Tango-Signature`
 
-`X-Tango-Signature: sha256=<hex>` signs the raw body alone. It carries no timestamp, so a captured delivery verifies forever, and it is always signed with the current secret only, so it gets no overlap window when you rotate. Tango still sends it on every delivery during the transition; removing it is a future major API version. `verifySignature(body, header, secret)` still checks it and is now deprecated.
+`X-Tango-Signature: sha256=<hex>` signs the raw body alone. It carries no timestamp, so a captured delivery verifies forever, and it is always signed with the current secret only, so it gets no overlap window when you rotate. Tango sends it on every delivery until API v6.1.0 (January 2027), which stops sending it. `verifySignature(body, header, secret)` still checks it and is now deprecated.
 
 To migrate a handler:
 

@@ -1563,7 +1563,7 @@ The API does not currently expose a public `/api/webhooks/deliveries/` or redeli
 Every delivery carries two HMAC-SHA256 signature headers:
 
 - `X-Tango-Webhook-Signature: t=<unix seconds>,v1=<hex>[,v1=<hex>]` — verify this one. Each `v1` signs `"<t>." + raw body`; during a secret rotation there is one per active secret.
-- `X-Tango-Signature: sha256=<hex>` — deprecated, signs the raw body alone, still sent during the transition.
+- `X-Tango-Signature: sha256=<hex>` — deprecated, signs the raw body alone, sent until Tango API v6.1.0 (January 2027).
 
 Use the SDK's `verifyWebhookSignature` helper — **do not hand-roll HMAC**. Verify against the **raw request body bytes** (not a re-serialized parsed body). Arg order is `(body, header, secrets, options?)`.
 
