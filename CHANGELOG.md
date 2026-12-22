@@ -8,6 +8,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Internal / Infra
+
+- **The fresh-contract CI gates read the contract source from the `TANGO_CONTRACT_REPO` secret** and skip with a notice until both it and `TANGO_API_REPO_ACCESS_TOKEN` are set.
+
 ## [3.0.0] - 2026-12-16
 
 ### Added
