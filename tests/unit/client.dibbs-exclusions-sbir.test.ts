@@ -193,6 +193,77 @@ describe("TangoClient — DIBBS fsc filter", () => {
   });
 });
 
+describe("TangoClient — DIBBS RFQ parsed-document filters and expands", () => {
+  it("listDibbsRfqs sends the four parsed-document filters, joining arrays with `|`", async () => {
+    const { client, calls } = makeClient();
+    await client.listDibbsRfqs({
+      approved_source_cage_code: ["1ABC5", "2DEF6"],
+      approved_part_number: "PN-100",
+      reference_cage_code: "3GHI7|4JKL8",
+      prior_awardee_cage_code: ["5MNO9"],
+    });
+
+    const p = params(calls);
+    expect(p.get("approved_source_cage_code")).toBe("1ABC5|2DEF6");
+    expect(p.get("approved_part_number")).toBe("PN-100");
+    expect(p.get("reference_cage_code")).toBe("3GHI7|4JKL8");
+    expect(p.get("prior_awardee_cage_code")).toBe("5MNO9");
+  });
+
+  it("listDibbsRfqs accepts a shape naming every parsed-document expand", async () => {
+    const shape =
+      "uuid,details(clin,delivery_days),approved_sources(*),reference_drawings(*),procurement_history(award_date,unit_cost),text(char_count,extraction_status)";
+    const { client, calls } = makeClient();
+    await client.listDibbsRfqs({ shape });
+
+    expect(params(calls).get("shape")).toBe(shape);
+  });
+
+  it("getDibbsRfq decodes the parsed-document expands to their declared types", async () => {
+    const { client } = makeClient({
+      uuid: "abc",
+      details: {
+        clin: "0001",
+        delivery_days: "120",
+        first_article_required: "N",
+        has_drawings: true,
+        clause_codes: ["52.211-15", "252.211-7003"],
+        packaging: { QTY_UNIT_PACK: "001", PRES_MAT: "00" },
+      },
+      approved_sources: [{ cage_code: "1ABC5", company_name: "ACME", part_number: "PN-100" }],
+      reference_drawings: [{ cage_code: "3GHI7", drawing_number: "DWG-1", drawing_kind: "BASIC" }],
+      procurement_history: [
+        { award_date: "2026-03-04", cage_code: "5MNO9", contract_number: "SPE4A1-26-P-0001", quantity: 12, surplus: false, unit_cost: 41.5 },
+      ],
+      text: {
+        char_count: 68000,
+        page_count: 9,
+        extraction_status: "completed",
+        extracted_at: "2026-12-01T10:00:00Z",
+        extracted_text: "SOLICITATION TEXT",
+      },
+    });
+
+    const rfq = await client.getDibbsRfq("abc", {
+      shape: "uuid,details(*),approved_sources(*),reference_drawings(*),procurement_history(*),text(*)",
+    });
+
+    expect(rfq.details?.delivery_days).toBe(120);
+    expect(rfq.details?.first_article_required).toBe(false);
+    expect(rfq.details?.clause_codes).toEqual(["52.211-15", "252.211-7003"]);
+    expect(rfq.details?.packaging).toEqual({ QTY_UNIT_PACK: "001", PRES_MAT: "00" });
+    expect(rfq.approved_sources?.[0]).toMatchObject({ cage_code: "1ABC5", company_name: "ACME", part_number: "PN-100" });
+    expect(rfq.reference_drawings?.[0]).toMatchObject({ drawing_number: "DWG-1", drawing_kind: "BASIC" });
+    const prior = rfq.procurement_history?.[0];
+    expect(prior?.award_date).toBeInstanceOf(Date);
+    expect(prior?.quantity).toBe("12");
+    expect(prior?.unit_cost).toBe("41.5");
+    expect(rfq.text?.extracted_at).toBeInstanceOf(Date);
+    expect(rfq.text?.extracted_text).toBe("SOLICITATION TEXT");
+    expect(rfq.text?.page_count).toBe(9);
+  });
+});
+
 describe("TangoClient — exclusions", () => {
   it("listExclusions hits /api/exclusions/ with filters under API param names", async () => {
     const { client, calls } = makeClient();

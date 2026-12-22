@@ -183,8 +183,13 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
 });
 
 describe("DIBBS / exclusions / SBIR explicit schemas — parity with Python SDK", () => {
-  it("DIBBS_RFQ_SCHEMA covers the contract's 16 shape nodes with a nested organization", () => {
-    expect(Object.keys(DIBBS_RFQ_SCHEMA)).toHaveLength(16);
+  it("DIBBS_RFQ_SCHEMA covers the contract's 21 shape nodes with its nested expands", () => {
+    expect(Object.keys(DIBBS_RFQ_SCHEMA)).toHaveLength(21);
+    expect(DIBBS_RFQ_SCHEMA.details.nestedModel).toBe("DibbsRfqDetails");
+    expect(DIBBS_RFQ_SCHEMA.approved_sources).toMatchObject({ isList: true, nestedModel: "DibbsRfqApprovedSource" });
+    expect(DIBBS_RFQ_SCHEMA.reference_drawings).toMatchObject({ isList: true, nestedModel: "DibbsRfqReferenceDrawing" });
+    expect(DIBBS_RFQ_SCHEMA.procurement_history).toMatchObject({ isList: true, nestedModel: "DibbsProcurementHistoryEntry" });
+    expect(DIBBS_RFQ_SCHEMA.text).toMatchObject({ isList: false, nestedModel: "DibbsRfqText" });
     expect(DIBBS_RFQ_SCHEMA.uuid).toBeDefined();
     expect(DIBBS_RFQ_SCHEMA.quantity.type).toBe("int");
     expect(DIBBS_RFQ_SCHEMA.return_by_date.type).toBe("date");

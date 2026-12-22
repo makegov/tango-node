@@ -1833,6 +1833,34 @@ export const OPPORTUNITY_SCHEMA: FieldSchemaMap = {
     isList: false,
     nestedModel: null,
   },
+  response_timezone: {
+    name: "response_timezone",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  deadline_suspect: {
+    name: "deadline_suspect",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  deadline_suspect_reason: {
+    name: "deadline_suspect_reason",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  naics_source: {
+    name: "naics_source",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
   sam_url: {
     name: "sam_url",
     type: "str",
@@ -1954,6 +1982,34 @@ export const NOTICE_SCHEMA: FieldSchemaMap = {
     name: "response_deadline",
     type: "datetime",
     isOptional: false,
+    isList: false,
+    nestedModel: null,
+  },
+  response_timezone: {
+    name: "response_timezone",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  deadline_suspect: {
+    name: "deadline_suspect",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  deadline_suspect_reason: {
+    name: "deadline_suspect_reason",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  naics_source: {
+    name: "naics_source",
+    type: "str",
+    isOptional: true,
     isList: false,
     nestedModel: null,
   },
@@ -4267,6 +4323,285 @@ export const DIBBS_AWARDEE_SCHEMA: FieldSchemaMap = {
   },
 };
 
+// The `details(...)` expand on DIBBS RFQs: fields parsed from the solicitation document.
+export const DIBBS_RFQ_DETAILS_SCHEMA: FieldSchemaMap = {
+  acceptance_point: {
+    name: "acceptance_point",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_code: {
+    name: "buyer_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_email: {
+    name: "buyer_email",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_name: {
+    name: "buyer_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  buyer_phone: {
+    name: "buyer_phone",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  clause_codes: {
+    name: "clause_codes",
+    type: "str",
+    isOptional: true,
+    isList: true,
+    nestedModel: null,
+  },
+  clin: {
+    name: "clin",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  delivery_days: {
+    name: "delivery_days",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  dpas_rating: {
+    name: "dpas_rating",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  excerpt: {
+    name: "excerpt",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  first_article_required: {
+    name: "first_article_required",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  fob: {
+    name: "fob",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  form_type: {
+    name: "form_type",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  has_drawings: {
+    name: "has_drawings",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  inspection_point: {
+    name: "inspection_point",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  pack_code: {
+    name: "pack_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  packaging: {
+    name: "packaging",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  packaging_standard: {
+    name: "packaging_standard",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  qup: {
+    name: "qup",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  special_marking_code: {
+    name: "special_marking_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+// One entry of the `approved_sources(...)` expand on DIBBS RFQs.
+export const DIBBS_RFQ_APPROVED_SOURCE_SCHEMA: FieldSchemaMap = {
+  cage_code: {
+    name: "cage_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  company_name: {
+    name: "company_name",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  part_number: {
+    name: "part_number",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+// One entry of the `reference_drawings(...)` expand on DIBBS RFQs.
+export const DIBBS_RFQ_REFERENCE_DRAWING_SCHEMA: FieldSchemaMap = {
+  cage_code: {
+    name: "cage_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  drawing_kind: {
+    name: "drawing_kind",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  drawing_number: {
+    name: "drawing_number",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+// One entry of the `procurement_history(...)` expand on DIBBS RFQs: a prior award for the RFQ's NSN.
+export const DIBBS_PROCUREMENT_HISTORY_SCHEMA: FieldSchemaMap = {
+  award_date: {
+    name: "award_date",
+    type: "date",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  cage_code: {
+    name: "cage_code",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  contract_number: {
+    name: "contract_number",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  quantity: {
+    name: "quantity",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  surplus: {
+    name: "surplus",
+    type: "bool",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  unit_cost: {
+    name: "unit_cost",
+    type: "Decimal",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
+// The `text(...)` expand on DIBBS RFQs. `extracted_text` is retrieve-only; the list endpoint rejects it.
+export const DIBBS_RFQ_TEXT_SCHEMA: FieldSchemaMap = {
+  char_count: {
+    name: "char_count",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  extracted_at: {
+    name: "extracted_at",
+    type: "datetime",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  extracted_text: {
+    name: "extracted_text",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  extraction_status: {
+    name: "extraction_status",
+    type: "str",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+  page_count: {
+    name: "page_count",
+    type: "int",
+    isOptional: true,
+    isList: false,
+    nestedModel: null,
+  },
+};
+
 // DLA DIBBS request-for-quote solicitations (/api/dibbs/rfqs/). `is_open` is derived at query time from `return_by_date` — filter with `open`, not by shaping on `is_open`.
 export const DIBBS_RFQ_SCHEMA: FieldSchemaMap = {
   uuid: {
@@ -4380,6 +4715,41 @@ export const DIBBS_RFQ_SCHEMA: FieldSchemaMap = {
     isOptional: true,
     isList: false,
     nestedModel: "DibbsOrganization",
+  },
+  details: {
+    name: "details",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "DibbsRfqDetails",
+  },
+  approved_sources: {
+    name: "approved_sources",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "DibbsRfqApprovedSource",
+  },
+  reference_drawings: {
+    name: "reference_drawings",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "DibbsRfqReferenceDrawing",
+  },
+  procurement_history: {
+    name: "procurement_history",
+    type: "dict",
+    isOptional: true,
+    isList: true,
+    nestedModel: "DibbsProcurementHistoryEntry",
+  },
+  text: {
+    name: "text",
+    type: "dict",
+    isOptional: true,
+    isList: false,
+    nestedModel: "DibbsRfqText",
   },
 };
 
@@ -10394,6 +10764,11 @@ export const EXPLICIT_SCHEMAS: ExplicitSchemas = {
   DibbsAward: DIBBS_AWARD_SCHEMA,
   DibbsOrganization: DIBBS_ORGANIZATION_SCHEMA,
   DibbsAwardee: DIBBS_AWARDEE_SCHEMA,
+  DibbsRfqDetails: DIBBS_RFQ_DETAILS_SCHEMA,
+  DibbsRfqApprovedSource: DIBBS_RFQ_APPROVED_SOURCE_SCHEMA,
+  DibbsRfqReferenceDrawing: DIBBS_RFQ_REFERENCE_DRAWING_SCHEMA,
+  DibbsProcurementHistoryEntry: DIBBS_PROCUREMENT_HISTORY_SCHEMA,
+  DibbsRfqText: DIBBS_RFQ_TEXT_SCHEMA,
   Exclusion: EXCLUSION_SCHEMA,
   SbirTopic: SBIR_TOPIC_SCHEMA,
   SledOpportunity: SLED_OPPORTUNITY_SCHEMA,
