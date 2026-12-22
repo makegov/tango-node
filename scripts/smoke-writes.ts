@@ -106,9 +106,7 @@ async function main(): Promise<void> {
   }
 
   // ---- 6. createWebhookAlert ----
-  // Per tango#2256, /api/webhooks/alerts/ now accepts an explicit `endpoint`
-  // field. We pass the smoke endpoint we just created so this works for
-  // both single- and multi-endpoint accounts.
+  // /api/webhooks/alerts/ accepts an explicit `endpoint`; passing the smoke endpoint we just created makes this work for both single- and multi-endpoint accounts.
   if (endpointId) {
     try {
       const alert = await client.createWebhookAlert({

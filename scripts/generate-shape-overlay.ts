@@ -12,7 +12,7 @@
  *
  * Reads the curated base directly from EXPLICIT_SCHEMAS — never through SchemaRegistry, which auto-merges this overlay (that would feed the generator its own output).
  *
- * Type resolution per field: prod's observation on the route -> on another route the same model types -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> tango's model field, for a path prod only sent as null -> name heuristic.
+ * Type resolution per field: prod's observation on the route -> on another route the same model types -> structural equivalence (vehicles.awardees mirror idvs, .orders mirror contracts) -> the API's model field, for a path prod only sent as null -> name heuristic.
  * {code,description} expands and fields point at the shared "CodeDescription" schema; freeform ("*") expands and other object-valued fields stay plain dicts.
  * Identical nested shapes are interned to one schema.
  *
@@ -138,14 +138,14 @@ function observedAt(res: string, nodePath: string, name: string): ObservedPath |
   return undefined;
 }
 
-// Paths prod sent only as null on every route, where the name heuristic would mistype tango's model field.
+// Paths prod sent only as null on every route, where the name heuristic would mistype the API's model field.
 const UNOBSERVED: Readonly<Record<string, string>> = {
-  // A `JSONField` on tango's GSA eLibrary contract.
+  // A JSON field on the API's GSA eLibrary contract.
   "idvs:gsa_elibrary.source_data": "dict",
   "vehicles:awardees.gsa_elibrary.source_data": "dict",
   // G2X's `employee_count`, a `CharField` holding a range.
   "entities:g2x_employee_count": "str",
-  // A `DateTimeField` on tango's `Organization`.
+  // A datetime field on the API's `Organization`.
   "organizations:end_date": "datetime",
 };
 
