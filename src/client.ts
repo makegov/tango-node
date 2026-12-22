@@ -1370,8 +1370,7 @@ export interface ListSubawardsOptions extends ListOptionsBase {
   fiscal_year_lte?: number | string;
   recipient?: string | string[];
   /**
-   * Ordering for /api/subawards/. Server enforces this enum (tango#2254);
-   * other values 400. Default is `last_modified_date`.
+   * Ordering for /api/subawards/. The API enforces this enum; other values 400. Default is `last_modified_date`.
    */
   ordering?: LastModifiedOrdering | LastModifiedOrdering[];
   [key: string]: unknown;
@@ -2278,9 +2277,7 @@ export class TangoClient {
   /**
    * Trigger a test delivery against an endpoint.
    *
-   * Sends `{ endpoint: <uuid> }` — the canonical request key as of
-   * tango#2252. The server still accepts the legacy `endpoint_id` alias
-   * for backward compatibility, but the SDK now sends the canonical key.
+   * Sends `{ endpoint: <uuid> }`, the canonical request key. The API still accepts the legacy `endpoint_id` alias for backward compatibility, but the SDK sends the canonical key.
    */
   async testWebhookEndpoint(endpointId: string): Promise<WebhookTestDeliveryResult> {
     if (!endpointId) throw new TangoValidationError("endpointId is required");
@@ -2293,7 +2290,7 @@ export class TangoClient {
    * Auto-resolving variant of `testWebhookEndpoint`. Accepts an options bag;
    * `endpointId` may be omitted, in which case the API auto-resolves the
    * user's only endpoint (404 if 0, 400 if >1). When provided, the SDK
-   * sends `{ endpoint: <uuid> }` (canonical key per tango#2252).
+   * sends `{ endpoint: <uuid> }` (the canonical key).
    */
   async testWebhookDelivery(options: { endpointId?: string } = {}): Promise<WebhookTestDeliveryResult> {
     const body: AnyRecord = {};
@@ -2312,8 +2309,7 @@ export class TangoClient {
    *
    * For accounts with multiple webhook endpoints, pass `endpoint: <uuid>`
    * to choose which one receives matches. Single-endpoint accounts may
-   * omit it (the API auto-resolves). Multi-endpoint support added in
-   * tango#2256.
+   * omit it (the API auto-resolves).
    */
   async createWebhookAlert(input: WebhookAlertCreateInput): Promise<WebhookAlert> {
     if (!input?.name) throw new TangoValidationError("Webhook alert name is required");

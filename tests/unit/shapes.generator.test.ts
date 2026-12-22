@@ -31,9 +31,6 @@ describe("TypeGenerator", () => {
   });
 
   describe("naics(...) / psc(...) expand aliases", () => {
-    // Mirrors the server's `_EXPAND_ALIASES` map. See makegov/tango#2257 and
-    // makegov/tango#2265.
-
     it("exposes the alias map", () => {
       expect(EXPAND_ALIASES).toEqual({ naics_code: "naics", psc_code: "psc" });
     });

@@ -5,15 +5,10 @@ import type { FieldSpec } from "./types.js";
 import { ShapeSpec } from "./types.js";
 
 /**
- * Global expand-name aliases. Mirrors ``_EXPAND_ALIASES`` in the server
- * (`tango/src/api/shaping/grammar.py`). Aliasing only applies when the
- * source name is used as an *expand* (has a nested child group); bare
- * scalar leaves like ``naics_code`` / ``psc_code`` are left untouched
- * and continue to return the raw column value.
+ * Global expand-name aliases, mirroring the expand aliases the Tango API accepts.
+ * Aliasing only applies when the source name is used as an _expand_ (has a nested child group); bare scalar leaves like `naics_code` / `psc_code` are left untouched and continue to return the raw column value.
  *
- * Keep this list short — aliases are intended for well-known historical
- * spellings, not for fixing one-off naming inconsistencies. See
- * makegov/tango#2257 and makegov/tango#2265.
+ * Keep this list short — aliases are intended for well-known historical spellings, not for fixing one-off naming inconsistencies.
  */
 export const EXPAND_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   naics_code: "naics",

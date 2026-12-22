@@ -15,8 +15,8 @@
  *   unmapped_resource       A resource has a contract shape tree but no SDK schema.
  *   contract_missing_shape  A shaping resource publishes no shape tree (upstream contract defect).
  *
- * Fully local: no network, no API key, no tango checkout — it reads the vendored contract, so it runs on forks and in tokenless CI.
- * TANGO_CONTRACT_PATH points it at a live/local tango checkout's contract instead.
+ * Fully local: no network, no API key, no upstream checkout — it reads the vendored contract, so it runs on forks and in tokenless CI.
+ * TANGO_CONTRACT_PATH points it at a fresh copy of the upstream contract instead.
  *
  * Baseline: contracts/shape_coverage_baseline.json records the currently-known gaps.
  * The gate fails only on findings NOT in the baseline — new drift fails immediately while the known backlog is burned down separately.
@@ -345,8 +345,8 @@ export function runShapeCoverage(opts: RunShapeCoverageOptions = {}): number {
     printGrouped("RESOURCES WITH NO SHAPE TREE", contractGaps);
     process.stdout.write(
       "\n  This is an upstream problem, not an SDK one: the vendored contract understates\n" +
-        "  the API, so coverage cannot be checked for these resources at all. Refresh the\n" +
-        "  vendored contract from makegov/tango; if it persists, the generator is failing\n" +
+        "  the API, so coverage cannot be checked for these resources at all. Re-vendor\n" +
+        "  the upstream contract; if it persists, the API's contract generator is failing\n" +
         "  to extract them.\n",
     );
   }

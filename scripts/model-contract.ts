@@ -177,7 +177,7 @@ export interface Finding {
 }
 
 /**
- * Keys a model declares that no contract shape tree publishes, each because tango serves it on a route or action the contract doesn't describe.
+ * Keys a model declares that no contract shape tree publishes, each because the API serves it on a route or action the contract doesn't describe.
  * Exempt from not_in_contract only; every other check still applies to them.
  */
 export const UNPUBLISHED_KEYS: Readonly<Record<string, { keys: readonly string[]; why: string }>> = {
