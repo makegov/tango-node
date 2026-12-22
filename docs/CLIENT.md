@@ -123,7 +123,7 @@ Every `TangoAPIError` carries:
 - `code: string | null` — the API's machine-readable error code. Today only a tier gate's 403 sends one (`tier_required`).
 - `issues: TangoErrorIssue[]` — one entry per rejected input; an empty array when the response carried none. Today only a shape error sends them, as `{ path, reason }`.
 
-Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) once [makegov/tango#4385](https://github.com/makegov/tango/pull/4385) ships, so check `issues.length` before reading an entry.
+Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) in a future API release, so check `issues.length` before reading an entry.
 
 `TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the body's `wait_in_seconds`, else `Retry-After`, never capped; `null` when the API sent neither).
 

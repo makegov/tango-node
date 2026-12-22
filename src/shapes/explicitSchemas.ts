@@ -981,8 +981,7 @@ export const CONTRACT_SCHEMA: FieldSchemaMap = {
     isList: false,
     nestedModel: null,
   },
-  // Canonical expand alias for `naics_code(...)`. Mirrors the server's
-  // `_EXPAND_ALIASES` (see makegov/tango#2257). When users request
+  // Canonical expand alias for `naics_code(...)`, mirroring the API's expand aliases. When users request
   // `shape=naics(code,description)` the server returns a `{code, description}`
   // object on this key.
   naics: {
@@ -7519,7 +7518,7 @@ export const ASSISTANCE_AWARD_LISTING_SCHEMA: FieldSchemaMap = {
   },
 };
 
-// One element of an assistance award's transactions payload, as tango-etl writes it.
+// One element of an assistance award's transactions payload, as the API serves it.
 export const ASSISTANCE_TRANSACTION_SCHEMA: FieldSchemaMap = {
   key: {
     name: "key",

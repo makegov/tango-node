@@ -1500,7 +1500,7 @@ The endpoint's signing `secret` is returned only by `createWebhookEndpoint` and 
 
 ### `testWebhookEndpoint(endpointId)`
 
-Send an immediate test webhook to a specific endpoint. `endpointId` is required. The SDK sends `{ endpoint: <id> }` in the request body (canonical post-tango#2252 cleanup; the API also accepts `endpoint_id` as a deprecated alias).
+Send an immediate test webhook to a specific endpoint. `endpointId` is required. The SDK sends `{ endpoint: <id> }` in the request body (the canonical key; the API also accepts `endpoint_id` as a deprecated alias).
 
 ```ts
 const result = await client.testWebhookEndpoint("ENDPOINT_UUID");
@@ -1621,7 +1621,7 @@ Every `TangoAPIError`, whatever its status, carries `detail`, `code`, and `issue
 - `code` is the API's error code. Today only a tier gate's 403 sends one (`tier_required`); otherwise it is `null`.
 - `issues` lists one `TangoErrorIssue` per rejected input. Today only a shape error sends them, as `{ path, reason }`; otherwise it is empty.
 
-Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) once [makegov/tango#4385](https://github.com/makegov/tango/pull/4385) ships, so check `issues.length` before reading an entry.
+Every error body gains `code` and a full `issues` list (adding `location`, `expected`, `received`, and `suggestion`) in a future API release, so check `issues.length` before reading an entry.
 `TangoRateLimitError` adds `limitType` (`"daily"`, `"burst"`, `"premium_daily"`, or `null`) and `waitInSeconds` (the full wait the API asked for, never capped). Only a `GET` is retried, and a `429` asking for more than 10 seconds is raised at once rather than slept on; see `docs/CLIENT.md`.
 
 ### Structured validation details on `TangoValidationError`

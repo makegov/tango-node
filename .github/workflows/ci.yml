@@ -2,15 +2,9 @@ name: CI
 
 # Lint + typecheck + test gate runs on every PR and push to main.
 #
-# The SDK filter/shape conformance check and the reverse shape-coverage check
-# are HARD gates that run offline against the vendored contract at
-# contracts/filter_shape_contract.json — no secrets needed, so forks and
-# tokenless runs get the full check instead of a silent skip. When
-# TANGO_API_REPO_ACCESS_TOKEN is available, the same two checks ALSO run as
-# hard gates against the fresh contract at makegov/tango HEAD, plus a warning
-# annotation when the vendored copy has drifted (re-vendor reminder). Refresh
-# the vendored contract with `npm run vendor-contract -- <upstream contract>`,
-# which vendors only the parts of the contract the SDK consumes.
+# The SDK filter/shape conformance check and the reverse shape-coverage check are HARD gates that run offline against the vendored contract at contracts/filter_shape_contract.json — no secrets needed, so forks and tokenless runs get the full check instead of a silent skip.
+# When the TANGO_API_REPO_ACCESS_TOKEN and TANGO_CONTRACT_REPO secrets are both set, the same two checks ALSO run as hard gates against the fresh contract at the API source repo's HEAD, plus a warning annotation when the vendored copy has drifted (re-vendor reminder).
+# Refresh the vendored contract with `npm run vendor-contract -- <upstream contract>`, which vendors only the parts of the contract the SDK consumes.
 on:
   push:
     branches: [ main ]
@@ -119,34 +113,35 @@ jobs:
           npm run generate-model-keys
           git diff --exit-code src/shapes/generatedModelKeys.ts
 
-      # --- Fresh-contract gates (token-gated hard checks against tango HEAD) --
-      - name: Determine token availability
+      # --- Fresh-contract gates (secret-gated hard checks against the API source repo's HEAD) --
+      - name: Determine fresh-contract secret availability
         id: gate
         env:
           TANGO_API_REPO_ACCESS_TOKEN: ${{ secrets.TANGO_API_REPO_ACCESS_TOKEN }}
+          TANGO_CONTRACT_REPO: ${{ secrets.TANGO_CONTRACT_REPO }}
         run: |
-          if [ -n "$TANGO_API_REPO_ACCESS_TOKEN" ]; then
+          if [ -n "$TANGO_API_REPO_ACCESS_TOKEN" ] && [ -n "$TANGO_CONTRACT_REPO" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Fresh-contract gates skipped — TANGO_API_REPO_ACCESS_TOKEN not configured."
+            echo "::notice::Fresh-contract gates skipped — TANGO_API_REPO_ACCESS_TOKEN or TANGO_CONTRACT_REPO not configured."
           fi
 
-      - name: Checkout tango API repo (contract source)
+      - name: Checkout the API source repo (contract source)
         if: steps.gate.outputs.ready == 'true'
         uses: actions/checkout@v5
         with:
-          repository: makegov/tango
+          repository: ${{ secrets.TANGO_CONTRACT_REPO }}
           path: tango-api
           token: ${{ secrets.TANGO_API_REPO_ACCESS_TOKEN }}
 
-      - name: Warn when the vendored contract has drifted from tango HEAD
+      - name: Warn when the vendored contract has drifted from the API source repo
         if: steps.gate.outputs.ready == 'true'
         run: |
           if ! npx tsx scripts/vendor-contract.ts tango-api/contracts/filter_shape_contract.json --check >/dev/null; then
-            echo "::warning::Vendored contract differs from makegov/tango HEAD. Re-vendor with npm run vendor-contract and regenerate the overlay."
+            echo "::warning::Vendored contract differs from the API source repo's HEAD. Re-vendor with npm run vendor-contract and regenerate the overlay."
           else
-            echo "Vendored contract matches makegov/tango HEAD."
+            echo "Vendored contract matches the API source repo's HEAD."
           fi
 
       - name: Check SDK filter/shape conformance (fresh contract, hard gate)

@@ -12,7 +12,7 @@
  * The client decodes every form prod sends to that type (src/shapes/factory.ts).
  *
  * Per path it records `kind` (`scalar`, `object`, or `code_object`), the SDK `type` of a scalar (also kept beside `kind: object` where prod sends the field bare on some rows), `is_list`, and `is_optional` (prod sent null there).
- * A path prod sent only as null, or a list prod only sent empty, records no type: the curated schema types it, from tango's model field.
+ * A path prod sent only as null, or a list prod only sent empty, records no type: the curated schema types it, from the API's model field.
  * A map keyed by data (fiscal years, RINs, URLs) is one `<map>.*` path, which `lookupPath()` matches for any key.
  *
  * Its readers: scripts/generate-shape-overlay.ts (rerun it after this) and tests/unit/models.typed.test.ts, which also reads the pinned file to send each path in every JSON form prod used.
@@ -99,7 +99,7 @@ function isMoney(name: string): boolean {
   return /_(amount|value|price|cost|fee|ceiling|obligated|obligations?)$/.test(name) || name === "price_evaluation_percent_difference";
 }
 
-// Money prod sends as whole JSON numbers, typed as money in every SDK whatever integer column tango keeps it in.
+// Money prod sends as whole JSON numbers, typed as money in every SDK whatever integer column the API keeps it in.
 const WHOLE_MONEY = new Set([
   "award_ceiling",
   "award_floor",

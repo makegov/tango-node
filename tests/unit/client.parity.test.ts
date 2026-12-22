@@ -258,7 +258,7 @@ describe("TangoClient — webhook alerts CRUD parity", () => {
 });
 
 describe("TangoClient — webhook test-delivery body shape", () => {
-  it("testWebhookEndpoint sends canonical { endpoint } body key (tango#2252)", async () => {
+  it("testWebhookEndpoint sends canonical { endpoint } body key", async () => {
     const { client, calls } = makeClient({ success: true, status_code: 200 });
     await client.testWebhookEndpoint("ep-uuid-123");
     expect(calls[0].url).toContain("/api/webhooks/endpoints/test-delivery/");

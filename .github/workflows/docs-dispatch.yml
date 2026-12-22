@@ -1,6 +1,6 @@
 name: Docs dispatch
 
-# Fires on a push to main that changes docs/, README, or CHANGELOG, and when the version workflow dispatches it, asking makegov/docs to rebuild the docs site.
+# Fires on a push to main that changes docs/, README, or CHANGELOG, and when the version workflow dispatches it, asking the docs composer to rebuild the docs site.
 #
 # tango-node is a `coloc-source` repo: its docs/ folder is the authoritative source for the Node SDK pages on docs.makegov.com.
 #
@@ -82,7 +82,7 @@ jobs:
           role-to-assume: ${{ secrets.SDK_DOCS_DISPATCH_ROLE_ARN }}
           aws-region: us-east-1
 
-      - name: Dispatch to the docs composer (makegov/docs)
+      - name: Dispatch to the docs composer
         if: steps.role.outputs.ready == 'true'
         env:
           SOURCE_REPO: ${{ github.repository }}
