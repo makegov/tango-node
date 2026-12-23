@@ -1407,6 +1407,10 @@ export interface ListSubgrantsOptions extends ListOptionsBase {
 }
 
 export interface ListGsaElibraryContractsOptions extends ListOptionsBase {
+  /** `true` returns contracts GSA still lists whose current option period ends today or later; `false` returns the rest. Passing `active` or `delisted` replaces the default of active contracts only. */
+  active?: boolean;
+  /** `true` returns contracts GSA no longer lists on eLibrary; `false` returns the ones it still lists. Passing `active` or `delisted` replaces the default of active contracts only. */
+  delisted?: boolean;
   schedule?: string;
   contract_number?: string;
   key?: string;
@@ -3085,7 +3089,7 @@ export class TangoClient {
     });
   }
 
-  /** List GSA eLibrary contracts. */
+  /** List GSA eLibrary contracts. Returns only active contracts unless `active` or `delisted` is passed. */
   async listGsaElibraryContracts(options: ListGsaElibraryContractsOptions = {}): Promise<PaginatedResponse<GsaElibraryContract>> {
     return this._list("/api/gsa_elibrary_contracts/", options, {
       paging: "page",
@@ -3095,7 +3099,7 @@ export class TangoClient {
     });
   }
 
-  /** Get a single GSA eLibrary contract by uuid (`/api/gsa_elibrary_contracts/{uuid}/`). */
+  /** Get a single GSA eLibrary contract by uuid (`/api/gsa_elibrary_contracts/{uuid}/`), whatever its status. */
   async getGsaElibraryContract(
     uuid: string,
     options: { shape?: string | null; flat?: boolean; flatLists?: boolean; joiner?: string } = {},

@@ -143,6 +143,15 @@ const UNOBSERVED: Readonly<Record<string, string>> = {
   // A JSON field on the API's GSA eLibrary contract.
   "idvs:gsa_elibrary.source_data": "dict",
   "vehicles:awardees.gsa_elibrary.source_data": "dict",
+  // The eLibrary contract's listing status, which postdates the sampled rows.
+  "idvs:gsa_elibrary.active": "bool",
+  "idvs:gsa_elibrary.listed": "bool",
+  "idvs:gsa_elibrary.delisted_on": "date",
+  "idvs:gsa_elibrary.current_option_period_end_date": "date",
+  "vehicles:awardees.gsa_elibrary.active": "bool",
+  "vehicles:awardees.gsa_elibrary.listed": "bool",
+  "vehicles:awardees.gsa_elibrary.delisted_on": "date",
+  "vehicles:awardees.gsa_elibrary.current_option_period_end_date": "date",
   // G2X's `employee_count`, a `CharField` holding a range.
   "entities:g2x_employee_count": "str",
   // A datetime field on the API's `Organization`.

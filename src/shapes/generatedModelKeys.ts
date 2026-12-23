@@ -1246,11 +1246,15 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   GsaElibraryContract: {
     keys: [
+      "active",
       "contract_number",
       "cooperative_purchasing",
+      "current_option_period_end_date",
+      "delisted_on",
       "disaster_recovery_purchasing",
       "file_urls",
       "idv",
+      "listed",
       "recipient",
       "schedule",
       "sins",
@@ -1404,12 +1408,16 @@ export const MODEL_KEYS: Readonly<Record<string, ModelKeyTable>> = {
   },
   IDVGsaElibrary: {
     keys: [
+      "active",
       "contract_number",
       "cooperative_purchasing",
+      "current_option_period_end_date",
+      "delisted_on",
       "disaster_recovery_purchasing",
       "external_id",
       "extracted_text",
       "file_urls",
+      "listed",
       "schedule",
       "sins",
       "source_data",
