@@ -1,0 +1,217 @@
+{
+  "meta": {
+    "schema_version": 2
+  },
+  "resources": {
+    "ebuy/requests": {
+      "runtime": {
+        "shape": {
+          "fields": ["rfq_id", "contains_cui"],
+          "field_types": {
+            "rfq_id": {
+              "nullable": false,
+              "type": "string"
+            },
+            "contains_cui": {
+              "type": "boolean"
+            }
+          },
+          "expands": {}
+        }
+      }
+    },
+    "dibbs/rfqs": {
+      "runtime": {
+        "shape": {
+          "fields": ["uuid"],
+          "field_types": {
+            "uuid": {
+              "nullable": false,
+              "type": "uuid"
+            }
+          },
+          "expands": {
+            "approved_sources": {
+              "expands": {},
+              "field_types": {
+                "cage_code": {
+                  "nullable": false,
+                  "type": "string"
+                },
+                "company_name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "part_number": {
+                  "nullable": false,
+                  "type": "string"
+                }
+              },
+              "fields": ["cage_code", "company_name", "part_number"],
+              "many": true
+            },
+            "details": {
+              "expands": {},
+              "field_types": {
+                "acceptance_point": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "buyer_code": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "buyer_email": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "buyer_name": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "buyer_phone": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "clause_codes": {
+                  "items": "string",
+                  "nullable": true,
+                  "type": "array"
+                },
+                "clin": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "delivery_days": {
+                  "nullable": true,
+                  "type": "integer"
+                },
+                "dpas_rating": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "excerpt": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "first_article_required": {
+                  "nullable": true,
+                  "type": "boolean"
+                },
+                "fob": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "form_type": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "has_drawings": {
+                  "nullable": true,
+                  "type": "boolean"
+                },
+                "inspection_point": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "pack_code": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "packaging": {
+                  "nullable": true,
+                  "type": "json"
+                },
+                "packaging_standard": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "qup": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "special_marking_code": {
+                  "nullable": true,
+                  "type": "string"
+                }
+              },
+              "fields": [
+                "acceptance_point",
+                "buyer_code",
+                "buyer_email",
+                "buyer_name",
+                "buyer_phone",
+                "clause_codes",
+                "clin",
+                "delivery_days",
+                "dpas_rating",
+                "excerpt",
+                "first_article_required",
+                "fob",
+                "form_type",
+                "has_drawings",
+                "inspection_point",
+                "pack_code",
+                "packaging",
+                "packaging_standard",
+                "qup",
+                "special_marking_code"
+              ],
+              "many": false
+            },
+            "procurement_history": {
+              "expands": {},
+              "field_types": {
+                "award_date": {
+                  "nullable": false,
+                  "type": "date"
+                },
+                "cage_code": {
+                  "nullable": false,
+                  "type": "string"
+                },
+                "contract_number": {
+                  "nullable": false,
+                  "type": "string"
+                },
+                "quantity": {
+                  "nullable": false,
+                  "type": "decimal"
+                },
+                "surplus": {
+                  "nullable": true,
+                  "type": "boolean"
+                },
+                "unit_cost": {
+                  "nullable": false,
+                  "type": "decimal"
+                }
+              },
+              "fields": ["award_date", "cage_code", "contract_number", "quantity", "surplus", "unit_cost"],
+              "many": true
+            },
+            "reference_drawings": {
+              "expands": {},
+              "field_types": {
+                "cage_code": {
+                  "nullable": false,
+                  "type": "string"
+                },
+                "drawing_kind": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "drawing_number": {
+                  "nullable": false,
+                  "type": "string"
+                }
+              },
+              "fields": ["cage_code", "drawing_kind", "drawing_number"],
+              "many": true
+            }
+          }
+        }
+      }
+    }
+  }
+}
