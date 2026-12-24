@@ -1,7 +1,7 @@
 ### Added
 
 - **DIBBS RFQ solicitation-document expands are typed**: `DibbsRfq` declares `details`, `approved_sources`, `reference_drawings`, `procurement_history`, and `text`, each with its own model (`DibbsRfqDetails`, `DibbsRfqApprovedSource`, `DibbsRfqReferenceDrawing`, `DibbsProcurementHistoryEntry`, `DibbsRfqText`), and the client decodes them to those types.
-- **eBuy CUI fields**: `EbuyRequestRecord.contains_cui` says whether any attachment is marked, or possibly marked, as Controlled Unclassified Information, and `EbuyAttachmentRecord` gains `cui_status` and `cui_marking`.
+- **eBuy CUI fields**: `EbuyRequestRecord.contains_cui` says whether any attachment is marked, or possibly marked, as Controlled Unclassified Information, and `EbuyAttachmentRecord` gains `cui_status` and `cui_marking`. The default shapes for `listEbuyRequests()` and `getEbuyRequest()` now request them, matching the API's default shapes.
 - **Opportunity deadline and NAICS provenance fields**: `Opportunity`, `Notice`, and `VehicleOpportunity` declare `response_timezone`, `deadline_suspect`, `deadline_suspect_reason`, and `naics_source`.
 - **`ContractVehicle` declares `name` and `program_acronym`.**
 

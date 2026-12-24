@@ -144,7 +144,7 @@ export const ShapeConfig = {
   EBUY_REQUESTS_MINIMAL:
     "rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency," +
     "buyer_agency_code,reference_number,issue_date,close_date,attachment_count," +
-    "link_count,last_seen",
+    "link_count,contains_cui,last_seen",
 
   // Default for getEbuyRequest(), the API's retrieve default; omits `extracted_text`, which the API serves only when named.
   EBUY_REQUESTS_COMPREHENSIVE:
@@ -154,9 +154,9 @@ export const ShapeConfig = {
     "close_date,cancel_date,last_mod_date,pop_start_date,pop_end_date,oco_name," +
     "oco_title,oco_agency,oco_phone,oco_aac,ocs_name,ocs_title,ocs_agency,ocs_phone," +
     "ocs_aac,amendment_count,mod_version,qa_document_count,attachment_count," +
-    "link_count,amendments,line_items,addresses,detail_fetched,first_seen,last_seen," +
+    "link_count,contains_cui,amendments,line_items,addresses,detail_fetched,first_seen,last_seen," +
     "organization(*)," +
-    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date)",
+    "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date,cui_status,cui_marking)",
 
   // Default for listGsaElibraryContracts()
   GSA_ELIBRARY_CONTRACTS_MINIMAL:
