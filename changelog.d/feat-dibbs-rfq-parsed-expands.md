@@ -5,5 +5,4 @@
 
 ### Internal / Infra
 
-- **The DIBBS RFQ expands and the notice and opportunity deadline fields have explicit schemas**, so `GENERATED_NESTED` drops `ApprovedSources`, `ProcurementHistory`, `ReferenceDrawings`, and `Text`, and `Details` is the IT Dashboard schema again (`Details2` is gone); decoding is unchanged.
 - **The four new RFQ filters are recorded as `|` OR lists** in `contracts/or_filters.json`.
