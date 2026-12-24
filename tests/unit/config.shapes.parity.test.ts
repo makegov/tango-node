@@ -80,7 +80,7 @@ describe("ShapeConfig parity with Python SDK", () => {
   it("ITDASHBOARD_INVESTMENTS_MINIMAL matches Python", () => {
     expect(ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL).toBe(
       "uii,agency_name,bureau_name,investment_title," +
-        "type_of_investment,part_of_it_portfolio,updated_time,url",
+        "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
     );
   });
 
@@ -88,7 +88,7 @@ describe("ShapeConfig parity with Python SDK", () => {
     expect(ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE).toBe(
       "uii,agency_code,agency_name,bureau_code,bureau_name," +
         "investment_title,type_of_investment,part_of_it_portfolio," +
-        "updated_time,url",
+        "updated_time,url,organization(*)",
     );
   });
 
