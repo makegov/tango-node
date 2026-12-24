@@ -80,7 +80,7 @@ describe("ShapeConfig parity with Python SDK", () => {
   it("ITDASHBOARD_INVESTMENTS_MINIMAL matches Python", () => {
     expect(ShapeConfig.ITDASHBOARD_INVESTMENTS_MINIMAL).toBe(
       "uii,agency_name,bureau_name,investment_title," +
-        "type_of_investment,part_of_it_portfolio,updated_time,url",
+        "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
     );
   });
 
@@ -88,7 +88,29 @@ describe("ShapeConfig parity with Python SDK", () => {
     expect(ShapeConfig.ITDASHBOARD_INVESTMENTS_COMPREHENSIVE).toBe(
       "uii,agency_code,agency_name,bureau_code,bureau_name," +
         "investment_title,type_of_investment,part_of_it_portfolio," +
-        "updated_time,url",
+        "updated_time,url,organization(*)",
+    );
+  });
+
+  it("EBUY_REQUESTS_MINIMAL matches the API's list default", () => {
+    expect(ShapeConfig.EBUY_REQUESTS_MINIMAL).toBe(
+      "rfq_id,request_type,title,schedule,sin,status,buyer_name,buyer_agency," +
+        "buyer_agency_code,reference_number,issue_date,close_date,attachment_count," +
+        "link_count,contains_cui,last_seen",
+    );
+  });
+
+  it("EBUY_REQUESTS_COMPREHENSIVE matches the API's retrieve default", () => {
+    expect(ShapeConfig.EBUY_REQUESTS_COMPREHENSIVE).toBe(
+      "rfq_id,request_type,title,description,schedule,sin,status,buyer_name," +
+        "buyer_agency,buyer_agency_code,buyer_email,buyer_user_id,reference_number," +
+        "award_method,contract_type,commercial_type,follow_on,source_sought,issue_date," +
+        "close_date,cancel_date,last_mod_date,pop_start_date,pop_end_date,oco_name," +
+        "oco_title,oco_agency,oco_phone,oco_aac,ocs_name,ocs_title,ocs_agency,ocs_phone," +
+        "ocs_aac,amendment_count,mod_version,qa_document_count,attachment_count," +
+        "link_count,contains_cui,amendments,line_items,addresses,detail_fetched,first_seen,last_seen," +
+        "organization(*)," +
+        "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date,cui_status,cui_marking)",
     );
   });
 

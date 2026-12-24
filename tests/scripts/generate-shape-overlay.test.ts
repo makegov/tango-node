@@ -121,11 +121,10 @@ describe("generate-shape-overlay with contract field types", () => {
     expect(contractType(undefined)).toBeNull();
   });
 
-  it("a contract without field types regenerates the committed overlay byte for byte", async () => {
+  it("the vendored contract regenerates the committed overlay byte for byte", async () => {
     const outPath = path.join(REPO_ROOT, "src", "shapes", "generatedOverlay.ts");
     const contract = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "contracts", "filter_shape_contract.json"), "utf8")) as Contract;
     const observed = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "contracts", "observed_shape_types.json"), "utf8")) as ObservedFile;
-    expect(JSON.stringify(contract)).not.toContain('"field_types"');
     const options = await prettier.resolveConfig(outPath);
     const rendered = await prettier.format(emit(buildOverlay(contract, observed)), { ...options, filepath: outPath });
     expect(rendered).toBe(fs.readFileSync(outPath, "utf8"));

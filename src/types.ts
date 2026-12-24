@@ -331,6 +331,10 @@ export interface ContractAppealRecord {
 
 /** One attachment or link on a GSA eBuy request. */
 export interface EbuyAttachmentRecord {
+  /** The CUI marking found on the document, e.g. `CUI//SP-PROCURE`. */
+  cui_marking?: string | null;
+  /** `marked`, `possible`, `none`, or `unscanned`; null reads as `unscanned`. Only a document scanned with no marking found (`none`) carries extracted text. */
+  cui_status?: "marked" | "possible" | "none" | "unscanned" | (string & {}) | null;
   doc_name?: string | null;
   /** For a link entry (`is_link: true`) this is the outbound URL; otherwise the document's original path. */
   doc_path?: string | null;
@@ -374,6 +378,8 @@ export interface EbuyRequestRecord {
   cancel_date?: Date | null;
   close_date?: Date | null;
   commercial_type?: string | null;
+  /** Whether any attachment is marked, or possibly marked, as Controlled Unclassified Information. Tango doesn't serve those documents; get them from GSA eBuy. */
+  contains_cui?: boolean | null;
   contract_type?: string | null;
   description?: string | null;
   detail_fetched?: boolean | null;

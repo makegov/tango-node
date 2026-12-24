@@ -152,6 +152,8 @@ const UNOBSERVED: Readonly<Record<string, string>> = {
   // A JSON field on the API's GSA eLibrary contract.
   "idvs:gsa_elibrary.source_data": "dict",
   "vehicles:awardees.gsa_elibrary.source_data": "dict",
+  "idvs_idvs:gsa_elibrary.source_data": "dict",
+  "entities_idvs:gsa_elibrary.source_data": "dict",
   // The eLibrary contract's listing status, which postdates the sampled rows.
   "idvs:gsa_elibrary.active": "bool",
   "idvs:gsa_elibrary.listed": "bool",
@@ -165,6 +167,21 @@ const UNOBSERVED: Readonly<Record<string, string>> = {
   "entities:g2x_employee_count": "str",
   // A datetime field on the API's `Organization`.
   "organizations:end_date": "datetime",
+  // A vehicle's display name and program acronym, which the contract types `unknown` on award embeds.
+  "contracts:vehicle.name": "str",
+  "contracts:vehicle.program_acronym": "str",
+  "vehicles:awardees.orders.vehicle.name": "str",
+  "vehicles:awardees.orders.vehicle.program_acronym": "str",
+  // A child award's transactions requested bare: a list of transaction objects the contract types as an array of `unknown`.
+  "idvs:awards.transactions": "dict",
+  "idvs_idvs:awards.transactions": "dict",
+  "entities_idvs:awards.transactions": "dict",
+  "vehicles:awardees.awards.transactions": "dict",
+  // A DIBBS RFQ's packaging block, a JSON object keyed by the labels printed on the solicitation.
+  "dibbs/rfqs:details.packaging": "dict",
+  // An eBuy attachment's CUI marking and status strings.
+  "ebuy/requests:attachments.cui_marking": "str",
+  "ebuy/requests:attachments.cui_status": "str",
 };
 
 function isWildcard(node: ShapeNode): boolean {
