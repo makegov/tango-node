@@ -162,11 +162,11 @@ export const ShapeConfig = {
   GSA_ELIBRARY_CONTRACTS_MINIMAL:
     "uuid,contract_number,schedule,active,listed,delisted_on,current_option_period_end_date,recipient(display_name,uei),idv(key,award_date)",
 
-  // Default for listItdashboardInvestments()
+  // Default for listItDashboard()
   // Free-tier safe: matches the API's INVESTMENT_LIST_DEFAULT_SHAPE.
   ITDASHBOARD_INVESTMENTS_MINIMAL: "uii,agency_name,bureau_name,investment_title," + "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
 
-  // Default for getItdashboardInvestment()
+  // Default for getItDashboard()
   // Free-tier safe: matches the API's INVESTMENT_RETRIEVE_DEFAULT_SHAPE.
   ITDASHBOARD_INVESTMENTS_COMPREHENSIVE:
     "uii,agency_code,agency_name,bureau_code,bureau_name," + "investment_title,type_of_investment,part_of_it_portfolio," + "updated_time,url,organization(*)",
