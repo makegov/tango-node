@@ -121,6 +121,14 @@ const YES_NO_FLAGS = new Set([
 ]);
 const RESOURCE_YES_NO_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = { "dibbs/rfqs": new Set(["set_aside"]) };
 
+/** The type a field's concept fixes whatever JSON type its value arrives as: a code is a string, whole-number money a `Decimal`, a `Y`/`N` field a boolean. */
+export function conceptType(resource: string, name: string): string | undefined {
+  if (isCode(name)) return "str";
+  if (WHOLE_MONEY.has(name)) return "Decimal";
+  if (YES_NO_FLAGS.has(name) || RESOURCE_YES_NO_FLAGS[resource]?.has(name)) return "bool";
+  return undefined;
+}
+
 // FPDS fields that are `{code, description}` pairs on any award or vehicle record are pairs on every one. Where a record sends one as its bare code (an IDV, a vehicle's competition summary, a contract's vehicle summary, a transaction), the code is read into `code`.
 // Look-alikes on other sources (an announcement's or assistance transaction's `action_type`, an opportunity's `set_aside`) are other concepts, outside these routes and paths.
 const FPDS_CHOICE_FIELDS = new Set([

@@ -97,9 +97,20 @@ export const RESOURCE_TO_MODEL: Record<string, string> = {
 // Contract types
 // ---------------------------------------------------------------------------
 
+/** A field's response type as the contract publishes it; `items` types an array's elements, and `nullable` is present only when known. */
+export interface ContractFieldType {
+  type: string;
+  items?: string;
+  nullable?: boolean;
+}
+
 export interface ShapeNode {
   fields?: string[] | null;
   expands?: Record<string, ShapeNode> | null;
+  field_types?: Record<string, ContractFieldType> | null;
+  /** On an expand: `true` for a list of objects, `false` for one object, `null` when the API can't tell. */
+  many?: boolean | null;
+  nullable?: boolean;
 }
 
 interface ResourceRuntime {
