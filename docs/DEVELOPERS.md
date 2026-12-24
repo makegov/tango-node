@@ -525,6 +525,22 @@ Shrink the baselines as gaps close — never grow them to silence a legitimate f
 
 **`npm run generate-shape-overlay`** (`scripts/generate-shape-overlay.ts`) regenerates `src/shapes/generatedOverlay.ts` — the machine-generated schema additions that close the coverage gaps — from the vendored contract plus `contracts/observed_shape_types.json`, the SDK type and list-ness of each shape path.
 
+The API contract now publishes response field types: each shape node carries `field_types` (a `type` per field, `items` for an array's elements, and `nullable` when known), and each expand carries `many` (`true` for a list of objects, `false` for one object, `null` when unknown). The generator reads a field's type from the contract first, mapped to the SDK's types:
+
+| Contract type | SDK type |
+| --- | --- |
+| `string`, `uuid`, `time` | `str` |
+| `integer` | `int` |
+| `number`, `decimal` | `Decimal` |
+| `boolean` | `bool` |
+| `date` | `date` |
+| `datetime` | `datetime` |
+| `object` | `dict` |
+| `array` | a list of its `items` type |
+| `json`, `unknown` | no type; the field resolves from the sources below |
+
+Three things still outrank the contract's type, because the contract types the model field a value is read from rather than what the SDK decodes: a path prod sends as an object, a `{code, description}` pair included, stays an object; a code, whole-number money, or `Y`/`N` flag keeps the type every SDK gives that concept; and a field the contract calls `string` keeps the date, decimal, or flag type prod's strings decode to. A field the contract types `unknown`, or a contract without `field_types`, resolves as before: from prod's observation, then the `UNOBSERVED` map, then the name heuristic. An expand is a list when `many` says so, and otherwise when prod sent it as one. When two routes type the same model, a route that leaves a field `unknown` doesn't replace the type another route published.
+
 **`npm run observe-shape-types`** (`scripts/observe-shape-types.ts`) derives `contracts/observed_shape_types.json`, the SDK type of every shape path, from `contracts/observed_types.json`: the JSON types prod sent at each path of each route, recorded once for all four SDKs and pinned here with its example values dropped. The derivation gives each concept one type however prod sends it: codes and identifiers are strings though prod sends some as integers, counts and years are numbers though some arrive as digit strings, money is a decimal string, a flag prod only sends as `Y` or `N` is a boolean, and a date may arrive as `YYYYMMDD` or a timestamp without its UTC offset. The client decodes every one of those forms to the field's type. `-- --pin PATH` re-pins from a fresh cross-SDK file first. CI rederives the type map and fails on a diff; rerun `generate-shape-overlay` after it.
 `SchemaRegistry` merges the overlay over the curated explicit schemas; never edit `generatedOverlay.ts` by hand.
 It honors the same `TANGO_CONTRACT_PATH` env var / `--contract` flag as the two check scripts.
