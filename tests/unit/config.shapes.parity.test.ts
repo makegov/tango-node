@@ -61,7 +61,7 @@ describe("ShapeConfig parity with Python SDK", () => {
 
   it("GSA_ELIBRARY_CONTRACTS_MINIMAL matches Python", () => {
     expect(ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL).toBe(
-      "uuid,contract_number,schedule,recipient(display_name,uei),idv(key,award_date)",
+      "uuid,contract_number,schedule,active,listed,delisted_on,current_option_period_end_date,recipient(display_name,uei),idv(key,award_date)",
     );
   });
 

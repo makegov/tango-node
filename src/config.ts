@@ -159,7 +159,8 @@ export const ShapeConfig = {
     "attachments(doc_seq_num,doc_name,doc_type,doc_path,is_link,doc_session_date)",
 
   // Default for listGsaElibraryContracts()
-  GSA_ELIBRARY_CONTRACTS_MINIMAL: "uuid,contract_number,schedule,recipient(display_name,uei),idv(key,award_date)",
+  GSA_ELIBRARY_CONTRACTS_MINIMAL:
+    "uuid,contract_number,schedule,active,listed,delisted_on,current_option_period_end_date,recipient(display_name,uei),idv(key,award_date)",
 
   // Default for listItdashboardInvestments()
   // Free-tier safe: matches the API's INVESTMENT_LIST_DEFAULT_SHAPE.

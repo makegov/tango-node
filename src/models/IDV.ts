@@ -119,12 +119,19 @@ export interface IDVAward {
 
 /** The payload of `IDV.gsa_elibrary` and `Vehicle.awardees.gsa_elibrary`. */
 export interface IDVGsaElibrary {
+  /** Whether GSA still lists the contract and its current option period ends today or later. */
+  active?: boolean | null;
   contract_number?: string | null;
   cooperative_purchasing?: boolean | null;
+  current_option_period_end_date?: Date | null;
+  /** When GSA stopped listing the contract on eLibrary; null while it is still listed. */
+  delisted_on?: Date | null;
   disaster_recovery_purchasing?: boolean | null;
   external_id?: string | null;
   extracted_text?: string | null;
   file_urls?: string[] | null;
+  /** Whether GSA still lists the contract on eLibrary. */
+  listed?: boolean | null;
   schedule?: string | null;
   sins?: string[] | null;
   source_data?: Record<string, unknown> | null;

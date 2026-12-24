@@ -119,8 +119,12 @@ describe("Ported explicit schemas — parity with Python SDK", () => {
     expect(PROTEST_DOCKET_SCHEMA.digest).toBeDefined();
   });
 
-  it("GSA_ELIBRARY_CONTRACT_SCHEMA has 9 fields with idv ref and recipient expansions", () => {
-    expect(Object.keys(GSA_ELIBRARY_CONTRACT_SCHEMA)).toHaveLength(9);
+  it("GSA_ELIBRARY_CONTRACT_SCHEMA has 13 fields with listing status, idv ref, and recipient expansions", () => {
+    expect(Object.keys(GSA_ELIBRARY_CONTRACT_SCHEMA)).toHaveLength(13);
+    expect(GSA_ELIBRARY_CONTRACT_SCHEMA.active.type).toBe("bool");
+    expect(GSA_ELIBRARY_CONTRACT_SCHEMA.listed.type).toBe("bool");
+    expect(GSA_ELIBRARY_CONTRACT_SCHEMA.delisted_on.type).toBe("date");
+    expect(GSA_ELIBRARY_CONTRACT_SCHEMA.current_option_period_end_date.type).toBe("date");
     expect(GSA_ELIBRARY_CONTRACT_SCHEMA.uuid.isOptional).toBe(false);
     expect(GSA_ELIBRARY_CONTRACT_SCHEMA.contract_number).toBeDefined();
     expect(GSA_ELIBRARY_CONTRACT_SCHEMA.schedule.type).toBe("str");

@@ -307,6 +307,71 @@ describe("TangoClient — GSA eLibrary detail", () => {
   });
 });
 
+describe("TangoClient — GSA eLibrary listing status", () => {
+  it("listGsaElibraryContracts sends no status filter by default", async () => {
+    const { client, calls } = makeClient();
+    await client.listGsaElibraryContracts();
+    const params = new URL(calls[0].url).searchParams;
+    expect(params.has("active")).toBe(false);
+    expect(params.has("delisted")).toBe(false);
+  });
+
+  it.each([
+    [{ active: true }, { active: "true" }],
+    [{ active: false }, { active: "false" }],
+    [{ delisted: true }, { delisted: "true" }],
+    [{ delisted: false }, { delisted: "false" }],
+  ])("listGsaElibraryContracts sends %o as %o", async (options, sent) => {
+    const { client, calls } = makeClient();
+    await client.listGsaElibraryContracts(options);
+    const params = new URL(calls[0].url).searchParams;
+    expect(Object.fromEntries([...params].filter(([k]) => k === "active" || k === "delisted"))).toEqual(sent);
+  });
+
+  it("listGsaElibraryContracts parses the listing status of a delisted contract", async () => {
+    const { client } = makeClient({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [
+        {
+          uuid: "abc-123",
+          contract_number: "GS-35F-0001",
+          schedule: "MAS",
+          active: false,
+          listed: false,
+          delisted_on: "2026-11-02",
+          current_option_period_end_date: "2027-03-31",
+        },
+      ],
+    });
+    const res = await client.listGsaElibraryContracts({ delisted: true });
+    const row = res.results[0];
+    expect(row.active).toBe(false);
+    expect(row.listed).toBe(false);
+    expect(row.delisted_on).toEqual(new Date("2026-11-02T00:00:00Z"));
+    expect(row.current_option_period_end_date).toEqual(new Date("2027-03-31T00:00:00Z"));
+  });
+
+  it("getIdv parses the listing status on its embedded eLibrary contract", async () => {
+    const { client } = makeClient({
+      key: "IDV1",
+      gsa_elibrary: {
+        contract_number: "GS-35F-0001",
+        active: false,
+        listed: false,
+        delisted_on: "2026-11-02",
+        current_option_period_end_date: "2027-03-31",
+      },
+    });
+    const idv = await client.getIdv("IDV1", { shape: "key,gsa_elibrary(contract_number,active,listed,delisted_on,current_option_period_end_date)" });
+    expect(idv.gsa_elibrary?.active).toBe(false);
+    expect(idv.gsa_elibrary?.listed).toBe(false);
+    expect(idv.gsa_elibrary?.delisted_on).toEqual(new Date("2026-11-02T00:00:00Z"));
+    expect(idv.gsa_elibrary?.current_option_period_end_date).toEqual(new Date("2027-03-31T00:00:00Z"));
+  });
+});
+
 describe("TangoClient — filter-surface catch-up", () => {
   it("listBudgetAccounts sends range triplets under their dunder wire names", async () => {
     const { client, calls } = makeClient();

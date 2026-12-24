@@ -619,13 +619,18 @@ An award's transactions, latest first, and its money broken out by assistance li
 
 ### `listGsaElibraryContracts(options?)`
 
+Returns only active contracts by default: ones GSA still lists on eLibrary whose current option period ends today or later. Pass `active` or `delisted` to replace that default; `active: false` returns every inactive contract, and `delisted: true` returns the ones GSA no longer lists.
+
 ```ts
 const contracts = await client.listGsaElibraryContracts({ schedule: "MAS", limit: 25 });
+const delisted = await client.listGsaElibraryContracts({ delisted: true });
 ```
+
+Each contract carries `active`, `listed`, `delisted_on`, and `current_option_period_end_date`, and so does the `gsa_elibrary` contract embedded on an IDV, which is never filtered by status.
 
 ### `getGsaElibraryContract(uuid, options?)`
 
-Fetch a single GSA eLibrary contract by UUID, with the standard `shape` / `flat` / `flatLists` / `joiner` options.
+Fetch a single GSA eLibrary contract by UUID, whatever its status, with the standard `shape` / `flat` / `flatLists` / `joiner` options.
 Defaults to `ShapeConfig.GSA_ELIBRARY_CONTRACTS_MINIMAL` when no shape is passed.
 
 ```ts
