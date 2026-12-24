@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Internal / Infra
 
+- **The shape-overlay generator reads response field types from the API contract**: the contract now publishes each shape field's type and whether each expand is a list, and `npm run generate-shape-overlay` uses them ahead of prod's observations and the name heuristics, which remain the fallback for fields the contract types `unknown` or a contract that predates the keys. The mapping is in `docs/DEVELOPERS.md`; the committed overlay is unchanged until the vendored contract carries the new keys.
 - **The fresh-contract CI gates read the contract source from the `TANGO_CONTRACT_REPO` secret** and skip with a notice until both it and `TANGO_API_REPO_ACCESS_TOKEN` are set.
 
 ## [3.0.0] - 2026-12-16
