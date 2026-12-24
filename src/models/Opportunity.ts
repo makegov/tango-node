@@ -21,6 +21,10 @@ export interface Opportunity {
   awards?: OpportunityAward[] | null;
   department?: OpportunityDepartment | null;
   department_id?: string | null;
+  /** True when `response_deadline` looks a year too late, as a mistyped year would make it; the deadline is served as SAM.gov sent it. */
+  deadline_suspect?: boolean | null;
+  /** A short code for why `deadline_suspect` is true; null when it is false. */
+  deadline_suspect_reason?: string | null;
   description?: string | null;
   first_notice_date?: Date | null;
   last_notice_date?: Date | null;
@@ -28,6 +32,8 @@ export interface Opportunity {
   latest_notice_id?: string | null;
   meta?: OpportunityMeta | null;
   naics_code?: string | null;
+  /** Where `naics_code` came from: `structured` for SAM.gov's NAICS field, `description` for a NAICS line in the description; null with no NAICS. */
+  naics_source?: string | null;
   notice_history?: OpportunityNoticeHistoryEntry[] | null;
   office?: OrganizationOfficePayload | null;
   office_id?: string | null;
@@ -36,6 +42,8 @@ export interface Opportunity {
   primary_contact?: OpportunityContact | null;
   psc_code?: string | null;
   response_deadline?: Date | null;
+  /** SAM.gov's time zone name for the deadline, as sent; `response_deadline` itself is UTC. */
+  response_timezone?: string | null;
   sam_url?: string | null;
   secondary_contact?: OpportunityContact | null;
   set_aside?: CodeDescription | string | null;

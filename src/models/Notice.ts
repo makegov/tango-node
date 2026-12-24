@@ -18,6 +18,10 @@ export interface Notice {
   award_number?: string | null;
   awardee?: string | null;
   awardee_uei?: string | null;
+  /** True when `response_deadline` looks a year too late, as a mistyped year would make it; the deadline is served as SAM.gov sent it. */
+  deadline_suspect?: boolean | null;
+  /** A short code for why `deadline_suspect` is true; null when it is false. */
+  deadline_suspect_reason?: string | null;
   description?: string | null;
   /** Attachments whose `type` is `file`. An attachment of any other type counts only in `attachment_count`, so `file_count + link_count` need not equal it. Null until the notice has been counted: read null as unknown, not zero. Requires Tango API 5.9.0. */
   file_count?: number | null;
@@ -26,6 +30,8 @@ export interface Notice {
   link_count?: number | null;
   meta?: NoticeMeta | null;
   naics_code?: string | null;
+  /** Where `naics_code` came from: `structured` for SAM.gov's NAICS field, `description` for a NAICS line in the description; null with no NAICS. */
+  naics_source?: string | null;
   notice_id?: string | null;
   office?: OrganizationOfficePayload | null;
   opportunity?: NoticeOpportunity | null;
@@ -35,6 +41,8 @@ export interface Notice {
   primary_contact?: OpportunityContact | null;
   psc_code?: string | null;
   response_deadline?: Date | null;
+  /** SAM.gov's time zone name for the deadline, as sent; `response_deadline` itself is UTC. */
+  response_timezone?: string | null;
   sam_url?: string | null;
   secondary_contact?: OpportunityContact | null;
   set_aside?: CodeDescription | string | null;

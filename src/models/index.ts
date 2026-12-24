@@ -43,7 +43,17 @@ export type {
   SubawardsSummary,
 } from "./Contract.js";
 export type { Department } from "./Department.js";
-export type { DibbsAward, DibbsAwardeePayload, DibbsRfp, DibbsRfq } from "./Dibbs.js";
+export type {
+  DibbsAward,
+  DibbsAwardeePayload,
+  DibbsProcurementHistoryEntry,
+  DibbsRfp,
+  DibbsRfq,
+  DibbsRfqApprovedSource,
+  DibbsRfqDetails,
+  DibbsRfqReferenceDrawing,
+  DibbsRfqText,
+} from "./Dibbs.js";
 export type {
   Entity,
   EntityBasic,

@@ -239,6 +239,9 @@ export interface ContractVehicle {
   fiscal_year?: number | null;
   last_date_to_order?: Date | null;
   naics_code?: string | null;
+  /** A display name for the vehicle: its SAM.gov title, else its program acronym, else its solicitation identifier. */
+  name?: string | null;
+  program_acronym?: string | null;
   psc_code?: string | null;
   set_aside?: CodeDescription | null;
   solicitation_date?: Date | null;
