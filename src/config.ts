@@ -164,12 +164,15 @@ export const ShapeConfig = {
 
   // Default for listItDashboard()
   // Free-tier safe: matches the API's INVESTMENT_LIST_DEFAULT_SHAPE.
-  ITDASHBOARD_INVESTMENTS_MINIMAL: "uii,agency_name,bureau_name,investment_title," + "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
+  ITDASHBOARD_INVESTMENTS_MINIMAL:
+    "uii,agency_name,bureau_name,investment_title," + "type_of_investment,part_of_it_portfolio,updated_time,url,organization(*)",
 
   // Default for getItDashboard()
   // Free-tier safe: matches the API's INVESTMENT_RETRIEVE_DEFAULT_SHAPE.
   ITDASHBOARD_INVESTMENTS_COMPREHENSIVE:
-    "uii,agency_code,agency_name,bureau_code,bureau_name," + "investment_title,type_of_investment,part_of_it_portfolio," + "updated_time,url,organization(*)",
+    "uii,agency_code,agency_name,bureau_code,bureau_name," +
+    "investment_title,type_of_investment,part_of_it_portfolio," +
+    "updated_time,url,organization(*)",
 
   // Default for listDibbsRfqs()
   DIBBS_RFQS_MINIMAL: "uuid,solicitation,nsn,part_number,nomenclature,quantity,issue_date,return_by_date,is_open",
