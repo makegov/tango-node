@@ -186,3 +186,4 @@ TypeGenerator enforces semantic model rules (existence of fields, nested models)
 - Use minimal shapes in production.
 - Avoid full-wildcard unless you need all fields.
 - Prefer shallow nested shapes for large nested structures.
+- Some large text fields are retrieve-only: a DIBBS RFQ's `text(extracted_text)` is served by `getDibbsRfq()`, and naming it in a `listDibbsRfqs()` shape is a 400.

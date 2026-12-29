@@ -123,7 +123,21 @@ const SEARCH_LISTS: ListEncoding = { pipe: ["search"] };
 const SUBAWARD_LISTS: ListEncoding = { pipe: ["awarding_agency", "funding_agency", "recipient"], comma: ["ordering"] };
 const SUBGRANT_LISTS: ListEncoding = { pipe: ["key", "prime_assistance_group", "recipient"], comma: ["ordering"] };
 const DIBBS_RFQ_LISTS: ListEncoding = {
-  pipe: ["fsc", "nsn", "part_number", "solicitation", "purchase_request", "organization", "status_code", "set_aside", "search"],
+  pipe: [
+    "fsc",
+    "nsn",
+    "part_number",
+    "solicitation",
+    "purchase_request",
+    "organization",
+    "status_code",
+    "set_aside",
+    "approved_source_cage_code",
+    "approved_part_number",
+    "reference_cage_code",
+    "prior_awardee_cage_code",
+    "search",
+  ],
   comma: ["ordering"],
 };
 const DIBBS_RFP_LISTS: ListEncoding = {
@@ -917,6 +931,14 @@ export interface ListDibbsRfqsOptions extends ListOptionsBase {
   organization?: string | string[];
   status_code?: string | string[];
   set_aside?: string | string[];
+  /** RFQs whose solicitation names this CAGE code as an approved source. Small plan and above (a Free key gets a 403 `tier_required`); requires Tango API 5.25.0. Several values OR together: pass an array, or join them with `|`. */
+  approved_source_cage_code?: string | string[];
+  /** RFQs whose solicitation names this approved part number. Same plan gate and OR form as `approved_source_cage_code`. */
+  approved_part_number?: string | string[];
+  /** RFQs whose solicitation references a drawing owned by this CAGE code. Same plan gate and OR form as `approved_source_cage_code`. */
+  reference_cage_code?: string | string[];
+  /** RFQs whose NSN was previously awarded to this CAGE code. Same plan gate and OR form as `approved_source_cage_code`. */
+  prior_awardee_cage_code?: string | string[];
   /** True returns only RFQs whose return_by_date has not passed. `is_open` is derived at query time, so filter with this rather than shaping on `is_open`. */
   open?: boolean;
   quantity_min?: number;

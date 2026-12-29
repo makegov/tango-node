@@ -1040,7 +1040,28 @@ const rfqs = await client.listDibbsRfqs({
 });
 ```
 
-Typed filters: `nsn`, `part_number`, `fsc`, `solicitation`, `purchase_request`, `organization`, `status_code`, `set_aside`, `open`, `quantity_min` / `quantity_max`, `issue_date_after` / `issue_date_before`, `return_by_date_after` / `return_by_date_before`, `search`, `ordering`.
+Typed filters: `nsn`, `part_number`, `fsc`, `solicitation`, `purchase_request`, `organization`, `status_code`, `set_aside`, `approved_source_cage_code`, `approved_part_number`, `reference_cage_code`, `prior_awardee_cage_code`, `open`, `quantity_min` / `quantity_max`, `issue_date_after` / `issue_date_before`, `return_by_date_after` / `return_by_date_before`, `search`, `ordering`.
+
+Data parsed from the RFQ's solicitation document (Small plan and above):
+
+| Expand | Returns | API |
+| --- | --- | --- |
+| `details(...)` | One object of parsed line fields (buyer, CLIN, delivery days, FOB, inspection and acceptance points, packaging, clause codes, an excerpt, and more), or null | 5.25.0 |
+| `approved_sources(...)` | A list of `cage_code`, `company_name`, `part_number` | 5.25.0 |
+| `reference_drawings(...)` | A list of `cage_code`, `drawing_number`, `drawing_kind` | 5.25.0 |
+| `procurement_history(...)` | The NSN's prior awards: `award_date`, `cage_code`, `contract_number`, `quantity`, `unit_cost`, `surplus` | 5.25.0 |
+| `text(...)` | `char_count`, `page_count`, `extraction_status`, `extracted_at`, and on `getDibbsRfq()` only, `extracted_text` | 5.26.0 |
+
+`text(extracted_text)` is retrieve-only: the full text averages ~68K characters, so `listDibbsRfqs()` serves only the counts (`text(*)` there leaves the body out) and naming `extracted_text` in a list shape is a 400.
+The four filters above match the same parsed data, take several values joined by `|`, and need the same plan: a Free key gets a 403 `tier_required`.
+A Free key that names the expands is not refused; they are dropped and `meta.upgrade_hints.fields` names them.
+
+```ts
+const rfq = await client.getDibbsRfq(uuid, {
+  shape: "uuid,solicitation,details(*),approved_sources(*),procurement_history(*),text(*)",
+});
+rfq.text?.extracted_text; // the full solicitation text
+```
 
 ### `listDibbsRfps(options?)` / `getDibbsRfp(uuid, options?)`
 
