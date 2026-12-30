@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-30
+
+### Fixed
+
+- **An id or code that contains `/`, or is `.` or `..`, is refused before a request goes out**: a method that puts one in the path now rejects with `TangoValidationError`. No id the API accepts contains a slash.
+
 ## [3.3.0] - 2026-12-29
 
 ### Added
