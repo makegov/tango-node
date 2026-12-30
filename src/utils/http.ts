@@ -7,6 +7,15 @@ import { isRecord } from "./guards.js";
 /** The `User-Agent` the SDK sends unless the caller names another, so the API can tell this SDK's traffic apart. */
 export const DEFAULT_USER_AGENT = `tango-node/${SDK_VERSION}`;
 
+/** Refuse a path in which a caller's value could change the route: the API decodes `%2F` before routing, and URL parsing resolves dot segments. */
+function assertRoutablePath(path: string): void {
+  for (const segment of path.split("/")) {
+    if (segment === "." || segment === ".." || segment.includes("%2F")) {
+      throw new TangoValidationError(`Not a valid path value: ${JSON.stringify(decodeURIComponent(segment))}`);
+    }
+  }
+}
+
 export interface HttpClientOptions {
   baseUrl?: string;
   apiKey?: string | null;
@@ -241,6 +250,7 @@ export class HttpClient {
    */
   private async attemptRequest<T>(options: RequestOptions): Promise<T> {
     const { method, path, query, body, redirect } = options;
+    assertRoutablePath(path);
 
     const url = new URL(path.replace(/^\//, ""), this.baseUrl.endsWith("/") ? `${this.baseUrl}` : `${this.baseUrl}/`);
 

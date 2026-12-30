@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { TangoClient } from "../../src/client.js";
 import type { ListAssistanceAwardsOptions } from "../../src/client.js";
 import { ShapeConfig } from "../../src/config.js";
+import { TangoValidationError } from "../../src/errors.js";
 import type { AssistanceAward, AssistanceTransaction } from "../../src/models/index.js";
 import { SchemaRegistry } from "../../src/shapes/schema.js";
 
@@ -288,10 +289,16 @@ describe("TangoClient: assistance award detail and sub-routes", () => {
     expect([tx.pragmatic_obligations, tx.face_value_of_loan]).toEqual(["2003532", "0"]);
   });
 
+  it.each(["KEY/transactions", ".", ".."])("refuses %j as a key before sending a request", async (key) => {
+    const { client, calls } = makeClient(AWARD);
+    await expect(client.getAssistanceOther(key)).rejects.toThrow(TangoValidationError);
+    expect(calls).toHaveLength(0);
+  });
+
   it("URL-encodes the key", async () => {
     const { client, calls } = makeClient(AWARD);
-    await client.getAssistanceOther("A/B C");
-    expect(url(calls).pathname).toBe("/api/assistance/other/A%2FB%20C/");
+    await client.getAssistanceOther("A#B C");
+    expect(url(calls).pathname).toBe("/api/assistance/other/A%23B%20C/");
   });
 
   it.each(GROUPS)(
