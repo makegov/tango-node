@@ -448,7 +448,7 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 For questions, issues, or feature requests:
 
-- **Email**: [tango@makegov.com](mailto:tango@makegov.com)
+- **Email**: [support@makegov.com](mailto:support@makegov.com)
 - **Issues**: [GitHub Issues](https://github.com/makegov/tango-node/issues)
 - **Documentation**: [https://docs.makegov.com/sdks/node/](https://docs.makegov.com/sdks/node/)
 
