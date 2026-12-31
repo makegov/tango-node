@@ -456,7 +456,7 @@ The same `fetchImpl` option is used in unit tests to inject mock responses witho
 2. Check the [Shapes Guide](SHAPES.md) for the full shape grammar and field aliasing syntax
 3. Check the [Dynamic Models Guide](DYNAMIC_MODELS.md) for internal pipeline details
 4. File an issue at [github.com/makegov/tango-node/issues](https://github.com/makegov/tango-node/issues)
-5. Email [tango@makegov.com](mailto:tango@makegov.com)
+5. Email [support@makegov.com](mailto:support@makegov.com)
 
 ## SDK conformance (maintainers)
 
